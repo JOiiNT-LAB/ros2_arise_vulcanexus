@@ -10,6 +10,3 @@
 [submodule "ros2_ws/src/ur_robot_driver"]
 	path = ros2_ws/src/ur_robot_driver
 	url = git@github.com/UniversalRobots/Universal_Robots_ROS2_Driver
-
-
-
