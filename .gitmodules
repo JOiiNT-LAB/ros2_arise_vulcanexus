@@ -1,6 +1,6 @@
 [submodule "ros2_ws/src/ur_msgs"]
 	path = ros2_ws/src/ur_msgs
-	url = git@github.com:JOiiNT-LAB/ur_msgs.git
+	url = git@https://github.com/ros-industrial/ur_msgs
 [submodule "ros2_ws/src/handeye_ros2"]
 	path = ros2_ws/src/handeye_ros2
 	url = git@github.com:JOiiNT-LAB/handeye_ros2.git
