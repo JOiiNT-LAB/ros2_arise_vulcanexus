@@ -1,0 +1,47 @@
+version: "3.9"
+
+services:
+  ros2_humble:
+    build: .
+    container_name: ros2_humble_vulcanexus
+    
+    # Configurazione GPU (Nvidia)
+    runtime: nvidia
+    environment:
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      
+      # 1. Configurazione PulseAudio per l'accesso vocale
+      - PULSE_SERVER=unix:/run/user/1000/pulse/native
+    
+    # Mappatura Volumi e Dispositivi
+    volumes:
+      # Accesso Grafico (X11)
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      # Mappatura Workspace ROS2
+      - ./ros2_ws:/home/rosuser/ros2_ws
+      
+      # 🚨 NUOVA RIGA: Mappatura del Modello VOSK 🚨
+      # Mappa la cartella VOSK dalla directory corrente a un percorso fisso nel container.
+      - ./vosk-model-en-us-0.22:/usr/local/vosk_models/vosk-model-en-us-0.22:ro 
+      - ./vosk-model-small-en-us-0.15:/usr/local/vosk_models/vosk-model-small-en-us-0.15:ro 
+
+      # 2. Mappatura Socket e Cookie di PulseAudio (Cruciale per l'audio)
+      - /run/user/1000/pulse/native:/run/user/1000/pulse/native
+      - /run/user/1000/pulse/cookie:/run/user/1000/pulse/cookie:ro 
+      
+    # Configurazione di Rete
+    network_mode: host 
+    
+    # Accesso Microfono (ALSA)
+    devices:
+      - /dev/snd:/dev/snd 
+      
+    # Altre configurazioni
+    stdin_open: true
+    tty: true
+    user: rosuser 
+    platform: linux/amd64
+    entrypoint: /entrypoint.sh
