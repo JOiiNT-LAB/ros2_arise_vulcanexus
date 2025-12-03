@@ -9,7 +9,7 @@
 	url = git@github.com:JOiiNT-LAB/ur10e_ros2.git
 [submodule "ros2_ws/src/ur_robot_driver"]
 	path = ros2_ws/src/ur_robot_driver
-	url = git@github.com/UniversalRobots/Universal_Robots_ROS2_Driver/tree/humble
+	url = git@github.com/UniversalRobots/Universal_Robots_ROS2_Driver
 
 
 
