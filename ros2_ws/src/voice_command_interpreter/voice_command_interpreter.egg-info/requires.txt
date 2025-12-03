@@ -1,0 +1,5 @@
+numpy
+openai-whisper
+pyaudio
+scipy
+setuptools

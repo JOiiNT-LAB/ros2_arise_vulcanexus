@@ -1,0 +1,16 @@
+package.xml
+setup.cfg
+setup.py
+launch/voice_interpreter.launch.py
+test/test_copyright.py
+test/test_flake8.py
+test/test_pep257.py
+voice_command_interpreter/__init__.py
+voice_command_interpreter/voice_command_interpreter.py
+voice_command_interpreter.egg-info/PKG-INFO
+voice_command_interpreter.egg-info/SOURCES.txt
+voice_command_interpreter.egg-info/dependency_links.txt
+voice_command_interpreter.egg-info/entry_points.txt
+voice_command_interpreter.egg-info/requires.txt
+voice_command_interpreter.egg-info/top_level.txt
+voice_command_interpreter.egg-info/zip-safe
