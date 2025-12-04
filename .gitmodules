@@ -12,4 +12,7 @@
 	url = git@github.com/UniversalRobots/Universal_Robots_ROS2_Driver
 [submodule "ros2_ws/src/softhand_industry"]
 	path = ros2_ws/src/softhand_industry
-	url = git@github.com/JOiiNT-LAB/softhand_industry
+	url = git@github.com:JOiiNT-LAB/softhand_industry
+[submodule "ros2_ws/src/ros2_ws/src/softhand_industry"]
+	path = ros2_ws/src/ros2_ws/src/softhand_industry
+	url = git@github.com:JOiiNT-LAB/softhand_industry
