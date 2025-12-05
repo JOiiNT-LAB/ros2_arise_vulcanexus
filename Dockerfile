@@ -40,6 +40,11 @@ RUN apt-get update && apt-get install -y \
     ros-humble-ros2-controllers \
     ros-humble-control-toolbox \
     && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y \
+    ros-humble-aruco-msgs \
+    ros-humble-vision-opencv \
+    ros-humble-image-transport \
+    && rm -rf /var/lib/apt/lists/*
 
 # ============================================================
 # 🧠 Installazione Ollama + Mistral

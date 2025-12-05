@@ -23,10 +23,7 @@ services:
       # Mappatura Workspace ROS2
       - ./ros2_ws:/home/rosuser/ros2_ws
       
-      # 🚨 NUOVA RIGA: Mappatura del Modello VOSK 🚨
-      # Mappa la cartella VOSK dalla directory corrente a un percorso fisso nel container.
-      - ./vosk-model-en-us-0.22:/usr/local/vosk_models/vosk-model-en-us-0.22:ro 
-      - ./vosk-model-small-en-us-0.15:/usr/local/vosk_models/vosk-model-small-en-us-0.15:ro 
+
 
       # 2. Mappatura Socket e Cookie di PulseAudio (Cruciale per l'audio)
       - /run/user/1000/pulse/native:/run/user/1000/pulse/native
@@ -38,7 +35,17 @@ services:
     # Accesso Microfono (ALSA)
     devices:
       - /dev/snd:/dev/snd 
-      
+      - /dev/video0:/dev/video0
+      - /dev/video1:/dev/video1
+      - /dev/video2:/dev/video2
+      - /dev/video3:/dev/video3
+      - /dev/video4:/dev/video4
+      - /dev/video5:/dev/video5
+      - /dev/video6:/dev/video6
+      - /dev/video7:/dev/video7
+
+      - /dev/bus/usb:/dev/bus/usb       # <-- necessario per RealSense!
+
     # Altre configurazioni
     stdin_open: true
     tty: true

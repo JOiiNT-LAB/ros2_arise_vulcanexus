@@ -13,6 +13,3 @@
 [submodule "ros2_ws/src/softhand_industry"]
 	path = ros2_ws/src/softhand_industry
 	url = git@github.com:JOiiNT-LAB/softhand_industry
-[submodule "ros2_ws/src/softhand_industry"]
-	path = ros2_ws/src/softhand_industry
-	url = git@github.com:JOiiNT-LAB/softhand_industry
