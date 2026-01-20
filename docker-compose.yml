@@ -28,23 +28,9 @@ services:
       # 2. Mappatura Socket e Cookie di PulseAudio (Cruciale per l'audio)
       - /run/user/1000/pulse/native:/run/user/1000/pulse/native
       - /run/user/1000/pulse/cookie:/run/user/1000/pulse/cookie:ro 
-      
+      - /dev:/dev     # <--- Mappa tutto /dev invece di singoli video0, video1...
     # Configurazione di Rete
     network_mode: host 
-    
-    # Accesso Microfono (ALSA)
-    devices:
-      - /dev/snd:/dev/snd 
-      - /dev/video0:/dev/video0
-      - /dev/video1:/dev/video1
-      - /dev/video2:/dev/video2
-      - /dev/video3:/dev/video3
-      - /dev/video4:/dev/video4
-      - /dev/video5:/dev/video5
-      - /dev/video6:/dev/video6
-      - /dev/video7:/dev/video7
-
-      - /dev/bus/usb:/dev/bus/usb       # <-- necessario per RealSense!
 
     # Altre configurazioni
     stdin_open: true
