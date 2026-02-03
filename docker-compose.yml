@@ -4,7 +4,7 @@ services:
   ros2_humble:
     build: .
     container_name: ros2_humble_vulcanexus
-    
+    privileged: true  # <--- AGGIUNGI QUESTA RIGA
     # Configurazione GPU (Nvidia)
     runtime: nvidia
     environment:
