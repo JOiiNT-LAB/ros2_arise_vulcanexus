@@ -4,35 +4,45 @@ services:
   ros2_humble:
     build: .
     container_name: ros2_humble_vulcanexus
-    privileged: true  # <--- AGGIUNGI QUESTA RIGA
-    # Configurazione GPU (Nvidia)
+    privileged: true
+    network_mode: host 
+    ipc: host           # Risolve i crash Signal -6 di FastDDS
+    pid: host           # Permette una migliore gestione dei segnali tra i nodi
+    
+    # Configurazione Real-Time e Memoria
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      rtprio:
+        soft: 99
+        hard: 99
+    
+    cap_add:
+      - SYS_NICE        # Permette di cambiare la priorità dei processi
+      - IPC_LOCK        # Permette di bloccare la memoria condivisa
+    
+    security_opt:
+      - seccomp:unconfined # Evita restrizioni sulle chiamate di sistema real-time
+
     runtime: nvidia
     environment:
       - DISPLAY=${DISPLAY}
       - QT_X11_NO_MITSHM=1
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=all
-      
-      # 1. Configurazione PulseAudio per l'accesso vocale
       - PULSE_SERVER=unix:/run/user/1000/pulse/native
+      # Forza ROS 2 a usare l'interfaccia corretta se necessario
+      - RMW_IMPLEMENTATION=rmw_fastrtps_cpp 
     
-    # Mappatura Volumi e Dispositivi
     volumes:
-      # Accesso Grafico (X11)
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
-      # Mappatura Workspace ROS2
       - ./ros2_ws:/home/rosuser/ros2_ws
-      
-
-
-      # 2. Mappatura Socket e Cookie di PulseAudio (Cruciale per l'audio)
       - /run/user/1000/pulse/native:/run/user/1000/pulse/native
       - /run/user/1000/pulse/cookie:/run/user/1000/pulse/cookie:ro 
-      - /dev:/dev     # <--- Mappa tutto /dev invece di singoli video0, video1...
-    # Configurazione di Rete
-    network_mode: host 
-
-    # Altre configurazioni
+      - /dev:/dev
+      - /dev/shm:/dev/shm # Condivisione memoria per FastDDS
+    
     stdin_open: true
     tty: true
     user: rosuser 

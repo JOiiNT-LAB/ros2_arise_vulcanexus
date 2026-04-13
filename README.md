@@ -26,7 +26,7 @@ docker compose build
 
 xhost +local:docker
 docker exec -it ros2_humble_vulcanexus bash
-
+ulimit -l
 # rimuover cartelle vecchie se serve 
 #sudo rm -rf build/ install/ log/
 
@@ -34,6 +34,31 @@ docker exec -it ros2_humble_vulcanexus bash
 source /opt/ros/humble/setup.bash
 colcon build --symlink-install
 source install/setup.bash
+
+
+
+
+
+
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 ### SOFTHAND
 Segui questo info  per installare la mano
@@ -60,21 +85,3 @@ max 3500 min 0
 
 
 
-
-
-
-### DOOSAN
-Avviare l'emulatore su dockek prima di utilizzare i luncher
-
-doosan_custom_control/
-├── config/
-│   └── camera_calibration.yaml  # I tuoi dati di calibrazione
-├── doosan_custom_control/
-│   ├── __init__.py
-│   ├── kin_utils.py             # Qui sposta le tue classi Pinocchio
-│   ├── task_manager.py          # Qui le tue funzioni di salvataggio/esecuzione task
-│   └── main_node.py             # Il nodo principale che comunica con il Doosan
-├── urdf/
-│   └── m1013_with_camera.xacro  # (Opzionale) Se vuoi includere la camera nell'URDF
-├── package.xml
-└── setup.py

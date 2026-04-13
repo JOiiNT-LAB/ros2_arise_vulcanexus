@@ -1,4 +1,4 @@
-# ============================================================
+#============================================================
 # 🐳 BASE ROS2 HUMBLE DESKTOP (Vulcanexus)
 # ============================================================
 FROM eprosima/vulcanexus:humble-desktop
@@ -24,12 +24,51 @@ RUN apt-get update && apt-get install -y \
 RUN wget https://packages.osrfoundation.org/gazebo.gpg -O /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg && \
     echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] http://packages.osrfoundation.org/gazebo/ubuntu-stable $(lsb_release -cs) main" > /etc/apt/sources.list.d/gazebo-stable.list
 
-# ============================================================
-# 🤖 3. INSTALLAZIONE ROS2 E DRIVER (Senza pacchetti inesistenti)
-# ============================================================
+# # ============================================================
+# # 🤖 3. INSTALLAZIONE ROS2 E DRIVER (Senza pacchetti inesistenti)
+# # ============================================================
+# RUN apt-get update && apt-get install -y \
+#     # Strumenti di build e messaggi
+#     ros-humble-ament-cmake-clang-format \
+#     ros-humble-ament-cmake \
+#     ros-humble-ament-cmake-auto \
+#     ros-humble-rosidl-default-generators \
+#     ros-humble-rosidl-runtime \
+#     ros-humble-rosidl-typesupport-interface \
+#     ros-humble-rosidl-typesupport-cpp \
+#     ros-humble-rosidl-typesupport-introspection-cpp \
+#     ros-humble-control-msgs \
+#     ros-humble-realtime-tools \
+#     ros-humble-xacro \
+#     ros-humble-joint-state-publisher-gui \
+#     ros-humble-moveit-msgs \
+#     ros-humble-moveit-configs-utils \
+#     ros-humble-moveit-ros-move-group \
+#     # Gazebo & Ignition (Librerie Doosan)
+#     libignition-gazebo6-dev \
+#     ros-humble-gazebo-msgs \
+#     ros-humble-gazebo-ros-pkgs \
+#     ros-humble-ros-gz-sim \
+#     ros-humble-ros-gz \
+#     ros-humble-ign-ros2-control \
+#     # Driver Robot e Visione
+#     #ros-humble-ur-robot-driver \
+#     ros-humble-ur-moveit-config \
+#     ros-humble-qb-softhand-industry \
+#     ros-humble-realsense2-camera \
+#     ros-humble-ros2-control \
+#     ros-humble-ros2-controllers \
+#     ros-humble-control-toolbox \
+#     ros-humble-aruco-msgs \
+#     ros-humble-vision-opencv \
+#     ros-humble-image-transport \
+#     && rm -rf /var/lib/apt/lists/*
+
 RUN apt-get update && apt-get install -y \
     # Strumenti di build e messaggi
     ros-humble-ament-cmake-clang-format \
+    ros-humble-ament-cmake\
+    ros-humble-ament-cmake-auto\
     ros-humble-control-msgs \
     ros-humble-realtime-tools \
     ros-humble-xacro \
@@ -37,6 +76,7 @@ RUN apt-get update && apt-get install -y \
     ros-humble-moveit-msgs \
     ros-humble-moveit-configs-utils \
     ros-humble-moveit-ros-move-group \
+    ros-humble-magic-enum\
     # Gazebo & Ignition (Librerie Doosan)
     libignition-gazebo6-dev \
     ros-humble-gazebo-msgs \
@@ -86,7 +126,7 @@ ENTRYPOINT ["/entrypoint.sh"]
 CMD ["bash"]
 
 
-#  ============================================================
+# #============================================================
 # # 🐳 BASE ROS2 HUMBLE DESKTOP (Vulcanexus)
 # # ============================================================
 # FROM eprosima/vulcanexus:humble-desktop
@@ -110,7 +150,6 @@ CMD ["bash"]
 #     ca-certificates \
 #     portaudio19-dev \
 #     && rm -rf /var/lib/apt/lists/*
-# RUN pip install --no-cache-dir 
 # # ============================================================
 # # 🤖 Pacchetti UR, SoftHand, RealSense e ROS 2 Control
 # # ============================================================
