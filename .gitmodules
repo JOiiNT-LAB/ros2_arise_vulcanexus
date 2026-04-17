@@ -16,3 +16,6 @@
 [submodule "ros2_ws/src/qb_softhand_ros2"]
 	path = ros2_ws/src/qb_softhand_ros2
 	url = https://github.com/JOiiNT-LAB/qb_softhand_ros2.git
+[submodule "ros2_ws/src/ur_onrobot"]
+	path = ros2_ws/src/ur_onrobot
+	url = https://github.com/tonydle/UR_OnRobot_ROS2.git
