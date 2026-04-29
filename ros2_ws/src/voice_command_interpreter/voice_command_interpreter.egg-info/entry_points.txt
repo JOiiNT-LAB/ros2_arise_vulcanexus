@@ -1,3 +1,0 @@
-[console_scripts]
-voice_interpreter_node = voice_command_interpreter.voice_interpreter_node:main
-
