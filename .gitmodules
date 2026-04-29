@@ -19,3 +19,33 @@
 [submodule "ros2_ws/src/ur_onrobot"]
 	path = ros2_ws/src/ur_onrobot
 	url = https://github.com/tonydle/UR_OnRobot_ROS2.git
+[submodule "ros2_ws/src/Universal_Robots_ROS2_Gazebo_Simulation"]
+	path = ros2_ws/src/Universal_Robots_ROS2_Gazebo_Simulation
+	url = https://github.com/UniversalRobots/Universal_Robots_ROS2_Gazebo_Simulation.git
+[submodule "ros2_ws/src/aruco_ros"]
+	path = ros2_ws/src/aruco_ros
+	url = https://github.com/LeoPits/aruco_ros.git
+[submodule "ros2_ws/src/hri_actions_msgs"]
+	path = ros2_ws/src/hri_actions_msgs
+	url = https://github.com/ros4hri/hri_actions_msgs.git
+[submodule "ros2_ws/src/hri_msgs"]
+	path = ros2_ws/src/hri_msgs
+	url = https://github.com/ros4hri/hri_msgs.git
+[submodule "ros2_ws/src/hri_rviz"]
+	path = ros2_ws/src/hri_rviz
+	url = https://github.com/ros4hri/hri_rviz.git
+[submodule "ros2_ws/src/human_description"]
+	path = ros2_ws/src/human_description
+	url = https://github.com/ros4hri/human_description.git
+[submodule "ros2_ws/src/launch_pal"]
+	path = ros2_ws/src/launch_pal
+	url = https://github.com/pal-robotics/launch_pal.git
+[submodule "ros2_ws/src/onrobot_description"]
+	path = ros2_ws/src/onrobot_description
+	url = https://github.com/tonydle/OnRobot_ROS2_Description.git
+[submodule "ros2_ws/src/onrobot_driver"]
+	path = ros2_ws/src/onrobot_driver
+	url = https://github.com/tonydle/OnRobot_ROS2_Driver.git
+[submodule "ros2_ws/src/std_skills"]
+	path = ros2_ws/src/std_skills
+	url = https://github.com/ros4hri/std_skills.git
