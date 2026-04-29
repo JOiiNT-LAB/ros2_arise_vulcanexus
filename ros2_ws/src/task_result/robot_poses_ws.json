@@ -55,5 +55,10 @@
                 "w": -0.024180633174787657
             }
         }
+    },
+    {
+        "task_type": "gripper",
+        "command": "open",
+        "gripper_type": "rg2"
     }
 ]

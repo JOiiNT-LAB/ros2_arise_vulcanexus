@@ -66,6 +66,7 @@ RUN wget https://packages.osrfoundation.org/gazebo.gpg -O /usr/share/keyrings/pk
 
 RUN apt-get update && apt-get install -y \
     # Strumenti di build e messaggi
+    libnet1-dev \
     ros-humble-ament-cmake-clang-format \
     ros-humble-ament-cmake\
     ros-humble-ament-cmake-auto\
@@ -95,6 +96,7 @@ RUN apt-get update && apt-get install -y \
     ros-humble-aruco-msgs \
     ros-humble-vision-opencv \
     ros-humble-image-transport \
+    ros-humble-robotiq-description \
     && rm -rf /var/lib/apt/lists/*
 
 # ============================================================

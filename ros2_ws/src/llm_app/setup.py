@@ -29,8 +29,9 @@ setup(
     install_requires=['setuptools'],
     zip_safe=True,
     entry_points={
-        'console_scripts': [
-            'start_skill = ' + NAME + '.start_skill:main'
-        ],
-    },
-)
+            'console_scripts': [
+                'start_skill = ' + NAME + '.start_skill:main',
+                'chatlive = ' + NAME + '.chatlive:main',
+            ],
+        },
+    )

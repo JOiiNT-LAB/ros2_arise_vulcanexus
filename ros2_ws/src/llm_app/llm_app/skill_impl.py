@@ -192,9 +192,6 @@ class LlmAppSkillImpl(Node):
         while not self.save_pose_client.wait_for_service(timeout_sec=1.0):
             self.get_logger().info("Attendo servizio /save_pose...")
 
-        self.gripper_client = self.create_client(GripperCommand, '/gripper_control')
-        while not self.gripper_client.wait_for_service(timeout_sec=1.0):
-            self.get_logger().info("Attendo servizio /gripper_control...")
 
         self.clear_poses_client = self.create_client(Trigger, '/clear_saved_poses')
         while not self.clear_poses_client.wait_for_service(timeout_sec=1.0):
