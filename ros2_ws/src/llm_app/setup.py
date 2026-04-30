@@ -32,6 +32,8 @@ setup(
             'console_scripts': [
                 'start_skill = ' + NAME + '.start_skill:main',
                 'chatlive = ' + NAME + '.chatlive:main',
+                'Voice_command_node = ' + NAME + '.Voice_command_node:main',
+                'audio_diagnostic = ' + NAME + '.audio_diagnostic:main',
             ],
         },
     )

@@ -6,9 +6,23 @@
         "gripper_type": "rg2"
     },
     {
-        "task_type": "gripper",
-        "command": "close",
-        "position": 0.4000000059604645,
-        "gripper_type": "rg2"
+        "task_type": "move",
+        "task_name": "default_pose",
+        "type": "absolute",
+        "source_frame": "base_link",
+        "target_frame": "tool0",
+        "transform": {
+            "translation": {
+                "x": 0.0011339293592268285,
+                "y": 0.29070000024289383,
+                "z": 1.4847994724499476
+            },
+            "rotation": {
+                "x": -0.7071065570580127,
+                "y": 0.0005630880172573218,
+                "z": 0.0005630880171417896,
+                "w": 0.7071065569129826
+            }
+        }
     }
 ]

@@ -1,36 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 # ROS2 Arise Vulcanexus - UR10e Collaborative Robot Platform
 
 A comprehensive development environment for programming and controlling a collaborative **UR10e** robot equipped with **QB Softhand** and **OnRobot** grippers, integrated with artificial vision via **RealSense** and human-robot interaction systems.

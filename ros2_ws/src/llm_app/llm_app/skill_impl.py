@@ -19,7 +19,7 @@ from llm_app_skill_msgs.action import LlmApp
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from ur_msgs.srv import SavePose, GripperCommand
 from std_srvs.srv import Trigger
-
+from geometry_msgs.msg import PoseStamped
 import requests
 import json
 
@@ -70,9 +70,6 @@ CRITICAL DISTINCTION:
 User: "{command}"
 ONLY JSON.
 """
-
-
-
 
 
 
@@ -379,6 +376,125 @@ class LlmAppSkillImpl(Node):
 
     def run(self) -> None:
         self.get_logger().info("skill llm_app: performing background task...")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
