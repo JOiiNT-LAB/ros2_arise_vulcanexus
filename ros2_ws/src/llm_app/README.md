@@ -1,126 +1,420 @@
-myapp_app_skill
-====================
+# 🤖 LLM App - Natural Language Robot Control
 
-Welcome to your new robot skill template!
+An intelligent system that converts **natural language commands** into ROS2 actions for controlling the UR10e robot.
 
-What are the next steps?
+---
 
-## Compile and install the skill
+## 🎯 What It Does
 
-You need a ROS 2 environment to compile the template.
-
-You can for instance use the ROS humble Docker image, or PAL Robotics own 
-public 'tutorials' Docker image (itself based on ROS humble):
+`llm_app` is an application that allows you to control the robot using natural language phrases:
 
 ```
-> docker pull palrobotics/public-tutorials-alum-devel
-> docker run -it --name ros2_sandbox \
-             -v <path to your workspace>:/home/user/exchange/ws \
-             palrobotics/public-tutorials-alum-devel bash
+"Save home position"
+      ↓
+   [LLM - Mistral]
+      ↓
+ROS2 Service Call
+      ↓
+🤖 Robot executes
 ```
 
-Then, simply run:
+It transforms natural language commands into **5 ROS2 intents**:
+
+| Intent | Description | Example |
+|--------|-------------|---------|
+| **save_pose** | Save arm position | "Save this position" |
+| **save_gripper** | Save gripper action to sequence | "Save gripper open" |
+| **gripper** | Move gripper NOW (no save) | "Open hand" |
+| **clear_poses** | Delete all saved poses | "Clear everything" |
+| **execute_tasks** | Execute saved sequence | "Execute tasks" |
+
+---
+
+## 🏗️ Architecture
 
 ```
-> cd /home/user/exchange/ws
-> colcon build
-> source install/setup.bash
+┌─────────────────────────────────────────────────────────┐
+│              llm_app (ROS2 Skill Node)                  │
+├─────────────────────────────────────────────────────────┤
+│                                                          │
+│  ┌──────────────────────────────────────────────────┐  │
+│  │  chatlive.py (Interactive Chat)                  │  │
+│  │  └─> ActionClient → /skill/llm_app               │  │
+│  └──────────────────────────────────────────────────┘  │
+│                                                          │
+│  ┌──────────────────────────────────────────────────┐  │
+│  │  skill_impl.py (Core Logic)                      │  │
+│  │                                                  │  │
+│  │  1. ask_ollama()                                 │  │
+│  │     "Save pose" → Ollama/Mistral → JSON         │  │
+│  │                                                  │  │
+│  │  2. call_service()                               │  │
+│  │     JSON → Dispatch ROS2 Services                │  │
+│  └──────────────────────────────────────────────────┘  │
+│                                                          │
+└─────────────────────────────────────────────────────────┘
+                          ↓
+         ┌────────────────┼────────────────┐
+         ↓                ↓                ↓
+    /save_pose      /gripper_control  /execute_tasks
+   (ur10e_ros2)    (ur10e_ros2)       (ur10e_ros2)
 ```
 
-You can now start your skill with:
+---
 
-```
-> ros2 launch llm_app llm_app.launch.py
-```
+## 📚 Main Components
 
-## Testing
+### 1️⃣ `skill_impl.py` - Skill Core
 
-This basic skill template does not do much on this own. However, we can already check it works
-as intended.
+**Main function:** Receives natural command → LLM → calls ROS2 service
 
-Open a second terminal, and run:
-
-```
-ros2 action list
-```
-
-> Note: you can open a new terminal in the same Docker image with:
-> ```
-> docker exec -it ros2_sandbox bash
-> ```
-
-You should see your skill action:
-
-```
-/skill/llm_app
+```python
+class LlmAppSkillImpl(Node):
+    def ask_ollama(self, text):
+        # 1. Create prompt with instructions
+        # 2. Send to Ollama/Mistral
+        # 3. Extract JSON from response
+        # 4. Return dict with intent, save_mode, task_name, etc.
+    
+    def call_service(self, json_data):
+        # 1. Read intent from JSON
+        # 2. Call corresponding ROS2 service
+        # 3. Return result
 ```
 
-
-We can trigger the skill (from a third terminal):
-
-```
-ros2 action send_goal /skill/llm_app llm_app_skill_msgs/action/LlmApp "skill_data: 'test data'" 
-```
-
-You should get the following output:
+#### Complete Flow
 
 ```
-Waiting for an action server to become available...
-Sending goal:
-     skill_data: test data
-
-Goal accepted with ID: a257b444a54d4f42911678d6f93e7e65
-
-Result:
-    result:
-  error_code: 0
-  error_msg: ''
-    value: this is an important result
-
-Goal finished with status: SUCCEEDED
+Input: "Save position relative to marker"
+         ↓
+ask_ollama()
+  - Prompt: "Convert to JSON. save_mode=2 if marker mentioned..."
+  - Ollama responds with JSON
+  - Extract JSON from response
+         ↓
+call_service(json_data)
+  - intent: "save_pose"
+  - save_mode: 2
+  - reference_frame: "aruco_marker"
+         ↓
+SavePose.Request() → /save_pose service
+         ↓
+Output: "✅ Position saved relative to marker"
 ```
 
-## Customize your skill
+---
 
-By default, the template does not do anything useful. It is mainly an example of
-a complete (Python) ROS 2 lifecycle node.
+### 2️⃣ `chatlive.py` - Interactive Chat
 
-To implement your skill logic, have a look at `llm_app/skill_impl.py`: this is
-the main file you will have to modify.
+**What it does:** User-friendly interface to send robot commands
 
-You might want however to create a custom message type to start/configure/stop
-your skill. Check the `llm_app_skill_msgs` package that has been generated alongside
-this package, and feel free to modify it & rename it as you see fit.
+```bash
+$ ros2 run llm_app chatlive
 
-## Install on the robot
+------------ ROS2 LLM INTERACTIVE CHAT
+Type a command (e.g., 'save pose' or 'execute task')
+Type 'exit' to quit
+------------ 
 
-**To deploy the code to the robot, you have to run the following commands from
-*inside* your PAL OS Developer Docker image**.
+Prompt >>> Save home position
+🤖 Robot Response: ✅ Position saved (mode=0)
 
-- from within the PAL OS Developer Docker image, go to root of the project
-- run `ros2 run pal_deploy deploy --package llm_app generic-XXc` (replace `generic-XXc` by your actual robot)
+Prompt >>> Close hand
+🤖 Robot Response: ✅ Gripper closed
 
-You can now `ssh` onto the robot (`ssh pal@generic-XXc`, password
-`pal`), and go to your project: `cd ~/deployed_ws/share/llm_app`
+Prompt >>> Execute tasks
+🤖 Robot Response: ✅ Sequence executed in 5.3s
+```
 
-## Run your application
+**How it works:**
+1. Reads input from terminal
+2. Creates ActionClient
+3. Sends goal to `/skill/llm_app`
+4. Waits for result
+5. Prints response
 
-`ssh` onto the robot (`ssh pal@generic-XXc`, password `pal`).
+---
 
-There are several ways to run the application:
+## 💡 How the LLM Works
 
-1. Automatically launch the app and transition to an active state:
+### Model Used
+- **Provider:** Ollama (local)
+- **Model:** Mistral 7B
+- **URL:** `http://localhost:11434/api/generate`
 
-`ros2 launch llm_app llm_app.launch.py`
+### Intelligent Prompt
 
-2. Manually start your skill:
+When you type: `"Save position relative to camera"`
 
-`ros2 run llm_app start_skill`
+The system sends this prompt to Ollama:
 
-3. Automatically start your application at startup:
+```
+You are an AI that converts natural language into ROS2 service calls.
 
-To make your application run at startup, uncomment the related lines in
-`setup.py` and reinstall the package. You can then start, stop or view the logs
-of the application as a module. See [Application
-management](https://docs.pal-robotics.com/edge/management/application-management)
-for more details. 
+RULES FOR SAVE_MODE:
+- save_mode = 0: Absolute (relative to robot base)
+- save_mode = 1: Relative to camera
+- save_mode = 2: Relative to ArUco marker
+
+Output JSON with:
+{
+  "intent": "save_pose" | "save_gripper" | "gripper" | "clear_poses" | "execute_tasks",
+  "save_mode": 0 | 1 | 2,
+  "task_name": "<short name>",
+  "reference_frame": "<frame_id or empty>"
+}
+
+User: "Save position relative to camera"
+ONLY JSON.
+```
+
+**Ollama Response:**
+```json
+{
+  "intent": "save_pose",
+  "save_mode": 1,
+  "task_name": "save_camera_relative",
+  "reference_frame": "camera_color_optical_frame"
+}
+```
+
+---
+
+## 🚀 Startup
+
+### 1. Launch the node (Terminal 1)
+```bash
+ros2 launch ur10e_ros2 robot_vision_ik_traj_setup.launch.py
+```
+
+This automatically starts `llm_app` as well.
+
+### 2. Interactive Chat (Terminal 2)
+```bash
+ros2 run llm_app chatlive
+```
+
+### 3. Or: Send commands directly (Terminal 3)
+```bash
+ros2 action send_goal /skill/llm_app llm_app_skill_msgs/action/LlmApp \
+  "skill_data: 'save current position'"
+```
+
+---
+
+## 📝 Command Examples
+
+### Save Poses
+
+| Command | Mode | Effect |
+|---------|------|--------|
+| `"Save home position"` | Mode 0 (Absolute) | Save fixed global position |
+| `"Save this position relative to camera"` | Mode 1 (Camera) | Save pose relative to fixed camera |
+| `"Save grasp relative to marker"` | Mode 2 (Marker) | Save pose relative to ArUco marker |
+
+### Gripper
+
+| Command | Effect | Note |
+|---------|--------|------|
+| `"Open hand"` | Gripper opens NOW | intent: "gripper" |
+| `"Close hand"` | Gripper closes NOW | intent: "gripper" |
+| `"Save hand open"` | Save open in sequence | intent: "save_gripper" |
+| `"Save hand closed"` | Save close in sequence | intent: "save_gripper" |
+
+### Tasks
+
+| Command | Effect |
+|---------|--------|
+| `"Execute tasks"` | Execute saved sequence |
+| `"Clear everything"` | Delete all poses |
+
+---
+
+## 🔧 Detailed Intents
+
+### Intent: `save_pose`
+
+Save current arm position in 3 modes:
+
+**Mode 0 - Absolute (World Frame)**
+```json
+{
+  "intent": "save_pose",
+  "save_mode": 0,
+  "task_name": "home",
+  "reference_frame": ""
+}
+```
+→ Save fixed coordinates relative to `base_link`
+
+**Mode 1 - Relative to Camera**
+```json
+{
+  "intent": "save_pose",
+  "save_mode": 1,
+  "task_name": "approach_from_camera",
+  "reference_frame": "camera_color_optical_frame"
+}
+```
+→ Save offset relative to camera (perfect for fixed camera)
+
+**Mode 2 - Relative to ArUco Marker**
+```json
+{
+  "intent": "save_pose",
+  "save_mode": 2,
+  "task_name": "grasp_marker",
+  "reference_frame": "aruco_marker"
+}
+```
+→ Save offset relative to marker (dynamic picking!)
+
+---
+
+### Intent: `save_gripper`
+
+Save gripper action to sequence (executed with `execute_tasks`)
+
+```json
+{
+  "intent": "save_gripper",
+  "command": "close" | "open" | "move",
+  "position": 0.0 to 1.0,
+  "gripper_type": "robotiq" | "rg2" | "softhand"
+}
+```
+
+**Examples:**
+- `"Save hand open"` → `{"command": "open", "position": 1.0}`
+- `"Save hand at 50%"` → `{"command": "move", "position": 0.5}`
+- `"Save hand closed"` → `{"command": "close", "position": 0.0}`
+
+---
+
+### Intent: `gripper`
+
+Move gripper **IMMEDIATELY** (no save to sequence)
+
+```json
+{
+  "intent": "gripper",
+  "command": "open",
+  "position": 1.0
+}
+```
+
+→ `"Open hand"` → Gripper opens now, without saving
+
+---
+
+### Intent: `clear_poses` & `execute_tasks`
+
+**clear_poses:**
+```bash
+"Clear everything" → Delete all saved poses
+```
+
+**execute_tasks:**
+```bash
+"Execute tasks" → Execute all saved poses + gripper actions in order
+```
+
+---
+
+## 📊 Realistic Workflow: Picking
+
+### Step 1: Start system
+```bash
+# Terminal 1
+ros2 launch ur10e_ros2 robot_vision_ik_traj_setup.launch.py \
+  enable_realsense:=true
+
+# Terminal 2
+ros2 run llm_app chatlive
+```
+
+### Step 2: Teach picking
+
+```
+Prompt >>> Save home position
+🤖 ✅ Position saved (mode=0)
+
+Prompt >>> Move near marker
+# (you move the robot manually via /target_cartesian_pose topic)
+
+Prompt >>> Save this position relative to marker
+🤖 ✅ Position saved (mode=2, reference_frame=aruco_marker)
+
+Prompt >>> Save hand closed
+🤖 ✅ Gripper action saved
+
+Prompt >>> Save home position
+🤖 ✅ Position saved (mode=0)
+```
+
+### Step 3: Execute automatic picking
+
+```
+Prompt >>> Execute tasks
+🤖 ✅ Sequence executed:
+   1. Home (absolute)
+   2. Approach marker (relative)
+   3. Gripper closed
+   4. Home
+```
+
+---
+
+## 🛠️ Configuration
+
+### LLM Model
+
+```python
+# skill_impl.py
+OLLAMA_MODEL = "mistral"
+OLLAMA_URL   = "http://localhost:11434/api/generate"
+```
+
+To change model:
+```bash
+ollama pull llama2  # download
+# then modify OLLAMA_MODEL = "llama2"
+```
+
+### Required ROS2 Services
+
+`skill_impl.py` expects these services available:
+
+- `/save_pose` (ur_msgs/SavePose)
+- `/gripper_control` (ur_msgs/GripperCommand)
+- `/clear_saved_poses` (std_srvs/Trigger)
+- `/execute_saved_tasks` (std_srvs/Trigger)
+
+---
+
+## 🐛 Troubleshooting
+
+| Error | Cause | Solution |
+|-------|-------|----------|
+| `Server not available` | llm_app not launched | `ros2 launch ur10e_ros2 robot_vision_ik_traj_setup.launch.py` |
+| `Ollama connection refused` | Ollama not active | `ollama serve` in another terminal |
+| `No JSON in output` | Prompt misinterpreted | Improve instructions in ask_ollama() |
+| `Service /save_pose not found` | ur10e_ros2 not active | Launch main system |
+
+---
+
+## 📖 Compile and Install
+
+```bash
+cd ~/ros2_ws
+colcon build --packages-select llm_app
+source install/setup.bash
+```
+
+---
+
+## 🎓 References
+
+- **Ollama:** https://ollama.ai
+- **ROS2 Lifecycle Nodes:** https://docs.ros.org/en/humble/Concepts/Intermediate/About-Lifecycle-Nodes.html
+- **ROS2 Action:** https://docs.ros.org/en/humble/Tutorials/Intermediate/Writing-an-Action-Server-Client.html
