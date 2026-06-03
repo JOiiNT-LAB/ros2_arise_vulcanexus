@@ -6,7 +6,7 @@
 	url = git@github.com:JOiiNT-LAB/handeye_ros2.git
 [submodule "ros2_ws/src/ur10e_ros2"]
 	path = ros2_ws/src/generic_arm_controller
-	url = git@github.com:JOiiNT-LAB/ur10e_ros2.git
+	url = git@github.com:JOiiNT-LAB/generic_arm_controller.git
 [submodule "ros2_ws/src/ur_robot_driver"]
 	path = ros2_ws/src/ur_robot_driver
 	url = git@github.com/UniversalRobots/Universal_Robots_ROS2_Driver
