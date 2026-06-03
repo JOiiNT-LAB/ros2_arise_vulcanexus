@@ -34,7 +34,12 @@ if [ -f "/home/rosuser/ros2_ws/install/setup.bash" ]; then
     source /home/rosuser/ros2_ws/install/setup.bash
 fi
 
+# Imposta percorsi Gazebo per i modelli ArUco
+export GAZEBO_MODEL_PATH=/home/rosuser/ros2_ws/aruco_gazebo:$GAZEBO_MODEL_PATH
+export GAZEBO_RESOURCE_PATH=/home/rosuser/ros2_ws/aruco_gazebo:$GAZEBO_RESOURCE_PATH
+
 echo "[ENTRYPOINT] ROS 2 environment attivo!"
+echo "[ENTRYPOINT] GAZEBO_MODEL_PATH impostato: $GAZEBO_MODEL_PATH"
 echo "----------------------------------------------"
 
 exec bash
