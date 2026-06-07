@@ -409,7 +409,7 @@ This project integrates components from multiple sources:
 
 ## 👥 Authors
 
-Project developed by **JOiiNT-LAB** - MIRO, DIBRIS, University of Genoa
+Project developed by **JOiiNT-LAB** 
 
 Main Maintainer: **Leandro Pits**
 
