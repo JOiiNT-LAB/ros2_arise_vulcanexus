@@ -355,7 +355,6 @@ ONLY JSON.
     # ------------------------------------------------------------------
     # Dispatch servizi ROS
     # ------------------------------------------------------------------
-
     def call_service(self, json_data):
         intent = json_data.get("intent")
         self._nb_requests += 1
@@ -368,8 +367,8 @@ ONLY JSON.
             req.reference_frame = json_data.get("reference_frame", "")
             res = self._wait_future(self.save_pose_client.call_async(req))
             if res is None:
-                return "Timeout save_pose"
-            return res.message if res.success else f"Errore save_pose: {res.message}"
+                return "Error: Timeout during save_pose"
+            return res.message if res.success else f"Error in save_pose: {res.message}"
 
         # ---- gripper --------------------------------------------------
         elif intent == "gripper":
@@ -387,8 +386,8 @@ ONLY JSON.
             )
             res = self._wait_future(self.gripper_client.call_async(req))
             if res is None:
-                return "Timeout gripper"
-            return res.message if res.success else f"Errore gripper: {res.message}"
+                return "Error: Timeout during gripper command"
+            return res.message if res.success else f"Error in gripper: {res.message}"
 
         # ---- clear_poses ----------------------------------------------
         elif intent == "clear_poses":
@@ -396,19 +395,20 @@ ONLY JSON.
                 self.clear_poses_client.call_async(Trigger.Request())
             )
             if res is None:
-                return "Timeout clear_poses"
-            return res.message if res.success else f"Errore clear_poses: {res.message}"
+                return "Error: Timeout during clear_poses"
+            return res.message if res.success else f"Error in clear_poses: {res.message}"
 
         # ---- execute_tasks --------------------------------------------
         elif intent == "execute_tasks":
             res = self._wait_future(
                 self.execute_tasks_client.call_async(Trigger.Request()),
-                timeout=60.0,   # la sequenza può essere lunga
+                timeout=60.0,
             )
             if res is None:
-                return "Timeout execute_tasks"
-            return res.message if res.success else f"Errore execute_tasks: {res.message}"
-    # ---- save_gripper ---------------------------------------------
+                return "Error: Timeout during execute_tasks"
+            return res.message if res.success else f"Error in execute_tasks: {res.message}"
+
+        # ---- save_gripper ---------------------------------------------
         elif intent == "save_gripper":
             req = GripperCommand.Request()
             req.command = json_data.get("command", "open")
@@ -420,16 +420,14 @@ ONLY JSON.
 
             self.get_logger().info(f"Saving Gripper action → {req.command} ({req.position})")
             
-            # Chiamiamo il client del PoseSaverNode
             res = self._wait_future(self.save_gripper_client.call_async(req))
             
             if res is None:
-                return "Timeout save_gripper"
-            return res.message if res.success else f"Errore: {res.message}"
+                return "Error: Timeout during save_gripper"
+            return res.message if res.success else f"Error: {res.message}"
         
-
         else:
-            return f"Intent non riconosciuto: {intent}"
+            return f"Error: Intent '{intent}' not recognized."
 
     # ------------------------------------------------------------------
     # Background task
