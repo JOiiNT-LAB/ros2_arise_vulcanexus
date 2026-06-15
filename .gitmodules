@@ -16,12 +16,6 @@
 [submodule "ros2_ws/src/qb_softhand_ros2"]
 	path = ros2_ws/src/qb_softhand_ros2
 	url = https://github.com/JOiiNT-LAB/qb_softhand_ros2.git
-[submodule "ros2_ws/src/ur_onrobot"]
-	path = ros2_ws/src/ur_onrobot
-	url = https://github.com/tonydle/UR_OnRobot_ROS2.git
-[submodule "ros2_ws/src/Universal_Robots_ROS2_Gazebo_Simulation"]
-	path = ros2_ws/src/Universal_Robots_ROS2_Gazebo_Simulation
-	url = https://github.com/UniversalRobots/Universal_Robots_ROS2_Gazebo_Simulation.git
 [submodule "ros2_ws/src/aruco_ros"]
 	path = ros2_ws/src/aruco_ros
 	url = https://github.com/LeoPits/aruco_ros.git
@@ -50,6 +44,14 @@
 	path = ros2_ws/src/std_skills
 	url = https://github.com/ros4hri/std_skills.git
 [submodule "ros2_ws/src/doosan-robot2"]
-	path = ros2_ws/src/doosan-robot2
-	url = https://github.com/DoosanRobotics/doosan-robot2.git
-	branch = humble
+    path = ros2_ws/src/doosan-robot2
+    url = https://github.com/DoosanRobotics/doosan-robot2.git
+    branch = humble
+
+[submodule "ros2_ws/src/Universal_Robots_ROS2_Gazebo_Simulation"]
+    path = ros2_ws/src/Universal_Robots_ROS2_Gazebo_Simulation
+    url = https://github.com/UniversalRobots/Universal_Robots_ROS2_GZ_Simulation.git
+
+[submodule "ros2_ws/src/Universal_Robots_ROS2_Description"]
+    path = ros2_ws/src/Universal_Robots_ROS2_Description
+    url = https://github.com/UniversalRobots/Universal_Robots_ROS2_Description.git

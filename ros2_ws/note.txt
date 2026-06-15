@@ -1,0 +1,6 @@
+ros2 launch dsr_bringup2 dsr_bringup2_gazebo.launch.py \
+  mode:=virtual \
+  host:=172.17.0.1 \
+  port:=12345 \
+  name:=dsr01 \
+  rviz:=true

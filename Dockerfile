@@ -18,94 +18,65 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # ============================================================
-# 🛠️ 2. CHIAVI MODERNE GAZEBO (No apt-key) E DIPENDENZE DOOSAN / ARISE
+# 🛠️ 2. DIPENDENZE GAZEBO SIM (Harmonic) E ROS 2 CONTROL
 # ============================================================
-# Scarica la chiave GPG moderna nei keyrings (evita il deprecated apt-key add)
+# Setup repository Gazebo
 RUN wget https://packages.osrfoundation.org/gazebo.gpg -O /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg && \
     echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] http://packages.osrfoundation.org/gazebo/ubuntu-stable $(lsb_release -cs) main" > /etc/apt/sources.list.d/gazebo-stable.list
 
-# Installazione di tutte le librerie grafiche, simulazione e controller richiesti
 RUN apt-get update && apt-get install -y \
-    # Librerie di sviluppo richieste esplicitamente
-    libpoco-dev \
-    libyaml-cpp-dev \
-    libignition-gazebo6-dev \
-    # Pacchetti ROS 2 Control e Strumenti Core
-    ros-humble-control-msgs \
-    ros-humble-realtime-tools \
-    ros-humble-xacro \
-    ros-humble-joint-state-publisher-gui \
-    ros-humble-ros2-control \
-    ros-humble-ros2-controllers \
-    # MoveIt 2
-    ros-humble-moveit-msgs \
-    ros-humble-moveit-configs-utils \
-    ros-humble-moveit-ros-move-group \
-    # Simulazione (Gazebo Classic + Ignition + Interfacce di integrazione)
-    ros-humble-gazebo-msgs \
-    ros-humble-gazebo-ros-pkgs \
-    ros-humble-ros-gz-sim \
-    ros-humble-ros-gz \
-    ros-humble-ign-ros2-control \
-    # Driver e Visione (Mantenuti per compatibilità ecosistema ARISE)
-    libnet1-dev \
-    ros-humble-ament-cmake-clang-format \
-    ros-humble-ament-cmake \
-    ros-humble-ament-cmake-auto \
-    ros-humble-magic-enum \
-    ros-humble-ur-robot-driver \
-    ros-humble-ur-moveit-config \
-    ros-humble-ur-description \
-    ros-humble-qb-softhand-industry \
-    ros-humble-realsense2-camera \
-    ros-humble-control-toolbox \
-    ros-humble-aruco-msgs \
-    ros-humble-vision-opencv \
-    ros-humble-image-transport \
-    ros-humble-image-view \
-    ros-humble-robotiq-description \
+    libpoco-dev libyaml-cpp-dev \
+    ros-humble-control-msgs ros-humble-realtime-tools ros-humble-xacro \
+    ros-humble-joint-state-publisher-gui ros-humble-ros2-control \
+    ros-humble-ros2-controllers ros-humble-moveit-msgs \
+    ros-humble-moveit-configs-utils ros-humble-moveit-ros-move-group \
+    ros-humble-ros-gz-sim ros-humble-ros-gz ros-humble-ign-ros2-control \
+    ros-humble-ros-gz-bridge ros-humble-ros-gz-interfaces \
+    ros-humble-ament-cmake-clang-format ros-humble-ament-cmake-auto \
+    ros-humble-magic-enum ros-humble-realsense2-camera ros-humble-control-toolbox \
+    ros-humble-vision-opencv ros-humble-image-transport ros-humble-image-view \
+    ros-humble-libhri ros-humble-hri-msgs ros-humble-hri-rviz ros-humble-hri \
     && rm -rf /var/lib/apt/lists/*
 
 # ============================================================
-# 🧠 3. INTEGRAZIONE AI E AUDIO (Ollama + Whisper + Moduli Core)
+# 🧠 3. AI, AUDIO E TOOLCHAIN
 # ============================================================
 RUN curl -fsSL https://ollama.com/install.sh | sh
 RUN pip install --no-cache-dir ollama pin openai-whisper sounddevice pyaudio numpy scipy librosa rpk
 
 # ============================================================
-# 👤 4. CONFIGURAZIONE UTENTE NON-ROOT (rosuser)
+# 👤 4. CONFIGURAZIONE UTENTE
 # ============================================================
 RUN useradd -ms /bin/bash rosuser && \
     echo "rosuser ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers && \
     usermod -aG dialout,video,audio rosuser
 
-RUN mkdir -p /home/rosuser/ros2_ws/src && \
-    chown -R rosuser:rosuser /home/rosuser/ros2_ws
-
 USER rosuser
 WORKDIR /home/rosuser
-ENV PATH="/home/rosuser/.local/bin:${PATH}"
 
-# Configura il source automatico di Vulcanexus per ogni nuovo terminale del container
-RUN echo "source /opt/vulcanexus/humble/setup.bash" >> ~/.bashrc
-
-RUN rosdep update
+# Configurazione ambiente per Gazebo Sim
+RUN echo "source /opt/vulcanexus/humble/setup.bash" >> ~/.bashrc && \
+    echo "export GZ_VERSION=harmonic" >> ~/.bashrc && \
+    echo "export ROS_DOMAIN_ID=30" >> ~/.bashrc
 
 # ============================================================
-# 🤖 5. CONTROLLO E RISOLUZIONE DIPENDENZE WORKSPACE
+# 🤖 5. SETUP WORKSPACE E SUBMODULE
 # ============================================================
+RUN mkdir -p /home/rosuser/ros2_ws/src
 WORKDIR /home/rosuser/ros2_ws
-RUN sudo apt-get update && \
-    if [ -d "src" ] && [ "$(ls -A src)" ]; then \
-        rosdep install --from-paths src --ignore-src -y -r; \
-    fi \
-    && sudo rm -rf /var/lib/apt/lists/*
+
+# Copia il codice (assicurati che il tuo contesto di build includa i .git)
+COPY --chown=rosuser:rosuser . /home/rosuser/ros2_ws/
+
+# Inizializza i moduli git (assumendo che siano definiti nel .gitmodules)
+RUN git submodule update --init --recursive
+
+# Risoluzione dipendenze (rosdep)
+RUN sudo rosdep update && \
+    rosdep install --from-paths src --ignore-src -y -r
 
 # ============================================================
 # 🚀 6. ENTRYPOINT
 # ============================================================
-COPY --chown=rosuser:rosuser ros2_ws/entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
-
-ENTRYPOINT ["/entrypoint.sh"]
+ENTRYPOINT ["/home/rosuser/ros2_ws/entrypoint.sh"]
 CMD ["bash"]
