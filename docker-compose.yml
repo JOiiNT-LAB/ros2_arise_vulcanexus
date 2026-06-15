@@ -2,8 +2,12 @@ version: "3.9"
 
 services:
   ros2_humble:
-    build: .
-    container_name: ros2_humble_vulcanexus
+    build:
+      context: .
+      dockerfile: Dockerfile  # 👈 AGGIUNTO: Dice al compose di usare il file Doosan
+    image: ros2_arise:v2  # 👈 AGGIUNTO: Forza questo nome esatto per l'immagine!
+    container_name: ros2_humble_vulcanexus_v2 
+    
     privileged: true
     network_mode: host 
     ipc: host           # Risolve i crash Signal -6 di FastDDS
