@@ -49,3 +49,7 @@
 [submodule "ros2_ws/src/std_skills"]
 	path = ros2_ws/src/std_skills
 	url = https://github.com/ros4hri/std_skills.git
+[submodule "ros2_ws/src/doosan-robot2"]
+	path = ros2_ws/src/doosan-robot2
+	url = https://github.com/DoosanRobotics/doosan-robot2.git
+	branch = humble
