@@ -49,6 +49,7 @@
 [submodule "ros2_ws/src/Universal_Robots_ROS2_Description"]
 	path = ros2_ws/src/Universal_Robots_ROS2_Description
 	url = https://github.com/UniversalRobots/Universal_Robots_ROS2_Description.git
-[submodule "ros2_ws/src/Universal_Robots_ROS2_Gazebo_Simulation"]
-	path = ros2_ws/src/Universal_Robots_ROS2_Gazebo_Simulation
+[submodule "ros2_ws/src/Universal_Robots_ROS2_GZ_Simulation"]
+	path = ros2_ws/src/Universal_Robots_ROS2_GZ_Simulation
 	url = https://github.com/UniversalRobots/Universal_Robots_ROS2_GZ_Simulation.git
+	branch = humble
