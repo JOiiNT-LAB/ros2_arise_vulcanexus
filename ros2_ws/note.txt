@@ -20,7 +20,7 @@ ros2 launch franka_bringup franka.launch.py \
 # ===========================================================================
 # 1) Sim + controller di traiettoria dedicato (joint_trajectory_controller, aggiunto a runtime
 #    perché franka_gazebo_bringup non lo espone di default - vedi arm_gz_bringup/config/fr3_controllers_gz.yaml)
-ros2 launch arm_gz_bringup fr3_gz_traj.launch.py
+ros2 launch arm_gz_bringup fr3.launch.py
 
 # 2) IMPORTANTE: prima di lanciare nodi Python (fk_node/ik_trajectory_node/gripper_manager),
 #    rimuovi /opt/openrobots dal PYTHONPATH e LD_LIBRARY_PATH di sessione, altrimenti "import
@@ -65,7 +65,7 @@ ros2 topic pub --once /target_cartesian_pose geometry_msgs/msg/PoseStamped \
 # sessione (il movimento del braccio ha assorbito il tempo disponibile), ma il pattern è identico
 # a quello Robotiq già in produzione.
 #
-# ATTENZIONE processi residui: se un lancio precedente di fr3_gz_traj.launch.py/gazebo/fk_node/
+# ATTENZIONE processi residui: se un lancio precedente di fr3.launch.py/gazebo/fk_node/
 # ik_trajectory_node non viene chiuso con Ctrl-C (o "pkill" non li becca tutti - "ros2 run" fa
 # fork, pkill sul pattern "ros2 run" può non uccidere il processo figlio reale), il
 # controller_manager successivo può restare "already loaded" e ignorare silenziosamente la nuova
