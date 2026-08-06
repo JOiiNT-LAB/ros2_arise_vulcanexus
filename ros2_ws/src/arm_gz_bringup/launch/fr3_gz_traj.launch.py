@@ -22,7 +22,7 @@ def generate_launch_description():
 
     # franka_gazebo_bringup carica un controller di esempio hardcoded (config baked-in nell'xacro,
     # non sovrascrivibile da launch arg) — qui aggiungiamo joint_trajectory_controller a runtime
-    # con un file di parametri proprio, stesso pattern di tools_config/launch/ur_gz_gripper.launch.py
+    # con un file di parametri proprio, stesso pattern di arm_gz_bringup/launch/ur_gz_gripper.launch.py
     joint_trajectory_controller_spawner = TimerAction(
         period=8.0,
         actions=[
@@ -34,7 +34,7 @@ def generate_launch_description():
                     "--controller-type",
                     "joint_trajectory_controller/JointTrajectoryController",
                     "--param-file",
-                    [FindPackageShare("tools_config"), "/config/fr3_controllers_gz.yaml"],
+                    [FindPackageShare("arm_gz_bringup"), "/config/fr3_controllers_gz.yaml"],
                     "-c",
                     "/controller_manager",
                 ],

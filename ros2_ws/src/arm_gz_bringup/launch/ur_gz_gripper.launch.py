@@ -20,9 +20,9 @@ def generate_launch_description():
         ),
         launch_arguments={
             "ur_type": ur_type,
-            "description_package": "tools_config",
+            "description_package": "arm_gz_bringup",
             "description_file": "ur_camera_gripper_gz.urdf.xacro",
-            "runtime_config_package": "tools_config",
+            "runtime_config_package": "arm_gz_bringup",
             "controllers_file": "ur_controllers_gz.yaml",
         }.items(),
     )

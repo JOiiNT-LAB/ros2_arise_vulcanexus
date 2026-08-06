@@ -19,8 +19,8 @@ ros2 launch franka_bringup franka.launch.py \
 # generic_arm_controller su FR3 - verificato (2026-08-06)
 # ===========================================================================
 # 1) Sim + controller di traiettoria dedicato (joint_trajectory_controller, aggiunto a runtime
-#    perché franka_gazebo_bringup non lo espone di default - vedi tools_config/config/fr3_controllers_gz.yaml)
-ros2 launch tools_config fr3_gz_traj.launch.py
+#    perché franka_gazebo_bringup non lo espone di default - vedi arm_gz_bringup/config/fr3_controllers_gz.yaml)
+ros2 launch arm_gz_bringup fr3_gz_traj.launch.py
 
 # 2) IMPORTANTE: prima di lanciare nodi Python (fk_node/ik_trajectory_node/gripper_manager),
 #    rimuovi /opt/openrobots dal PYTHONPATH e LD_LIBRARY_PATH di sessione, altrimenti "import
@@ -47,7 +47,7 @@ ros2 topic pub --once /target_cartesian_pose geometry_msgs/msg/PoseStamped \
 # franka_arm.ros2_control.xacro:40-42 -> https://github.com/ros-controls/gz_ros2_control/issues/343).
 #
 # FIX (2026-08-06): passato a command_interfaces: [effort] + PID "gains:" in
-# tools_config/config/fr3_controllers_gz.yaml (punto di partenza: k/d gains impedance già usati
+# arm_gz_bringup/config/fr3_controllers_gz.yaml (punto di partenza: k/d gains impedance già usati
 # da Franka in franka_gazebo_controllers.yaml per joint_impedance_example_controller).
 # franka_gazebo_hardware fa già la gravity compensation via modello, quindi il PID deve solo
 # correggere l'errore di traiettoria, non sostenere il peso del braccio.

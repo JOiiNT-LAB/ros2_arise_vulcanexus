@@ -119,7 +119,7 @@ RUN rosdep update && \
 # Compila i pacchetti critici che dipendono dalla branch (ur_description humble + robotiq)
 RUN bash -c "source /opt/ros/humble/setup.bash && \
     colcon build --symlink-install \
-      --packages-select ur_description robotiq_description tools_config ur_simulation_gz \
+      --packages-select ur_description robotiq_description arm_gz_bringup ur_simulation_gz \
       --cmake-args -DCMAKE_BUILD_TYPE=Release" || \
     echo "Build parziale, continuo..."
 
