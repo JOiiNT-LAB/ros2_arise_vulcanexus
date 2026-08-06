@@ -30,9 +30,10 @@ ros2 launch tools_config fr3_gz_traj.launch.py
 export PYTHONPATH=$(echo $PYTHONPATH | tr ':' '\n' | grep -v openrobots | paste -sd: -)
 export LD_LIBRARY_PATH=$(echo $LD_LIBRARY_PATH | tr ':' '\n' | grep -v openrobots | paste -sd: -)
 
-# 3) FK/IK (parametri in generic_arm_controller/config/fr3_fk_params.yaml e fr3_ik_params.yaml)
-ros2 run generic_arm_controller fk_node --ros-args --params-file src/generic_arm_controller/config/fr3_fk_params.yaml
-ros2 run generic_arm_controller ik_trajectory_node --ros-args --params-file src/generic_arm_controller/config/fr3_ik_params.yaml
+# 3) FK/IK/gripper/task_executor - un solo profilo per robot ora (2026-08-06, vedi sezione
+#    "profilo robot unificato" più sotto), condiviso da tutti i nodi:
+ros2 run generic_arm_controller fk_node --ros-args --params-file install/generic_arm_controller/share/generic_arm_controller/config/robots/fr3.yaml
+ros2 run generic_arm_controller ik_trajectory_node --ros-args --params-file install/generic_arm_controller/share/generic_arm_controller/config/robots/fr3.yaml
 
 # 4) Target di test (frame fr3_link0):
 ros2 topic pub --once /target_cartesian_pose geometry_msgs/msg/PoseStamped \
@@ -70,3 +71,38 @@ ros2 topic pub --once /target_cartesian_pose geometry_msgs/msg/PoseStamped \
 # controller_manager successivo può restare "already loaded" e ignorare silenziosamente la nuova
 # config -> in caso di comportamento anomalo, verificare `ps aux | grep -iE "gz|ros2|generic_arm"`
 # nel container ed eventualmente fare "docker restart ros2_humble_vulcanexus_v2" per uno stato pulito.
+
+# ===========================================================================
+# generic_arm_controller: profilo robot unificato (2026-08-06)
+# ===========================================================================
+# Un solo file YAML per robot (config/robots/<robot>.yaml, es. ur10e.yaml/fr3.yaml) al posto
+# dei vecchi file sparsi con schemi diversi (ur10e_params.yaml, ik_trajectory_node_params.yaml,
+# fk_node_params.yaml, fr3_ik/fk_params.yaml - tutti rimossi). Lo stesso file va passato a TUTTI
+# i nodi (fk_node, ik_trajectory_node, gripper_node, task_executor_node_complete): ognuno legge
+# solo i campi che dichiara, quindi non serve duplicare nulla per nodo.
+#
+# Per aggiungere un nuovo robot: creare config/robots/<nome>.yaml con lo stesso schema (vedi
+# fr3.yaml) - urdf_package/xacro_relative_path/xacro_args sono gli unici campi che cambiano
+# davvero la logica di caricamento URDF (urdf_loader.py ora non ha più nessun ramo hardcoded
+# per robot). Il launch di produzione (robot_vision_ik_traj_setup.launch.py) accetta un
+# argomento robot:= (default ur10e) che seleziona il profilo, es.:
+#   ros2 launch generic_arm_controller robot_vision_ik_traj_setup.launch.py robot:=fr3
+# NOTA: quel launch avvia anche calibrazione hand-eye/telecamera/llm_app pensati per il setup UR
+# reale - non l'ho testato con robot:=fr3 in questa sessione (serve calibration_results/
+# hand_eye_transform.yaml e la telecamera, non legati al refactor). Testato invece direttamente
+# ogni nodo con "ros2 run ... --params-file .../config/robots/fr3.yaml" (vedi sopra), inclusa
+# una verifica di movimento identica a prima del refactor (stesso errore ~1cm).
+#
+# Bug fix inclusi nel refactor:
+# - fk_node non riceveva mai un file di parametri nel launch di produzione -> ora riceve il
+#   profilo come tutti gli altri nodi.
+# - task_executor_node_complete.py aveva target_frame_for_ik hardcoded a 'base_link' anche
+#   quando il launch passava un target_frame diverso -> ora legge base_frame dal profilo
+#   (stesso campo usato da fk_node, niente più duplicazione target_frame/base_frame).
+# - urdf_loader.py: rimossa la sostituzione mesh package://->path assoluto (pin.buildModelFromUrdf
+#   non la usa, era dead code specifico per il layout ur_description).
+#
+# spawn_robotiq_gripper_controller nel launch resta hardcoded/Robotiq-specifico (guardato da
+# enable_robotiq_gripper, default true) - non generalizzato in questo giro: con robot:=fr3 va
+# passato enable_robotiq_gripper:=false a mano, altrimenti tenta (innocuamente) di spawnare un
+# controller Robotiq inesistente.
