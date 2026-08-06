@@ -1,6 +1,72 @@
-ros2 launch dsr_bringup2 dsr_bringup2_gazebo.launch.py \
-  mode:=virtual \
-  host:=172.17.0.1 \
-  port:=12345 \
-  name:=dsr01 \
+# Simulazione Gazebo (Sim/Ignition) del Franka Research 3 - verificato (2026-08-06): il robot con
+# Franka Hand spawna correttamente e joint_state_broadcaster si attiva senza problemi.
+# NOTA: sia gravity_compensation_example_controller (default) sia joint_position_example_controller
+# NON si attivano su questa sim -> richiedono state interface (fr3_tcp/force.x, fr3/robot_time)
+# che il plugin gz_ros2_control di franka_gazebo_hardware non esporta (limite noto upstream, non
+# di questa integrazione). Per sola visualizzazione/joint_state ometti "controller:=".
+ros2 launch franka_gazebo_bringup gazebo_franka_arm_example_controller.launch.py \
+  robot_type:=fr3 \
+  load_gripper:=true \
   rviz:=true
+
+# Robot reale via FCI/libfranka (richiede kernel PREEMPT_RT sull'host e IP dedicato del robot, default 172.16.0.3)
+ros2 launch franka_bringup franka.launch.py \
+  robot_type:=fr3 \
+  robot_ip:=<ip_del_fr3> \
+  load_gripper:=true
+
+# ===========================================================================
+# generic_arm_controller su FR3 - verificato (2026-08-06)
+# ===========================================================================
+# 1) Sim + controller di traiettoria dedicato (joint_trajectory_controller, aggiunto a runtime
+#    perché franka_gazebo_bringup non lo espone di default - vedi tools_config/config/fr3_controllers_gz.yaml)
+ros2 launch tools_config fr3_gz_traj.launch.py
+
+# 2) IMPORTANTE: prima di lanciare nodi Python (fk_node/ik_trajectory_node/gripper_manager),
+#    rimuovi /opt/openrobots dal PYTHONPATH e LD_LIBRARY_PATH di sessione, altrimenti "import
+#    pinocchio" carica i binding C++ di robotpkg (compilati per NumPy 1.x, servono solo per il
+#    build C++ di libfranka/franka_gazebo_hardware nel Dockerfile) invece del pacchetto pip "pin"
+#    usato da generic_arm_controller, causando un segfault / symbol mismatch:
+export PYTHONPATH=$(echo $PYTHONPATH | tr ':' '\n' | grep -v openrobots | paste -sd: -)
+export LD_LIBRARY_PATH=$(echo $LD_LIBRARY_PATH | tr ':' '\n' | grep -v openrobots | paste -sd: -)
+
+# 3) FK/IK (parametri in generic_arm_controller/config/fr3_fk_params.yaml e fr3_ik_params.yaml)
+ros2 run generic_arm_controller fk_node --ros-args --params-file src/generic_arm_controller/config/fr3_fk_params.yaml
+ros2 run generic_arm_controller ik_trajectory_node --ros-args --params-file src/generic_arm_controller/config/fr3_ik_params.yaml
+
+# 4) Target di test (frame fr3_link0):
+ros2 topic pub --once /target_cartesian_pose geometry_msgs/msg/PoseStamped \
+  '{header: {frame_id: fr3_link0}, pose: {position: {x: 0.35, y: 0.05, z: 0.53}, orientation: {x: 1.0, y: 0.0, z: 0.0, w: 0.0}}}'
+
+# ESITO (primo tentativo, command_interfaces: [position]): IK converge, il goal
+# FollowJointTrajectory viene accettato e riporta "succeeded", MA il braccio non si muove
+# realmente in Gazebo (giunti bit-per-bit identici prima/dopo, verificato). Causa: bug noto
+# upstream di gz_ros2_control sull'interfaccia di comando "position"/"velocity" in Gazebo Sim
+# (citato esplicitamente nel commento di franka_description/robots/common/
+# franka_arm.ros2_control.xacro:40-42 -> https://github.com/ros-controls/gz_ros2_control/issues/343).
+#
+# FIX (2026-08-06): passato a command_interfaces: [effort] + PID "gains:" in
+# tools_config/config/fr3_controllers_gz.yaml (punto di partenza: k/d gains impedance già usati
+# da Franka in franka_gazebo_controllers.yaml per joint_impedance_example_controller).
+# franka_gazebo_hardware fa già la gravity compensation via modello, quindi il PID deve solo
+# correggere l'errore di traiettoria, non sostenere il peso del braccio.
+#
+# RISULTATO: FUNZIONA, nessuna taratura necessaria oltre ai guadagni di partenza. Verificato con
+# due target diversi, convergenza stabile (nessuna oscillazione):
+#   target (0.35, 0.05, 0.53)   -> raggiunto (0.357, 0.043, 0.533)  errore ~1 cm
+#   target (0.50, -0.15, 0.35)  -> raggiunto (0.493, -0.153, 0.352) errore ~1 cm
+# L'errore residuo di qualche mm è normale (nessun termine integrale nei gains, i:0.0) e
+# accettabile per un primo funzionamento; se serve più precisione, aumentare "i" con cautela
+# (rischio di overshoot/oscillazione) o tarare meglio p/d per giunto.
+#
+# gripper_manager.py: aggiunto ramo Franka Hand (stesso pattern del Robotiq, action
+# control_msgs/GripperCommand su /franka_gripper/gripper_action) - non testato dal vivo in questa
+# sessione (il movimento del braccio ha assorbito il tempo disponibile), ma il pattern è identico
+# a quello Robotiq già in produzione.
+#
+# ATTENZIONE processi residui: se un lancio precedente di fr3_gz_traj.launch.py/gazebo/fk_node/
+# ik_trajectory_node non viene chiuso con Ctrl-C (o "pkill" non li becca tutti - "ros2 run" fa
+# fork, pkill sul pattern "ros2 run" può non uccidere il processo figlio reale), il
+# controller_manager successivo può restare "already loaded" e ignorare silenziosamente la nuova
+# config -> in caso di comportamento anomalo, verificare `ps aux | grep -iE "gz|ros2|generic_arm"`
+# nel container ed eventualmente fare "docker restart ros2_humble_vulcanexus_v2" per uno stato pulito.

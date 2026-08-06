@@ -14,6 +14,10 @@ services:
     pid: host           # Permette una migliore gestione dei segnali tra i nodi
     
     # Configurazione Real-Time e Memoria
+    # NOTA Franka Research 3 (FCI/libfranka): questi privilegi (privileged, network_mode: host,
+    # cap_add SYS_NICE/IPC_LOCK, ulimits rtprio) sono necessari ma non sufficienti per il robot
+    # reale: l'HOST deve avere un kernel PREEMPT_RT installato, altrimenti libfranka va in
+    # timeout UDP. Il robot va raggiunto sulla sua rete dedicata (default franka_bringup: 172.16.0.3).
     ulimits:
       memlock:
         soft: -1
