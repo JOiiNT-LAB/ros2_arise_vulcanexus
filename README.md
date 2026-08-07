@@ -594,6 +594,97 @@ For issues and questions:
 
 ---
 
+## 🧪 End-to-End Validation Tutorial (Move → Save → Execute)
+
+A guided walkthrough to sanity-check the whole pipeline with dummy poses you send by hand, and to see how the pieces actually fit together: `/target_cartesian_pose` (motion) → `/save_pose` (task recording) → `/execute_saved_tasks` (replay). Use it as a smoke test after a fresh build, or as a tutorial to understand the script chain end to end.
+
+### 0. Start the stack (simulation)
+```bash
+ros2 launch arm_gz_bringup bringup.launch.py robot:=ur10e enable_llm:=false
+```
+(`enable_llm:=false` keeps this run focused on the raw services — [step 5](#5-optional--same-test-through-the-llm-chat) redoes it through the chat instead.)
+
+Open a **second terminal** for everything below:
+```bash
+docker exec -it ros2_humble_vulcanexus_v2 bash
+source install/setup.bash
+```
+
+### 1. Send a few dummy Cartesian poses and watch the arm move
+One `--once` publish per pose. The profile's `trajectory_duration` is 3s, so wait ~4s and confirm in Gazebo/RViz that the arm actually reached it before sending the next one.
+
+```bash
+# Pose A - "home", arm up
+ros2 topic pub /target_cartesian_pose geometry_msgs/msg/PoseStamped \
+  "{header: {frame_id: 'base_link'}, pose: {position: {x: 0.70, y: 0.0, z: 0.80}, orientation: {x: 0.0, y: 1.0, z: 0.0, w: 0.0}}}" --once
+
+# Pose B - lower, centered
+ros2 topic pub /target_cartesian_pose geometry_msgs/msg/PoseStamped \
+  "{header: {frame_id: 'base_link'}, pose: {position: {x: 0.70, y: 0.0, z: 0.40}, orientation: {x: 0.0, y: 1.0, z: 0.0, w: 0.0}}}" --once
+
+# Pose C - off to the side
+ros2 topic pub /target_cartesian_pose geometry_msgs/msg/PoseStamped \
+  "{header: {frame_id: 'base_link'}, pose: {position: {x: 0.50, y: 0.30, z: 0.30}, orientation: {x: 0.0, y: 1.0, z: 0.0, w: 0.0}}}" --once
+```
+✅ **Check**: the arm visibly moves to each pose in Gazebo, and `ros2 topic echo /fk_pose --once` reports coordinates close to what you sent.
+
+### 2. Teach a sequence: Pose A → close gripper → Pose B, saving each step
+```bash
+# Return to Pose A and save it as an absolute pose
+ros2 topic pub /target_cartesian_pose geometry_msgs/msg/PoseStamped \
+  "{header: {frame_id: 'base_link'}, pose: {position: {x: 0.70, y: 0.0, z: 0.80}, orientation: {x: 0.0, y: 1.0, z: 0.0, w: 0.0}}}" --once
+sleep 4
+ros2 service call /save_pose generic_arm_interfaces/srv/SavePose \
+  "{save_mode: 0, task_name: 'test_home', reference_frame: ''}"
+
+# Close the gripper now, and record that same action in the sequence
+ros2 service call /gripper/command generic_arm_interfaces/srv/GripperCommand "{command: 'close'}"
+ros2 service call /save_gripper_action generic_arm_interfaces/srv/GripperCommand "{command: 'close'}"
+
+# Move to Pose B and save it too
+ros2 topic pub /target_cartesian_pose geometry_msgs/msg/PoseStamped \
+  "{header: {frame_id: 'base_link'}, pose: {position: {x: 0.70, y: 0.0, z: 0.40}, orientation: {x: 0.0, y: 1.0, z: 0.0, w: 0.0}}}" --once
+sleep 4
+ros2 service call /save_pose generic_arm_interfaces/srv/SavePose \
+  "{save_mode: 0, task_name: 'test_lower', reference_frame: ''}"
+```
+✅ **Check**: every `/save_pose`/`/save_gripper_action` call returns `success: true`, and `ros2_ws/src/task_result/robot_poses_ws.json` grows by one entry per call, in order.
+
+### 3. Replay the taught sequence automatically
+```bash
+ros2 service call /execute_saved_tasks std_srvs/srv/Trigger "{}"
+```
+✅ **Check**: the arm re-traces Pose A → gripper close → Pose B **on its own**, in the order you taught it, and the service returns `success: true`.
+
+### 4. Reset before the next run
+```bash
+ros2 service call /clear_saved_poses std_srvs/srv/Trigger "{}"
+```
+
+### 5. Optional — same test through the LLM chat
+Redo steps 1-3 with natural language instead of raw service calls, to validate that layer too:
+```bash
+ros2 run llm_app chatlive
+```
+```
+Prompt >>> save current position
+Prompt >>> close the gripper
+Prompt >>> execute tasks
+```
+
+### What each step actually proves
+
+| Step | Confirms |
+|------|----------|
+| 1 | `arm_gz_bringup` (Gazebo bringup for `robot:=`) + `ik_trajectory_node` IK/trajectory execution work |
+| 2 | `/save_pose` + `/save_gripper_action` (`task_saving_node_complete`) persist correctly to `task_result/*.json` |
+| 3 | `/execute_saved_tasks` (`task_executor_node_complete`) replays the saved sequence correctly |
+| 5 | The LLM layer (`llm_app` → Ollama → same services) is wired correctly end to end |
+
+The poses above are UR10e-specific (frame `base_link`/`tool0`). To run the same tutorial on `robot:=fr3`, first jog the arm by hand via `/target_cartesian_pose` and read `/fk_pose` back to find a few reachable coordinates for `fr3_link0`/`fr3_hand_tcp`, then repeat from step 2 with those.
+
+---
+
 **Last Updated**: August 2026
 **ROS2 Distro**: Humble
 **Docker Base**: eProsima Vulcanexus
