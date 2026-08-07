@@ -37,6 +37,7 @@
   <exec_depend>launch_pal</exec_depend>
 
   <exec_depend>llm_app_skill_msgs</exec_depend>
+  <exec_depend>generic_arm_interfaces</exec_depend>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>

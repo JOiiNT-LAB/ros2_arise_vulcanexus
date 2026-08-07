@@ -1,21 +1,38 @@
-# ROS2 Arise Vulcanexus - UR10e Collaborative Robot Platform
+# ROS2 Arise Vulcanexus - Multi-Robot Manipulation Platform
 
-A comprehensive development environment for programming and controlling a collaborative **UR10e** robot equipped with **QB Softhand** and **OnRobot** grippers, integrated with artificial vision via **RealSense** and human-robot interaction systems.
+A comprehensive development environment for programming and controlling **multiple robotic arms** — currently **Universal Robots UR10e** and **Franka Research 3 (FR3)** — through a single, shared control stack. Robots can be equipped with **QB Softhand Industry**, **OnRobot**, or **Robotiq** grippers, and integrate artificial vision via **RealSense + ArUco** and human-robot interaction (HRI) systems, all drivable through natural language via an **LLM interface**.
 
 Based on **ROS2 Humble** with **Vulcanexus** (eProsima) and containerized with **Docker** to ensure reproducibility and environment isolation.
+
+The whole point of this repository is to let you go from **one robot to another** (or from **simulation to real hardware**) by changing a single launch argument, instead of maintaining a separate stack per robot. See [Multi-Robot Usage Guide](#-multi-robot-usage-guide) below — that is the core of this README.
 
 ---
 
 ## 🎯 Key Features
 
-- **Industrial Robot**: UR10e with ROS2 control
-- **Grasping**: QB Softhand Industry + OnRobot Gripper
-- **Vision**: RealSense D435 with ArUco support
+- **Multi-Robot Ready**: same control stack for **UR10e** and **Franka FR3**, selected with one `robot:=` argument — see [Multi-Robot Usage Guide](#-multi-robot-usage-guide)
+- **Generic Arm Control**: robot-agnostic IK/FK, trajectory execution and task system (`generic_arm_controller`), driven by per-robot YAML profiles
+- **Gazebo Bringup per Robot**: `arm_gz_bringup` provides one Gazebo simulation entry point per robot (camera, controllers, world)
+- **Grasping**: QB Softhand Industry, OnRobot Gripper, Robotiq (RG2/RG6/2F)
+- **Vision**: RealSense D435 with ArUco marker detection for dynamic picking
 - **Manipulation**: MoveIt2 for motion planning
-- **Simulation**: Gazebo for virtual environment testing
-- **HRI**: Human-Robot Interaction support
-- **Docker**: Containerized environment with NVIDIA GPU support
-- **Real-Time**: Configuration for real-time operations
+- **Simulation**: Gazebo (Ignition/GZ) for virtual environment testing, real robot drivers for hardware
+- **Task System**: save/replay Cartesian pose sequences (absolute, camera-relative, ArUco-relative)
+- **LLM Interface**: control the robot with natural-language commands (`llm_app`)
+- **HRI**: Human-Robot Interaction support (ros4hri stack)
+- **Mobile Platform Descriptions**: Olive components/AGV description package (`olvx_descriptions_module`) for future mobile-manipulation use cases
+- **Docker**: Containerized environment with NVIDIA GPU support and real-time tuning (needed for Franka FCI)
+
+---
+
+## 🤖 Supported Robots
+
+| Robot | Profile key | Description package | Real hardware | Status |
+|-------|-------------|---------------------|----------------|--------|
+| Universal Robots UR10e | `robot:=ur10e` | `ur_description` | `ur_robot_driver` (`ur_control.launch.py`) | ✅ Sim + Real |
+| Franka Research 3 (FR3) | `robot:=fr3` | `franka_description` | `franka_ros2`/`libfranka` (needs FCI + PREEMPT_RT) | ✅ Sim, ⚠️ Real (RT kernel required) |
+
+Adding a new arm (KUKA LBR, another UR variant, ...) only requires a new profile + launch file pair — no changes to the control logic. See [Adding a New Robot](#adding-a-new-robot) below.
 
 ---
 
@@ -34,6 +51,11 @@ Based on **ROS2 Humble** with **Vulcanexus** (eProsima) and containerized with *
 - Multi-core CPU (4+ cores)
 - RAM: 8GB minimum, 16GB recommended
 - NVIDIA GPU (optional for acceleration)
+
+### Real Hardware — Franka FR3 (FCI)
+Real Franka control needs more than the container: `libfranka`'s real-time control loop times out over UDP without it.
+- The **host** kernel must be **PREEMPT_RT** patched (`cap_add: SYS_NICE, IPC_LOCK` and `ulimits: rtprio` in `docker-compose.yml` are necessary but not sufficient on their own).
+- The robot is reached on its **dedicated FCI network** (default `franka_bringup` robot IP: `172.16.0.3`).
 
 ### Graphical Dependencies (Linux)
 ```bash
@@ -69,7 +91,7 @@ docker compose up -d
 
 ### 5. Access the Container
 ```bash
-docker exec -it ros2_humble_vulcanexus bash
+docker exec -it ros2_humble_vulcanexus_v2 bash
 ```
 
 ---
@@ -81,6 +103,7 @@ Once inside the container:
 ```bash
 # Setup ROS2 environment
 source /opt/ros/humble/setup.bash
+cd ~/ros2_ws
 
 # Clean previous builds (if needed)
 rm -rf build/ install/ log/
@@ -111,6 +134,8 @@ colcon build --packages-ignore <package_name>
 
 ## 🐳 Docker Compose Configuration
 
+The container is built from image `ros2_arise:v2`, container name `ros2_humble_vulcanexus_v2`, running with `privileged: true`, `network_mode: host` and `ipc: host` (avoids FastDDS shared-memory crashes). It also carries real-time tuning (`ulimits.rtprio`, `cap_add: SYS_NICE, IPC_LOCK`, `seccomp:unconfined`) required for **Franka FCI** control — these are host-side prerequisites too, see [Real Hardware — Franka FR3](#real-hardware--franka-fr3-fci) above.
+
 ### Start
 ```bash
 docker compose up -d
@@ -123,7 +148,7 @@ docker compose down
 
 ### Shell Access
 ```bash
-docker exec -it ros2_humble_vulcanexus bash
+docker exec -it ros2_humble_vulcanexus_v2 bash
 ```
 
 ### View Logs
@@ -145,7 +170,7 @@ docker run -it --rm --network host \
     --volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
     --privileged \
     --device=/dev/bus/usb \
-    ros2_humble_vulcanexus
+    ros2_arise:v2
 ```
 
 #### With NVIDIA GPU Support
@@ -162,33 +187,47 @@ docker run --runtime=nvidia --gpus all nvidia/cuda:11.0-base nvidia-smi
 ros2_arise_vulcanexus/
 ├── README.md                          # This file
 ├── Dockerfile                         # Docker image configuration
-├── docker-compose.yml                 # Docker orchestration
+├── docker-compose.yml                 # Docker orchestration (RT-tuned for Franka FCI)
 ├── entrypoint.sh                      # Container startup script
-├── robot_calibration.yaml             # Robot calibration
-├── test.urdf                          # Test URDF
-├── view_robot.rviz                    # RViz configuration
 │
 └── ros2_ws/                           # ROS2 Workspace
     ├── src/                           # Package source code
+    │   │
+    │   ├── arm_gz_bringup/            # Per-robot Gazebo bringup (ur10e, fr3, ...)
+    │   ├── generic_arm_controller/    # Robot-agnostic IK/FK/gripper/task control
+    │   ├── generic_arm_interfaces/    # Shared srv definitions (GripperCommand, SavePose) - robot-agnostic, no UR dependency
+    │   │
     │   ├── ur_msgs/                   # UR messages (submodule)
-    │   ├── ur10e_ros2/                # UR10e control (submodule)
+    │   ├── ur_robot_driver/           # UR real-hardware driver (submodule)
+    │   ├── Universal_Robots_ROS2_Description/     # UR URDF/xacro (submodule)
+    │   ├── Universal_Robots_ROS2_GZ_Simulation/   # UR Gazebo (GZ/Ignition) sim (submodule)
+    │   │
+    │   ├── franka_description/        # Franka FR3/Panda URDF/xacro (submodule)
+    │   ├── franka_ros2/               # Franka real-hardware driver + Gazebo bringup (submodule)
+    │   ├── libfranka/                 # Franka low-level real-time control library (submodule)
+    │   │
     │   ├── ur_onrobot/                # UR + OnRobot integration (submodule)
-    │   ├── qb_softhand_ros2/          # QB Softhand driver (submodule)
     │   ├── onrobot_description/       # OnRobot URDF (submodule)
     │   ├── onrobot_driver/            # OnRobot driver (submodule)
+    │   ├── qb_softhand_ros2/          # QB Softhand driver (submodule)
+    │   ├── ros2_robotiq_gripper/      # Robotiq gripper description/driver (submodule)
+    │   │
     │   ├── handeye_ros2/              # Hand-Eye calibration (submodule)
+    │   ├── hand_eye_calibration_ros2/ # Hand-camera calibration
     │   ├── aruco_ros/                 # ArUco vision (submodule)
+    │   │
     │   ├── hri_actions_msgs/          # HRI actions (submodule)
     │   ├── hri_msgs/                  # HRI messages (submodule)
     │   ├── hri_rviz/                  # HRI visualization (submodule)
     │   ├── human_description/         # Human body URDF (submodule)
-    │   ├── launch_pal/                # PAL launch utilities (submodule)
     │   ├── std_skills/                # Standard HRI skills (submodule)
-    │   ├── Universal_Robots_ROS2_Gazebo_Simulation/ # UR Gazebo (submodule)
-    │   ├── llm_app/                   # LLM application
+    │   ├── launch_pal/                # PAL launch utilities (submodule)
+    │   │
+    │   ├── olvx_descriptions_module/  # Olive AGV component descriptions (mobile platform)
+    │   ├── llm_app/                   # LLM natural-language application
     │   ├── llm_app_skill_msgs/        # LLM skill messages
-    │   ├── hand_eye_calibration_ros2/ # Hand-camera calibration
     │   ├── voice_command_interpreter/ # Voice command interpretation
+    │   ├── task_result/               # Saved task/pose JSON files (generated at runtime)
     │   └── ...                        # Additional packages
     │
     ├── build/                         # Build artifacts (generated)
@@ -202,39 +241,110 @@ ros2_arise_vulcanexus/
 | Package | Description | Repository |
 |---------|-------------|------------|
 | `ur_msgs` | UR message definitions | ros-industrial |
-| `ur10e_ros2` | UR10e controller | JOiiNT-LAB |
+| `ur_robot_driver` | UR real-hardware driver | UniversalRobots |
+| `Universal_Robots_ROS2_Description` | UR URDF/xacro descriptions | UniversalRobots |
+| `Universal_Robots_ROS2_GZ_Simulation` | UR Gazebo (GZ/Ignition) simulation | UniversalRobots |
+| `franka_description` | Franka FR3/Panda URDF/xacro | frankarobotics |
+| `franka_ros2` | Franka real-hardware driver + Gazebo bringup | frankarobotics |
+| `libfranka` | Franka low-level real-time control (FCI) | frankarobotics |
+| `generic_arm_controller` | Robot-agnostic IK/FK/gripper/task control | JOiiNT-LAB |
 | `ur_onrobot` | UR + OnRobot integration | tonydle |
-| `qb_softhand_ros2` | QB Softhand gripper driver | JOiiNT-LAB |
 | `onrobot_description` | OnRobot URDF and models | tonydle |
 | `onrobot_driver` | OnRobot control driver | tonydle |
+| `qb_softhand_ros2` | QB Softhand gripper driver | JOiiNT-LAB |
+| `ros2_robotiq_gripper` | Robotiq gripper description/driver | PickNikRobotics |
 | `handeye_ros2` | Hand-eye camera calibration | JOiiNT-LAB |
 | `aruco_ros` | ArUco marker detection | pal-robotics |
 | `hri_*` | Human-Robot Interaction modules | ros4hri |
 | `human_description` | Human body URDF | ros4hri |
 | `std_skills` | Robotics standard skills | ros4hri |
-| `Universal_Robots_ROS2_Gazebo_Simulation` | UR Gazebo simulation | UniversalRobots |
+| `launch_pal` | PAL launch utilities | pal-robotics |
+
+---
+
+## 🧭 Multi-Robot Usage Guide
+
+This is the pattern the whole workspace is built around: **one command, `robot:=` selects everything** — the Gazebo world/controllers *and* the IK/FK/gripper/task logic, kept in two matching per-robot files:
+
+```
+arm_gz_bringup/launch/<robot>.launch.py                  → Gazebo sim + ros2_control for that robot
+generic_arm_controller/config/robots/<robot>.yaml        → kinematics/topics profile for that robot
+```
+
+`arm_gz_bringup/launch/bringup.launch.py` is the orchestrator that includes both, given the same `robot:=` name.
+
+### Launch any robot in simulation
+
+```bash
+# UR10e (default)
+ros2 launch arm_gz_bringup bringup.launch.py robot:=ur10e
+
+# Franka Research 3
+ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3
+```
+
+Optional flags (same for every robot):
+
+| Argument | Default | Effect |
+|----------|---------|--------|
+| `robot` | `ur10e` | Selects `arm_gz_bringup/launch/<robot>.launch.py` + `generic_arm_controller/config/robots/<robot>.yaml` |
+| `enable_realsense` | `false` | Starts the RealSense RGB-D driver |
+| `enable_qb` | `false` | Starts the QB Softhand Industry driver |
+| `enable_llm` | `true` | Starts the LLM natural-language interface (`llm_app`), delayed 3s after control nodes |
+
+Example — Franka with vision enabled, LLM interface off:
+```bash
+ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3 enable_realsense:=true enable_llm:=false
+```
+
+Once running, the **same** commands (Cartesian pose publishing, pose saving, task execution, gripper control — see [Usage](#-usage) below) work identically regardless of which robot you launched, because `generic_arm_controller` only reads the fields declared in each robot's YAML profile (`base_frame`, `end_effector_frame`, `joint_names`, `action_server_name`, ...).
+
+### Robot profile comparison
+
+| Field | UR10e (`ur10e.yaml`) | Franka FR3 (`fr3.yaml`) |
+|-------|----------------------|--------------------------|
+| `urdf_package` | `ur_description` | `franka_description` |
+| `base_frame` | `base_link` | `fr3_link0` |
+| `end_effector_frame` | `tool0` | `fr3_hand_tcp` (with Franka Hand) |
+| `default_gripper_type` | `robotiq` | `franka_hand` |
+| `action_server_name` | `/joint_trajectory_controller/follow_joint_trajectory` | `/joint_trajectory_controller/follow_joint_trajectory` |
+
+### Adding a New Robot
+
+To bring up a new arm (e.g. KUKA LBR) through the same stack:
+
+1. **Description**: make sure a `<robot>_description` package with URDF/xacro exists (submodule or local package).
+2. **Gazebo bringup**: add `arm_gz_bringup/launch/<robot>.launch.py` that starts the sim + `ros2_control` controllers for that robot (see `ur10e.launch.py` / `fr3.launch.py` as references — note each existing driver bakes in its own quirks, e.g. Franka's example controller needing a runtime-spawned `joint_trajectory_controller`).
+3. **Control profile**: add `generic_arm_controller/config/robots/<robot>.yaml` with the same keys as `ur10e.yaml`/`fr3.yaml` (`base_frame`, `end_effector_frame`, `joint_names`, `action_server_name`, IK tuning, ...).
+4. Launch it: `ros2 launch arm_gz_bringup bringup.launch.py robot:=<robot>`.
+
+No changes to `generic_arm_controller`'s nodes (`ik_trajectory_node`, `fk_node`, `gripper_node`, `task_executor_node_complete`) are needed — they are robot-agnostic and only consume the YAML profile.
+
+### Real Hardware per Robot
+
+```bash
+# UR10e — real robot (also usable with use_fake_hardware:=true for a virtual test without Gazebo)
+ros2 launch ur_robot_driver ur_control.launch.py \
+  ur_type:=ur10e robot_ip:=192.168.56.100 \
+  launch_rviz:=true initial_joint_controller:=scaled_joint_trajectory_controller
+# UR+ Panel: External Control URCap → set PC IP to 192.168.56.1
+```
+
+```bash
+# Franka FR3 — real robot via FCI (requires PREEMPT_RT host kernel, see Prerequisites)
+ros2 launch franka_bringup franka.launch.py robot_type:=fr3 robot_ip:=172.16.0.3 load_gripper:=true
+```
 
 ---
 
 ## 🎮 Usage
 
-### Launch Gazebo Simulation (UR10e)
-```bash
-source install/setup.bash
-ros2 launch ur_simulation_gazebo ur10e_launch.py
-```
-
-### Control Real Robot
-```bash
-# Connect to real robot (configurable IP)
-ros2 launch ur_robot_driver ur_control_launch.py ur_type:=ur10e robot_ip:=192.168.1.100
-```
+These commands work the same regardless of which robot was launched via `bringup.launch.py` (see [Multi-Robot Usage Guide](#-multi-robot-usage-guide)).
 
 ### RViz Visualization
 ```bash
 source install/setup.bash
 rviz2
-# Load configuration: view_robot.rviz
 ```
 
 ### MoveIt2 Planning
@@ -242,9 +352,46 @@ rviz2
 ros2 launch ur_moveit_config ur_moveit.launch.py
 ```
 
-### Vision - ArUco Detection
+### Cartesian Movement
 ```bash
-ros2 launch aruco_ros aruco_detection.launch.py
+ros2 topic pub /target_cartesian_pose geometry_msgs/msg/PoseStamped \
+  "{header: {stamp: {sec: 0, nanosec: 0}, frame_id: 'base_link'}, \
+    pose: {position: {x: 0.5, y: 0.2, z: 0.4}, \
+    orientation: {x: 0.0, y: 1.0, z: 0.0, w: 0.0}}}" --once
+```
+
+### Task System — Save & Replay Poses
+
+Three save modes, so poses can be absolute, camera-relative, or ArUco-marker-relative:
+
+```bash
+# Mode 0: absolute (world/base frame) — fixed predefined positions
+ros2 service call /save_pose generic_arm_interfaces/srv/SavePose \
+  "{save_mode: 0, task_name: 'home_pose', reference_frame: ''}"
+
+# Mode 1: camera-relative — for objects at variable positions in a fixed camera's FOV
+ros2 service call /save_pose generic_arm_interfaces/srv/SavePose \
+  "{save_mode: 1, task_name: 'pre_grasp_from_camera', reference_frame: ''}"
+
+# Mode 2: ArUco-relative — dynamic picking of a labeled object, wherever it is
+ros2 service call /save_pose generic_arm_interfaces/srv/SavePose \
+  "{save_mode: 2, task_name: 'pick_aruco_dynamic', reference_frame: 'aruco_marker_frame'}"
+
+# Execute all saved tasks in order
+ros2 service call /execute_saved_tasks std_srvs/srv/Trigger "{}"
+
+# Clear all saved poses
+ros2 service call /clear_saved_poses std_srvs/srv/Trigger "{}"
+```
+
+Saved poses/backups are written under `ros2_ws/src/task_result/`.
+
+### Vision — ArUco Detection
+```bash
+ros2 launch aruco_ros single.launch.py \
+  image_topic:=/camera/color/image_raw \
+  camera_info_topic:=/camera/color/camera_info \
+  marker_size:=0.15 marker_id:=0 camera_frame:=camera_link
 ```
 
 ### Hand-Eye Calibration
@@ -252,7 +399,13 @@ ros2 launch aruco_ros aruco_detection.launch.py
 ros2 launch hand_eye_calibration_ros2 calibrate.launch.py
 ```
 
-### QB Softhand Control
+### Gripper Control (generic — works for whichever gripper is configured)
+```bash
+ros2 service call /gripper/command generic_arm_interfaces/srv/GripperCommand "{command: 'close'}"
+ros2 service call /gripper/command generic_arm_interfaces/srv/GripperCommand "{command: 'open'}"
+```
+
+### QB Softhand Industry (direct control)
 ```bash
 # Launch the gripper driver
 ros2 launch qb_softhand_industry_driver softhand_industry_communication_handler.launch.py
@@ -261,7 +414,7 @@ ros2 launch qb_softhand_industry_driver softhand_industry_communication_handler.
 ros2 service call /qb_softhand_industry_communication_handler/activate_motors \
   qb_softhand_industry_srvs/srv/Trigger "{}"
 
-# Close hand (position 3000/3500)
+# Close hand (position 0-3500, 3000 ≈ fully closed)
 ros2 service call /qb_softhand_industry_communication_handler/set_command \
   qb_softhand_industry_srvs/srv/SetCommand \
   "{max_repeats: 1, set_commands: true, position_command: 3000}"
@@ -271,27 +424,41 @@ ros2 service call /qb_softhand_industry_communication_handler/set_command \
   qb_softhand_industry_srvs/srv/SetCommand \
   "{max_repeats: 1, set_commands: true, position_command: 0}"
 ```
-
 Documentation: https://index.ros.org/r/qb_softhand_industry/
+
+### LLM Natural-Language Interface
+
+Started automatically by `bringup.launch.py` (unless `enable_llm:=false`), or standalone:
+```bash
+ros2 run llm_app chatlive
+```
+Example commands: `"Save home pose"`, `"Close gripper"`, `"Open gripper"`, `"Execute tasks"`, `"Go to [x, y, z]"`.
 
 ---
 
 ## 🔧 Configuration
 
-### Robot Calibration
-Edit the `robot_calibration.yaml` file:
+### Robot Profile (per robot, drives IK/FK/gripper/task)
+Edit `ros2_ws/src/generic_arm_controller/config/robots/<robot>.yaml`, e.g. `ur10e.yaml`:
 ```yaml
-ur10e:
-  tcp_offset: [0.0, 0.0, 0.15]  # TCP relative to flange
-  gripper_offset: [0.0, 0.0, 0.05]
+/**:
+  ros__parameters:
+    urdf_package: "ur_description"
+    base_frame: "base_link"
+    end_effector_frame: "tool0"
+    default_gripper_type: "robotiq"
+    ik_tolerance: 0.001
 ```
+
+### Hand-Eye Calibration
+Result consumed by `generic_arm_controller` at `ros2_ws/src/generic_arm_controller/calibration_results/hand_eye_transform.yaml`.
 
 ### Network Parameters
 In `docker-compose.yml`:
 ```yaml
 environment:
   - RMW_IMPLEMENTATION=rmw_fastrtps_cpp
-  - ROS_DOMAIN_ID=0  # Change for multi-robot setup
+  # ROS_DOMAIN_ID can be added here for multi-robot / multi-host setups
 ```
 
 ### NVIDIA GPU
@@ -309,10 +476,7 @@ environment:
 
 ### Container won't start
 ```bash
-# Check logs
 docker compose logs -f
-
-# Rebuild image
 docker compose build --no-cache
 docker compose up
 ```
@@ -328,48 +492,49 @@ docker compose build --no-cache
 
 ### RViz/Gazebo not displaying
 ```bash
-# Enable X11 forwarding
 xhost +local:docker
-
 # Inside container:
 echo $DISPLAY  # Verify it's set
 ```
 
 ### Build fails
 ```bash
-# Clean and rebuild
 rm -rf build/ install/ log/
 colcon build --event-handlers console_direct+
-
-# Install missing dependencies
 rosdep install --from-paths src --ignore-src -r -y
 ```
 
 ### RealSense issue
 ```bash
-# Check USB device
 lsusb | grep RealSense
-
 # In container, mount the device:
 docker run ... --device=/dev/bus/usb ...
 ```
 
-### Robot connection
+### UR robot connection
 ```bash
-# Test ping to robot
-ping 192.168.1.100  # Robot IP
-
-# Check firewall
-sudo iptables -L
+ping 192.168.56.100  # Robot IP
+sudo iptables -L      # Check firewall
 ```
+
+### Franka FCI timeout / real-time errors
+- Check the **host** kernel is PREEMPT_RT (`uname -a` should show `PREEMPT_RT`), not just the container's `ulimits`/`cap_add`.
+- Confirm the robot is reachable on its dedicated network (default `172.16.0.3`), not through `network_mode: host` NAT/other interfaces.
+- In Gazebo, the default `gravity_compensation_example_controller` from `franka_gazebo_bringup` fails to activate (missing F/T state interface) — this is expected/harmless; `joint_state_broadcaster` still activates, and `arm_gz_bringup/launch/fr3.launch.py` spawns `joint_trajectory_controller` at runtime to compensate.
+
+### Gazebo camera topic empty
+The default `gz-sim` world (`empty.sdf`) does not load the `Sensors` plugin, so cameras defined in xacro never publish — `arm_gz_bringup` uses its own `worlds/empty_camera.sdf` for this reason. If you build a custom world, make sure the `Sensors` plugin is included.
 
 ---
 
 ## 📚 Module Documentation
 
-- **UR10e**: [Universal Robots ROS2 Driver](https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver)
+- **UR Driver**: [Universal Robots ROS2 Driver](https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver)
+- **UR GZ Simulation**: [Universal_Robots_ROS2_GZ_Simulation](https://github.com/UniversalRobots/Universal_Robots_ROS2_GZ_Simulation)
+- **Franka**: [franka_ros2](https://github.com/frankarobotics/franka_ros2), [libfranka](https://github.com/frankarobotics/libfranka)
 - **QB Softhand**: [QB Industry Index](https://index.ros.org/r/qb_softhand_industry/)
 - **OnRobot**: [tonydle/UR_OnRobot_ROS2](https://github.com/tonydle/UR_OnRobot_ROS2)
+- **Robotiq**: [PickNikRobotics/ros2_robotiq_gripper](https://github.com/PickNikRobotics/ros2_robotiq_gripper)
 - **ArUco**: [PAL Robotics ArUco ROS](https://github.com/pal-robotics/aruco_ros)
 - **HRI**: [ROS4HRI Organization](https://github.com/ros4hri)
 - **MoveIt2**: [MoveIt2 Documentation](https://moveit.picknik.ai/)
@@ -393,6 +558,8 @@ Update existing submodules:
 git submodule update --remote --merge
 ```
 
+To add a new robot to the multi-robot stack, see [Adding a New Robot](#adding-a-new-robot).
+
 ---
 
 ## 📝 Licenses
@@ -400,8 +567,10 @@ git submodule update --remote --merge
 This project integrates components from multiple sources:
 - **ROS2 Humble**: Apache 2.0
 - **Vulcanexus**: eProsima License
-- **UR Drivers**: BSD
+- **UR Drivers**: BSD/Apache 2.0
+- **Franka (franka_ros2, libfranka)**: Apache 2.0
 - **QB Robotics**: Proprietary
+- **Robotiq**: BSD-2-Clause
 - **PAL Robotics**: Apache 2.0
 - **ros4hri**: Apache 2.0
 
@@ -409,7 +578,7 @@ This project integrates components from multiple sources:
 
 ## 👥 Authors
 
-Project developed by **JOiiNT-LAB** 
+Project developed by **JOiiNT-LAB**
 
 Main Maintainer: **Leandro Pits**
 
@@ -425,11 +594,7 @@ For issues and questions:
 
 ---
 
-**Last Updated**: April 2026  
-**ROS2 Distro**: Humble  
+**Last Updated**: August 2026
+**ROS2 Distro**: Humble
 **Docker Base**: eProsima Vulcanexus
-
-
-
-
-
+**Supported Robots**: UR10e, Franka Research 3 (FR3)

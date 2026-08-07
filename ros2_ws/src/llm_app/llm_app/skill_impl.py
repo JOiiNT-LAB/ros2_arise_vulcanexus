@@ -24,7 +24,7 @@ from rclpy.action import ActionServer, GoalResponse
 
 from llm_app_skill_msgs.action import LlmApp
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
-from ur_msgs.srv import SavePose, GripperCommand
+from generic_arm_interfaces.srv import SavePose, GripperCommand
 from std_srvs.srv import Trigger
 from geometry_msgs.msg import PoseStamped
 import requests

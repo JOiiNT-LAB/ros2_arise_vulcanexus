@@ -1,6 +1,6 @@
 # 🤖 LLM App - Natural Language Robot Control
 
-An intelligent system that converts **natural language commands** into ROS2 actions for controlling the UR10e robot.
+An intelligent system that converts **natural language commands** into ROS2 actions for controlling the robotic arm — robot-agnostic, works the same for UR10e or Franka FR3 (see [Multi-Robot Usage Guide](../../../README.md#-multi-robot-usage-guide)).
 
 ---
 
@@ -56,8 +56,8 @@ It transforms natural language commands into **5 ROS2 intents**:
                           ↓
          ┌────────────────┼────────────────┐
          ↓                ↓                ↓
-    /save_pose      /gripper_control  /execute_tasks
-   (ur10e_ros2)    (ur10e_ros2)       (ur10e_ros2)
+    /save_pose      /gripper/command  /execute_tasks
+   (generic_arm_controller)  (generic_arm_controller)  (generic_arm_controller)
 ```
 
 ---
@@ -184,10 +184,11 @@ ONLY JSON.
 
 ### 1. Launch the node (Terminal 1)
 ```bash
-ros2 launch ur10e_ros2 robot_vision_ik_traj_setup.launch.py
+# any supported robot works the same way, e.g. robot:=ur10e or robot:=fr3
+ros2 launch arm_gz_bringup bringup.launch.py robot:=ur10e
 ```
 
-This automatically starts `llm_app` as well.
+`enable_llm` defaults to `true`, so this automatically starts `llm_app` as well (delayed 3s to let the other control nodes come up first).
 
 ### 2. Interactive Chat (Terminal 2)
 ```bash
@@ -280,7 +281,7 @@ Save gripper action to sequence (executed with `execute_tasks`)
   "intent": "save_gripper",
   "command": "close" | "open" | "move",
   "position": 0.0 to 1.0,
-  "gripper_type": "robotiq" | "rg2" | "softhand"
+  "gripper_type": "robotiq" | "rg2" | "softhand" | "franka_hand"
 }
 ```
 
@@ -326,8 +327,7 @@ Move gripper **IMMEDIATELY** (no save to sequence)
 ### Step 1: Start system
 ```bash
 # Terminal 1
-ros2 launch ur10e_ros2 robot_vision_ik_traj_setup.launch.py \
-  enable_realsense:=true
+ros2 launch arm_gz_bringup bringup.launch.py robot:=ur10e enable_realsense:=true
 
 # Terminal 2
 ros2 run llm_app chatlive
@@ -385,8 +385,8 @@ ollama pull llama2  # download
 
 `skill_impl.py` expects these services available:
 
-- `/save_pose` (ur_msgs/SavePose)
-- `/gripper_control` (ur_msgs/GripperCommand)
+- `/save_pose` (generic_arm_interfaces/SavePose)
+- `/gripper/command` (generic_arm_interfaces/GripperCommand)
 - `/clear_saved_poses` (std_srvs/Trigger)
 - `/execute_saved_tasks` (std_srvs/Trigger)
 
@@ -396,10 +396,10 @@ ollama pull llama2  # download
 
 | Error | Cause | Solution |
 |-------|-------|----------|
-| `Server not available` | llm_app not launched | `ros2 launch ur10e_ros2 robot_vision_ik_traj_setup.launch.py` |
-| `Ollama connection refused` | Ollama not active | `ollama serve` in another terminal |
-| `No JSON in output` | Prompt misinterpreted | Improve instructions in ask_ollama() |
-| `Service /save_pose not found` | ur10e_ros2 not active | Launch main system |
+| `Server not available` | llm_app not launched, or still in its 3s startup delay | `ros2 launch arm_gz_bringup bringup.launch.py robot:=<ur10e\|fr3>`, wait a few seconds |
+| `Ollama connection refused` | Ollama not running/reachable in the container | check `curl http://localhost:11434/api/version`; `ollama serve` if needed |
+| `No JSON in output` | Prompt misinterpreted by the local model | Improve instructions in `ask_ollama()`, or try a larger model |
+| `Service /save_pose not found` | `generic_arm_controller` not active | Launch main system (`bringup.launch.py`) |
 
 ---
 
