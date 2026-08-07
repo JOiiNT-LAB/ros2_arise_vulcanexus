@@ -38,6 +38,18 @@
     <origin xyz="0 0 0" rpy="0 0 0"/>
   </xacro:robotiq_gripper>
 
+  <!-- DIAGNOSTICO: disabilita self-collision sui link del gripper per verificare se un
+       contatto interno (es. knuckle contro base_link) sta assorbendo la coppia comandata. -->
+  <gazebo reference="robotiq_85_base_link"><self_collide>0</self_collide></gazebo>
+  <gazebo reference="robotiq_85_left_knuckle_link"><self_collide>0</self_collide></gazebo>
+  <gazebo reference="robotiq_85_right_knuckle_link"><self_collide>0</self_collide></gazebo>
+  <gazebo reference="robotiq_85_left_finger_link"><self_collide>0</self_collide></gazebo>
+  <gazebo reference="robotiq_85_right_finger_link"><self_collide>0</self_collide></gazebo>
+  <gazebo reference="robotiq_85_left_inner_knuckle_link"><self_collide>0</self_collide></gazebo>
+  <gazebo reference="robotiq_85_right_inner_knuckle_link"><self_collide>0</self_collide></gazebo>
+  <gazebo reference="robotiq_85_left_finger_tip_link"><self_collide>0</self_collide></gazebo>
+  <gazebo reference="robotiq_85_right_finger_tip_link"><self_collide>0</self_collide></gazebo>
+
   <!-- Gripper ros2_control: usa IgnitionSystem per Ignition Gazebo -->
   <ros2_control name="RobotiqGripperHardware" type="system">
     <hardware>
@@ -45,12 +57,15 @@
     </hardware>
     <joint name="robotiq_85_left_knuckle_joint">
       <command_interface name="position" />
+      <command_interface name="velocity" />
       <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
       <state_interface name="velocity"/>
     </joint>
+    <!-- Multiplier allineati al tag <mimic> nativo di robotiq_2f_85_macro.urdf.xacro
+         (right_knuckle, right_inner_knuckle e right_finger_tip avevano il segno invertito). -->
     <joint name="robotiq_85_right_knuckle_joint">
       <param name="mimic">robotiq_85_left_knuckle_joint</param>
-      <param name="multiplier">1.0</param>
+      <param name="multiplier">-1.0</param>
       <command_interface name="position" />
       <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
       <state_interface name="velocity"/>
@@ -64,7 +79,7 @@
     </joint>
     <joint name="robotiq_85_right_inner_knuckle_joint">
       <param name="mimic">robotiq_85_left_knuckle_joint</param>
-      <param name="multiplier">1.0</param>
+      <param name="multiplier">-1.0</param>
       <command_interface name="position" />
       <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
       <state_interface name="velocity"/>
@@ -78,7 +93,7 @@
     </joint>
     <joint name="robotiq_85_right_finger_tip_joint">
       <param name="mimic">robotiq_85_left_knuckle_joint</param>
-      <param name="multiplier">-1.0</param>
+      <param name="multiplier">1.0</param>
       <command_interface name="position" />
       <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
       <state_interface name="velocity"/>
