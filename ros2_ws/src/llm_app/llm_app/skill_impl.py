@@ -13,6 +13,7 @@
 #
 #     http://www.apache.org/licenses/LICENSE-2.0
 
+import re
 import time
 import rclpy
 
@@ -139,9 +140,80 @@ class LlmAppSkillImpl(Node):
     # Skill execution
     # ------------------------------------------------------------------
 
+    # ------------------------------------------------------------------
+    # Classificatore deterministico (EN/IT), provato PRIMA di Ollama.
+    #
+    # Mistral-7B locale può sbagliare intent su frasi anche semplici (es.
+    # "save position" letto come "gripper" invece di "save_pose", visto
+    # in produzione). Per le formulazioni comuni non serve un LLM: bastano
+    # poche parole chiave, deterministiche e istantanee (niente round-trip
+    # a Ollama). Ollama resta il fallback per tutto ciò che non rientra
+    # in questi pattern (frasi più libere/insolite).
+    # ------------------------------------------------------------------
+    # Stem con \w* finale per assorbire le flessioni (open/opened/opening,
+    # chiudi/chiuso/chiusura, ...) - solo \b iniziale per non matchare dentro
+    # ad altre parole (es. "handle" NON deve attivare "hand").
+    _CLEAR_WORDS   = (r'\bclear\w*', r'\bcancell\w*', r'\bpulisc\w*', r'\breset\w*')
+    _EXEC_WORDS    = (r'\bexecut\w*', r'\beseg\w*', r'\brun\w*')
+    _SAVE_WORDS    = (r'\bsav\w*', r'\bsalv\w*', r'\brecord\w*', r'\bregistr\w*')
+    _GRIPPER_WORDS = (r'\bgripper\w*', r'\bhand\b', r'\bpinz\w*', r'\bmano\b')
+    _OPEN_WORDS    = (r'\bopen\w*', r'\bapr\w*')
+    _CLOSE_WORDS   = (r'\bclos\w*', r'\bchiud\w*', r'\bchius\w*')
+    _CAMERA_WORDS  = (r'\bcamera\w*', r'\btelecamer\w*')
+    _MARKER_WORDS  = (r'\bmarker\w*', r'\baruco\w*', r'\bmarkator\w*')
+
+    @staticmethod
+    def _has_any(text: str, patterns) -> bool:
+        return any(re.search(p, text) for p in patterns)
+
+    def parse_intent_rule_based(self, text: str):
+        t = text.lower().strip()
+
+        is_save    = self._has_any(t, self._SAVE_WORDS)
+        is_gripper = self._has_any(t, self._GRIPPER_WORDS)
+        is_open    = self._has_any(t, self._OPEN_WORDS)
+        is_close   = self._has_any(t, self._CLOSE_WORDS)
+
+        if self._has_any(t, self._CLEAR_WORDS):
+            return {"intent": "clear_poses"}
+
+        if self._has_any(t, self._EXEC_WORDS):
+            return {"intent": "execute_tasks"}
+
+        if is_save and is_gripper:
+            if is_open:
+                return {"intent": "save_gripper", "command": "open",
+                        "position": 1.0, "gripper_type": "auto"}
+            if is_close:
+                return {"intent": "save_gripper", "command": "close",
+                        "position": 0.0, "gripper_type": "auto"}
+            return None  # es. percentuali ("save gripper at 50%") -> serve l'LLM
+
+        if is_save and not is_gripper:
+            if self._has_any(t, self._CAMERA_WORDS):
+                save_mode, reference_frame = 1, "camera_color_optical_frame"
+            elif self._has_any(t, self._MARKER_WORDS):
+                save_mode, reference_frame = 2, "aruco_marker"
+            else:
+                save_mode, reference_frame = 0, ""
+            return {"intent": "save_pose", "save_mode": save_mode,
+                    "task_name": "voice_saved_pose", "reference_frame": reference_frame}
+
+        if is_gripper and (is_open or is_close):
+            command = "open" if is_open else "close"
+            return {"intent": "gripper", "command": command,
+                    "position": 1.0 if command == "open" else 0.0,
+                    "gripper_type": "auto"}
+
+        return None  # frase non riconosciuta dalle regole -> fallback a Ollama
+
     def run_skill(self, skill_data: str):
         self.get_logger().info(f"Eseguendo skill con input: {skill_data}")
-        json_data = self.ask_ollama(skill_data)
+        json_data = self.parse_intent_rule_based(skill_data)
+        if json_data:
+            self.get_logger().info(f"Intent risolto senza LLM (regole): {json_data}")
+        else:
+            json_data = self.ask_ollama(skill_data)
         if not json_data:
             return "Nessun JSON valido ottenuto dal modello"
         result_msg = self.call_service(json_data)

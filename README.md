@@ -432,7 +432,9 @@ Started automatically by `bringup.launch.py` (unless `enable_llm:=false`), or st
 ```bash
 ros2 run llm_app chatlive
 ```
-Example commands: `"Save home pose"`, `"Close gripper"`, `"Open gripper"`, `"Execute tasks"`, `"Go to [x, y, z]"`.
+Example commands: `"Save current position"`, `"Save position relative to camera/marker"`, `"Close gripper"` / `"Open gripper"`, `"Execute tasks"`, `"Clear poses"`. There is no "go to [x, y, z]" intent — direct Cartesian moves go through the `/target_cartesian_pose` topic (see [Usage](#-usage) below), not the chat.
+
+Common phrasings (EN/IT) are resolved instantly by a keyword-based classifier in `skill_impl.py`, without waiting on Ollama; anything it doesn't recognize falls back to the local LLM (Mistral).
 
 ---
 
