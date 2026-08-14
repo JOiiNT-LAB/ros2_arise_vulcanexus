@@ -291,10 +291,16 @@ Optional flags (same for every robot):
 | `enable_realsense` | `false` | Starts the RealSense RGB-D driver |
 | `enable_qb` | `false` | Starts the QB Softhand Industry driver |
 | `enable_llm` | `true` | Starts the LLM natural-language interface (`llm_app`), delayed 3s after control nodes |
+| `open_chat` | `false` | Also opens `ros2 run llm_app chatlive` automatically in a new `terminator` window (8s delay). Requires X11/DISPLAY, same as RViz/Gazebo (`xhost +local:docker`) — only useful with `enable_llm:=true` |
 
 Example — Franka with vision enabled, LLM interface off:
 ```bash
 ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3 enable_realsense:=true enable_llm:=false
+```
+
+Example — UR10e with the chat window opened automatically, no second terminal needed:
+```bash
+ros2 launch arm_gz_bringup bringup.launch.py robot:=ur10e open_chat:=true
 ```
 
 Once running, the **same** commands (Cartesian pose publishing, pose saving, task execution, gripper control — see [Usage](#-usage) below) work identically regardless of which robot you launched, because `generic_arm_controller` only reads the fields declared in each robot's YAML profile (`base_frame`, `end_effector_frame`, `joint_names`, `action_server_name`, ...).
@@ -599,6 +605,20 @@ For issues and questions:
 ## 🧪 End-to-End Validation Tutorial (Move → Save → Execute)
 
 A guided walkthrough to sanity-check the whole pipeline with dummy poses you send by hand, and to see how the pieces actually fit together: `/target_cartesian_pose` (motion) → `/save_pose` (task recording) → `/execute_saved_tasks` (replay). Use it as a smoke test after a fresh build, or as a tutorial to understand the script chain end to end.
+
+### Automated version
+
+The steps below can also be run by a single script that does the same move → confirm-arrival → save → replay → cleanup sequence and prints a PASS/FAIL summary (exit code 1 on any failure — usable as a CI/smoke test):
+```bash
+# after starting the stack (step 0 below), in a second terminal:
+ros2 run generic_arm_controller validate_pipeline
+```
+Defaults match the UR10e poses used in the manual walkthrough. For any other robot, pass its base frame and two reachable poses (found by jogging `/target_cartesian_pose` by hand first, same as the manual version):
+```bash
+ros2 run generic_arm_controller validate_pipeline \
+  --base-frame fr3_link0 --pose1 0.3,0.0,0.5 --pose2 0.3,0.0,0.3
+```
+Read on for the manual, step-by-step version — useful the first time, to actually see what each service call does.
 
 ### 0. Start the stack (simulation)
 ```bash

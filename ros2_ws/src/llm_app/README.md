@@ -195,6 +195,11 @@ ros2 launch arm_gz_bringup bringup.launch.py robot:=ur10e
 ros2 run llm_app chatlive
 ```
 
+Or skip the second terminal entirely with `open_chat:=true` on the same launch command — it opens `chatlive` automatically in a new `terminator` window (needs X11/DISPLAY, same as RViz/Gazebo):
+```bash
+ros2 launch arm_gz_bringup bringup.launch.py robot:=ur10e open_chat:=true
+```
+
 ### 3. Or: Send commands directly (Terminal 3)
 ```bash
 ros2 action send_goal /skill/llm_app llm_app_skill_msgs/action/LlmApp \
