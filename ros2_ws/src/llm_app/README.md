@@ -133,6 +133,20 @@ Prompt >>> Execute tasks
 4. Waits for result
 5. Prints response
 
+**Startup health check:** before showing the prompt, `chatlive` now checks Ollama (server reachable + `mistral` model pulled) and the ROS side (`/skill/llm_app` action server, `/save_pose`, `/gripper/command`, `/execute_saved_tasks`), printing `[OK]`/`[FAIL]` for each:
+```
+🩺 Health check...
+  [OK]   Ollama server
+  [OK]   Modello 'mistral'
+  [OK]   /skill/llm_app (action server)
+  [OK]   /save_pose
+  [FAIL] /gripper/command - non trovato entro il timeout
+  [OK]   /execute_saved_tasks
+
+⚠️  Alcuni controlli sono falliti: i comandi corrispondenti potrebbero non rispondere...
+```
+It doesn't block the chat — you can still type commands even if something failed — but it tells you *up front* which ones will likely fail, instead of silently timing out after you type them.
+
 ---
 
 ## 💡 How the LLM Works
@@ -398,6 +412,8 @@ ollama pull llama2  # download
 ---
 
 ## 🐛 Troubleshooting
+
+`chatlive`'s startup health check (see above) now catches most of the rows below automatically and tells you which one failed — check its `[FAIL]` lines first.
 
 | Error | Cause | Solution |
 |-------|-------|----------|
