@@ -101,15 +101,6 @@ COPY --chown=rosuser:rosuser ros2_ws/ .
 # Inizializza i moduli git se presente un repository
 RUN [ ! -d .git ] || git submodule update --init --recursive
 
-# Clona libfranka (dipendenza non-ROS di franka_hardware) alla versione pinnata da franka_ros2.
-# NON è un submodule: il suo build system richiede un .git autonomo per "git describe --tags"
-# (un submodule qui punterebbe al .git del repo principale, non montato nel container a runtime
-# da docker-compose). --skip-existing evita di toccare franka_description, già submodule.
-# libfranka viene poi compilato da colcon come "pacchetto cmake puro" del workspace (stesso schema
-# del Dockerfile ufficiale franka_ros2, che infatti ri-esegue vcs import anche dentro il container).
-RUN vcs import src < src/franka_ros2/dependency.repos --recursive --skip-existing || \
-    echo "vcs import libfranka fallito, il build di franka_hardware potrebbe non riuscire"
-
 # Risoluzione dipendenze resiliente via rosdep
 RUN rosdep update && \
     rosdep install --from-paths src --ignore-src -y -r --rosdistro humble \
