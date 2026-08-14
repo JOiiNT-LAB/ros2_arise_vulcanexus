@@ -183,6 +183,8 @@ docker run --runtime=nvidia --gpus all nvidia/cuda:11.0-base nvidia-smi
 
 ## 📁 Project Structure
 
+Vendor/third-party packages are grouped by category so they're visually separable from the project's own code — everything under `robots/`, `grippers/`, `vision/`, `hri/`, `mobile/` is a submodule pulled from an external repository; everything flat at `ros2_ws/src/` top level is developed in-house.
+
 ```
 ros2_arise_vulcanexus/
 ├── README.md                          # This file
@@ -193,72 +195,67 @@ ros2_arise_vulcanexus/
 └── ros2_ws/                           # ROS2 Workspace
     ├── src/                           # Package source code
     │   │
-    │   ├── arm_gz_bringup/            # Per-robot Gazebo bringup (ur10e, fr3, ...)
-    │   ├── generic_arm_controller/    # Robot-agnostic IK/FK/gripper/task control
-    │   ├── generic_arm_interfaces/    # Shared srv definitions (GripperCommand, SavePose) - robot-agnostic, no UR dependency
-    │   │
-    │   ├── ur_msgs/                   # UR messages (submodule)
-    │   ├── ur_robot_driver/           # UR real-hardware driver (submodule)
-    │   ├── Universal_Robots_ROS2_Description/     # UR URDF/xacro (submodule)
-    │   ├── Universal_Robots_ROS2_GZ_Simulation/   # UR Gazebo (GZ/Ignition) sim (submodule)
-    │   │
-    │   ├── franka_description/        # Franka FR3/Panda URDF/xacro (submodule)
-    │   ├── franka_ros2/               # Franka real-hardware driver + Gazebo bringup (submodule)
-    │   ├── libfranka/                 # Franka low-level real-time control library (submodule)
-    │   │
-    │   ├── ur_onrobot/                # UR + OnRobot integration (submodule)
-    │   ├── onrobot_description/       # OnRobot URDF (submodule)
-    │   ├── onrobot_driver/            # OnRobot driver (submodule)
-    │   ├── qb_softhand_ros2/          # QB Softhand driver (submodule)
-    │   ├── ros2_robotiq_gripper/      # Robotiq gripper description/driver (submodule)
-    │   │
-    │   ├── handeye_ros2/              # Hand-Eye calibration (submodule)
-    │   ├── hand_eye_calibration_ros2/ # Hand-camera calibration
-    │   ├── aruco_ros/                 # ArUco vision (submodule)
-    │   │
-    │   ├── hri_actions_msgs/          # HRI actions (submodule)
-    │   ├── hri_msgs/                  # HRI messages (submodule)
-    │   ├── hri_rviz/                  # HRI visualization (submodule)
-    │   ├── human_description/         # Human body URDF (submodule)
-    │   ├── std_skills/                # Standard HRI skills (submodule)
-    │   ├── launch_pal/                # PAL launch utilities (submodule)
-    │   │
-    │   ├── olvx_descriptions_module/  # Olive AGV component descriptions (mobile platform)
+    │   ├── arm_gz_bringup/            # ── project-owned ── Per-robot Gazebo bringup (ur10e, fr3, ...)
+    │   ├── generic_arm_controller/    # Robot-agnostic IK/FK/gripper/task control (submodule, JOiiNT-LAB's own)
+    │   ├── generic_arm_interfaces/    # Shared srv definitions (GripperCommand, SavePose) - robot-agnostic
     │   ├── llm_app/                   # LLM natural-language application
     │   ├── llm_app_skill_msgs/        # LLM skill messages
-    │   ├── voice_command_interpreter/ # Voice command interpretation
-    │   ├── task_result/               # Saved task/pose JSON files (generated at runtime)
-    │   └── ...                        # Additional packages
+    │   ├── task_result/               # Saved task/pose JSON files (generated at runtime, not a ROS package)
+    │   │
+    │   ├── robots/                    # ── vendor: arm descriptions/drivers/sim ──
+    │   │   ├── ur/                    #   ur_msgs, ur_robot_driver*, Universal_Robots_ROS2_Description,
+    │   │   │                          #   Universal_Robots_ROS2_GZ_Simulation
+    │   │   └── franka/                #   franka_description, franka_ros2, libfranka
+    │   │
+    │   ├── grippers/                  # ── vendor: gripper descriptions/drivers ──
+    │   │   ├── onrobot/               #   onrobot_description, onrobot_driver
+    │   │   ├── qb_softhand/           #   qb_softhand_ros2, softhand_industry*
+    │   │   └── robotiq/               #   ros2_robotiq_gripper
+    │   │
+    │   ├── vision/                    # ── vendor: cameras/markers/calibration ──
+    │   │                              #   aruco_ros, handeye_ros2
+    │   │
+    │   ├── hri/                       # ── vendor: ROS4HRI + PAL launch utilities ──
+    │   │                              #   hri_msgs, hri_rviz, std_skills, launch_pal,
+    │   │                              #   hri_actions_msgs*, human_description*
+    │   │
+    │   └── mobile/                    # ── vendor: mobile platform descriptions ──
+    │                                  #   olvx_descriptions_module (Olive AGV components)
     │
     ├── build/                         # Build artifacts (generated)
     ├── install/                       # Installed packages (generated)
     ├── log/                           # Build logs (generated)
     └── setup.bash                     # Setup script (generated)
 ```
+`*` = declared in `.gitmodules` but not currently checked out (`git submodule update --init --recursive` to pull them).
 
 ### Submodule Descriptions
 
-| Package | Description | Repository |
-|---------|-------------|------------|
-| `ur_msgs` | UR message definitions | ros-industrial |
-| `ur_robot_driver` | UR real-hardware driver | UniversalRobots |
-| `Universal_Robots_ROS2_Description` | UR URDF/xacro descriptions | UniversalRobots |
-| `Universal_Robots_ROS2_GZ_Simulation` | UR Gazebo (GZ/Ignition) simulation | UniversalRobots |
-| `franka_description` | Franka FR3/Panda URDF/xacro | frankarobotics |
-| `franka_ros2` | Franka real-hardware driver + Gazebo bringup | frankarobotics |
-| `libfranka` | Franka low-level real-time control (FCI) | frankarobotics |
-| `generic_arm_controller` | Robot-agnostic IK/FK/gripper/task control | JOiiNT-LAB |
-| `ur_onrobot` | UR + OnRobot integration | tonydle |
-| `onrobot_description` | OnRobot URDF and models | tonydle |
-| `onrobot_driver` | OnRobot control driver | tonydle |
-| `qb_softhand_ros2` | QB Softhand gripper driver | JOiiNT-LAB |
-| `ros2_robotiq_gripper` | Robotiq gripper description/driver | PickNikRobotics |
-| `handeye_ros2` | Hand-eye camera calibration | JOiiNT-LAB |
-| `aruco_ros` | ArUco marker detection | pal-robotics |
-| `hri_*` | Human-Robot Interaction modules | ros4hri |
-| `human_description` | Human body URDF | ros4hri |
-| `std_skills` | Robotics standard skills | ros4hri |
-| `launch_pal` | PAL launch utilities | pal-robotics |
+| Package | Location | Description | Repository |
+|---------|----------|-------------|------------|
+| `ur_msgs` | `robots/ur/` | UR message definitions | ros-industrial |
+| `ur_robot_driver`* | `robots/ur/` | UR real-hardware driver | UniversalRobots |
+| `Universal_Robots_ROS2_Description` | `robots/ur/` | UR URDF/xacro descriptions | UniversalRobots |
+| `Universal_Robots_ROS2_GZ_Simulation` | `robots/ur/` | UR Gazebo (GZ/Ignition) simulation | UniversalRobots |
+| `franka_description` | `robots/franka/` | Franka FR3/Panda URDF/xacro | frankarobotics |
+| `franka_ros2` | `robots/franka/` | Franka real-hardware driver + Gazebo bringup | frankarobotics |
+| `libfranka` | `robots/franka/` | Franka low-level real-time control (FCI) | frankarobotics |
+| `onrobot_description` | `grippers/onrobot/` | OnRobot URDF and models | tonydle |
+| `onrobot_driver` | `grippers/onrobot/` | OnRobot control driver | tonydle |
+| `qb_softhand_ros2` | `grippers/qb_softhand/` | QB Softhand gripper driver | JOiiNT-LAB |
+| `softhand_industry`* | `grippers/qb_softhand/` | QB Softhand Industry variant | JOiiNT-LAB |
+| `ros2_robotiq_gripper` | `grippers/robotiq/` | Robotiq gripper description/driver | PickNikRobotics |
+| `aruco_ros` | `vision/` | ArUco marker detection | pal-robotics |
+| `handeye_ros2` | `vision/` | Hand-eye camera calibration | JOiiNT-LAB |
+| `hri_msgs`, `hri_rviz` | `hri/` | Human-Robot Interaction modules | ros4hri |
+| `hri_actions_msgs`* | `hri/` | HRI actions | ros4hri |
+| `human_description`* | `hri/` | Human body URDF | ros4hri |
+| `std_skills` | `hri/` | Robotics standard skills | ros4hri |
+| `launch_pal` | `hri/` | PAL launch utilities (skill lifecycle, used by `llm_app`) | pal-robotics |
+| `olvx_descriptions_module` | `mobile/` | Olive AGV component descriptions | olive-robotics |
+| `generic_arm_controller` | top level | Robot-agnostic IK/FK/gripper/task control (project-owned) | JOiiNT-LAB |
+
+`*` = declared in `.gitmodules` but not currently checked out.
 
 ---
 
@@ -553,13 +550,15 @@ The default `gz-sim` world (`empty.sdf`) does not load the `Sensors` plugin, so 
 
 ## 🤝 Contributing
 
-To add new modules as submodules:
+To add a new **vendor** module (an external robot/gripper/sensor driver or description), place it under the matching category — `robots/<vendor>/`, `grippers/<vendor>/`, `vision/`, `hri/`, or `mobile/` (add a new category folder if none fits):
 
 ```bash
-git submodule add <repository-url> ros2_ws/src/<module-name>
-git add .gitmodules ros2_ws/src/<module-name>
+git submodule add <repository-url> ros2_ws/src/<category>/<vendor>/<module-name>
+git add .gitmodules ros2_ws/src/<category>/<vendor>/<module-name>
 git commit -m "Add <module-name> submodule"
 ```
+
+Project-owned code (robot-agnostic control logic, the LLM app, bringup orchestration — things you develop, not a third-party driver) stays flat at `ros2_ws/src/<module-name>`, matching `generic_arm_controller`, `arm_gz_bringup`, `llm_app`, etc.
 
 Update existing submodules:
 ```bash
