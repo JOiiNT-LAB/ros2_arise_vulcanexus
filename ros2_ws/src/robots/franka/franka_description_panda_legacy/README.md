@@ -32,6 +32,8 @@ naming dei giunti pubblicato dal bring-up reale su `/joint_states`.
   `panda_arm.ros2_control.xacro`/hardware interface — quelle vivono sul PC
   real-time, qui serve solo la cinematica per Pinocchio).
 - `meshes/visual/*.dae` — mesh visive originali di v0.1.8.
+- `launch/rviz_bridge.launch.py`, `rviz/panda_real.rviz` — **nuovi**, non da
+  upstream: bridge di visualizzazione RViz, vedi sezione dedicata sotto.
 
 ## Visualizzazione RViz (robot reale)
 
