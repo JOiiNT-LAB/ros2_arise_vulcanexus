@@ -3,7 +3,7 @@ project(franka_description_panda_legacy)
 find_package(ament_cmake REQUIRED)
 
 install(DIRECTORY
-  robots meshes
+  robots meshes launch rviz
   DESTINATION share/${PROJECT_NAME}/
 )
 

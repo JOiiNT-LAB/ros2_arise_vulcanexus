@@ -33,6 +33,26 @@ naming dei giunti pubblicato dal bring-up reale su `/joint_states`.
   real-time, qui serve solo la cinematica per Pinocchio).
 - `meshes/visual/*.dae` — mesh visive originali di v0.1.8.
 
+## Visualizzazione RViz (robot reale)
+
+Il `/robot_description` pubblicato dal `robot_state_publisher` sul PC
+real-time referenzia mesh come `package://franka_description/...` (nome
+pacchetto *sul loro lato*): qui `franka_description` è il submodule 1.6.1
+(naming `fr3_*`, layout mesh diverso), quindi RViz non trova quei file — solo
+un problema visivo, TF/joint state restano corretti.
+
+```bash
+ros2 launch franka_description_panda_legacy rviz_bridge.launch.py
+```
+
+Pubblica *il nostro* URDF (mesh corrette, già sul disco) su
+`/robot_description_rviz` invece che su `/robot_description`, e apre RViz già
+configurato per usarlo (`rviz/panda_real.rviz`, Fixed Frame `panda_link0`).
+Il `joint_states` di questo `robot_state_publisher` è rimappato su un topic
+inesistente apposta: senza input non calcola mai TF, quindi non entra in
+conflitto con il `/tf` reale (stessi nomi frame `panda_*`) già pubblicato
+dall'altro PC — quello resta l'unica fonte di TF.
+
 ## Manutenzione
 
 Non aggiornare da upstream: il naming `panda_*` deve restare identico a
