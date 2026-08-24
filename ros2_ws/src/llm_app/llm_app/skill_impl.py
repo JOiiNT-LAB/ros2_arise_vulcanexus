@@ -344,7 +344,7 @@ You MUST output a STRICT JSON with these fields:
   "reference_frame": "<string or empty>",
   "command": "open" | "close" | "move",
   "position": <float 0.0 to 1.0>,
-  "gripper_type": "robotiq" | "rg2" | "softhand"
+  "gripper_type": "auto" | "robotiq" | "rg2" | "softhand" | "franka_hand"
 }
 
 RULES FOR INTENT:
@@ -376,7 +376,7 @@ TASK_NAME GENERATION:
 - Extract or infer a short, clear snake_case name in English (e.g., "save_home", "gripper_open", "approach_marker").
 
 ADDITIONAL CONSTRAINTS:
-- gripper_type: default is "robotiq".
+- gripper_type: default is "auto" (uses whichever gripper is configured for the current robot). Only set it to a specific value ("robotiq", "rg2", "softhand", "franka_hand") if the user explicitly names that gripper type.
 - Do NOT output any conversational text. Output ONLY valid JSON.
 
 User: "{USER_COMMAND}"
@@ -488,7 +488,7 @@ ONLY JSON.
             req.position = float(raw_pos) if raw_pos is not None else (
                 1.0 if req.command == "open" else 0.0
             )
-            req.gripper_type = json_data.get("gripper_type", "rg2")
+            req.gripper_type = json_data.get("gripper_type", "auto")
 
             self.get_logger().info(f"Saving Gripper action → {req.command} ({req.position})")
             
