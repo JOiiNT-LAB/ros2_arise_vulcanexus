@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>franka_description_panda_legacy</name>
+  <version>0.1.8</version>
+  <description>
+    URDF/meshes "panda_*" del vero Franka Research 3, estratti da
+    frankarobotics/franka_ros2@v0.1.8 (franka_description bundlato). Serve
+    solo per il profilo generic_arm_controller del robot fisico reale
+    (config/robots/fr3_real.yaml), pilotato da un bring-up franka_ros2 v0.1.8
+    su un PC real-time separato per compatibilità col firmware del Control
+    Box. Non è un submodule e non va aggiornato: il naming panda_* deve
+    restare identico a quello del bring-up reale.
+  </description>
+  <maintainer email="support@franka.de">Franka Emika GmbH</maintainer>
+  <license>Apache 2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>xacro</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

@@ -334,9 +334,24 @@ ros2 launch ur_robot_driver ur_control.launch.py \
 ```
 
 ```bash
-# Franka FR3 — real robot via FCI (requires PREEMPT_RT host kernel, see Prerequisites)
+# Franka FR3 — real robot via FCI, driver on THIS PC (requires PREEMPT_RT host kernel, see Prerequisites)
 ros2 launch franka_bringup franka.launch.py robot_type:=fr3 robot_ip:=172.16.0.3 load_gripper:=true
 ```
+
+**Franka FR3 — real robot, driver on a separate real-time PC (no local PREEMPT_RT
+needed):** if a dedicated PC already runs the `franka_ros2`/`libfranka`
+bring-up against the physical robot (pinned to an older version for firmware
+compatibility, `panda_*` joint/link naming), this machine only needs to run
+`generic_arm_controller`'s control stack, pointed at the matching profile —
+no Gazebo, no local RT kernel:
+```bash
+ros2 launch generic_arm_controller robot_vision_ik_traj_setup.launch.py robot:=fr3_real
+```
+Requires `ROS_DOMAIN_ID`/`RMW_IMPLEMENTATION` to match the real-time PC (see
+[Network Parameters](#network-parameters)) and both machines reachable over a
+shared LAN. See `generic_arm_controller/config/robots/fr3_real.yaml` and
+`ros2_ws/src/robots/franka/franka_description_panda_legacy/README.md` for why
+a separate profile/URDF package is needed for this robot.
 
 ---
 
@@ -463,8 +478,11 @@ In `docker-compose.yml`:
 ```yaml
 environment:
   - RMW_IMPLEMENTATION=rmw_fastrtps_cpp
-  # ROS_DOMAIN_ID can be added here for multi-robot / multi-host setups
+  - ROS_DOMAIN_ID=30
 ```
+Both must match on any other machine this container needs to discover over
+the network — e.g. the dedicated real-time PC driving the physical Franka
+(see `fr3_real.yaml` below), which is not reachable via this container alone.
 
 ### NVIDIA GPU
 If available, docker-compose will automatically use:

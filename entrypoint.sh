@@ -45,4 +45,12 @@ echo "[ENTRYPOINT] ROS 2 environment attivo!"
 echo "[ENTRYPOINT] GAZEBO_MODEL_PATH impostato: $GAZEBO_MODEL_PATH"
 echo "----------------------------------------------"
 
-exec bash
+# docker compose up -d non passa comandi (CMD dell'immagine è vuoto): $# resta 0
+# e si scende nella shell interattiva, come prima. Un comando esplicito passato a
+# `docker run`/`docker compose run` (es. per test one-off) viene invece eseguito
+# rispettando l'ambiente ROS/Ollama appena sourcato, invece di essere ignorato.
+if [ "$#" -gt 0 ]; then
+    exec "$@"
+else
+    exec bash
+fi

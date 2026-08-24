@@ -53,6 +53,11 @@ services:
       - MESA_GLSL_VERSION_OVERRIDE=330
       # ----------------------------
       - RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+      # Già impostato anche in /etc/bash.bashrc dal Dockerfile, ma esplicitato qui
+      # perché deve combaciare col PC real-time del Franka reale (bring-up
+      # franka_ros2 v0.1.8, LAN condivisa) affinché la DDS discovery funzioni
+      # tra le due macchine - vedi generic_arm_controller/config/robots/fr3_real.yaml.
+      - ROS_DOMAIN_ID=30
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
       - ./ros2_ws:/home/rosuser/ros2_ws
