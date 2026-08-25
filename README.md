@@ -353,6 +353,48 @@ shared LAN. See `generic_arm_controller/config/robots/fr3_real.yaml` and
 `ros2_ws/src/robots/franka/franka_description_panda_legacy/README.md` for why
 a separate profile/URDF package is needed for this robot.
 
+**Operational checklist, in order:**
+1. On the real-time PC: bring-up already running (`run_real.sh`), with
+   `ROS_DOMAIN_ID`/`RMW_IMPLEMENTATION` matching this machine.
+2. From here, sanity-check the network before touching anything:
+   ```bash
+   ros2 node list        # should show controller_manager, joint_state_broadcaster,
+                          # joint_trajectory_controller, robot_state_publisher, panda_gripper
+   ros2 topic echo /joint_states --once
+   ```
+   If arm-side nodes are missing, `panda_gripper` is usually still up — that's
+   the real-time PC's arm-control side being unstable, not this machine.
+3. **Home the gripper once per bring-up start** (a fresh `franka_gripper` node
+   doesn't know its travel range yet — gripper commands fail with "out of
+   range" until this runs once):
+   ```bash
+   ros2 action send_goal /panda_gripper/homing franka_msgs/action/Homing "{}"
+   ```
+4. Launch the control stack:
+   ```bash
+   ros2 launch generic_arm_controller robot_vision_ik_traj_setup.launch.py robot:=fr3_real enable_llm:=true
+   ```
+5. Optional 3D visualization (the real robot's own `/robot_description`
+   references mesh files this machine doesn't have — see
+   `franka_description_panda_legacy/README.md`):
+   ```bash
+   ros2 launch franka_description_panda_legacy rviz_bridge.launch.py
+   ```
+6. **After `Ctrl+C`, verify everything actually died** (`ros2 node list`)
+   before relaunching. If the launch terminal is closed/killed instead of a
+   clean `Ctrl+C`, child nodes can be orphaned and keep running indefinitely,
+   invisible until a second copy of the same node shows up later and starts
+   fighting the new one over the same services/topics — the telltale sign is
+   `ros2 node list` warning about nodes sharing an exact name.
+7. Teaching poses by hand isn't possible while `joint_trajectory_controller`
+   is active (Execution mode/FCI locks out manual guiding, expected Franka
+   behavior) — either jog via `/target_cartesian_pose` instead, or toggle just
+   that one controller when you need hand-guiding (gripper/state stay live):
+   ```bash
+   ros2 control set_controller_state joint_trajectory_controller inactive   # hand-guide + save poses now
+   ros2 control set_controller_state joint_trajectory_controller active     # back to normal before replaying
+   ```
+
 ---
 
 ## 🎮 Usage
