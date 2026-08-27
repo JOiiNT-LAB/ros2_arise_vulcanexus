@@ -69,6 +69,13 @@
 [submodule "ros2_ws/src/handeye_ros2"]
 	path = ros2_ws/src/vision/handeye_ros2
 	url = git@github.com:JOiiNT-LAB/handeye_ros2.git
+[submodule "ros2_ws/src/vision/realsense-ros"]
+	path = ros2_ws/src/vision/realsense-ros
+	url = https://github.com/IntelRealSense/realsense-ros.git
+	# pinned to tag 4.58.2 to match ros-humble-librealsense2 SDK (2.58.2) already
+	# installed via apt; rebuilt from source because the apt realsense2-camera
+	# binary links against a diagnostic_updater ABI (compiled .so) that the
+	# current diagnostic_updater package no longer provides (header-only).
 
 # ============================================================
 # HRI (ROS4HRI stack + PAL launch utilities)

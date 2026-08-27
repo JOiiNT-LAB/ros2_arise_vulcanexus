@@ -59,7 +59,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # 🧠 3. AI, AUDIO E TOOLCHAIN
 # ============================================================
 RUN curl -fsSL https://ollama.com/install.sh | sh
-RUN pip install --no-cache-dir ollama pin openai-whisper sounddevice pyaudio numpy scipy librosa rpk setuptools==58.2.0
+# scipy>=1.13 esplicito: senza pin, pip trova già python3-scipy 1.8.0 installato
+# via apt (compilato per numpy<1.25) e non lo reinstalla, mentre numpy viene
+# aggiornato a una 2.x qui sotto - risultato: ImportError ABI a runtime
+# ("numpy.dtype size changed") in qualsiasi nodo Python che importa scipy
+# (es. hand_eye_calibration_ros2, che usa scipy.spatial.transform.Rotation).
+RUN pip install --no-cache-dir ollama pin openai-whisper sounddevice pyaudio numpy "scipy>=1.13" librosa rpk setuptools==58.2.0
 
 # Pinocchio (libreria C++ di dinamica robotica): non esiste un pacchetto ros-humble-pinocchio,
 # serve dal repository apt di robotpkg. Richiesta da libfranka e franka_gazebo_hardware.
