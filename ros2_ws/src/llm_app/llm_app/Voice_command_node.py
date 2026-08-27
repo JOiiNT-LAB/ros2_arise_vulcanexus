@@ -1,10 +1,10 @@
 """
 voice_command_node.py
 ---------------------
-Nodo ROS 2 STT con Whisper.
-- Sample rate rilevato automaticamente dal dispositivo
-- Ricampionamento a 16000 Hz per Whisper (np.interp, no scipy)
-- device_index e sample_rate configurabili come parametri ROS
+ROS 2 STT node using Whisper.
+- Sample rate automatically detected from the device
+- Resampled to 16000 Hz for Whisper (np.interp, no scipy)
+- device_index and sample_rate configurable as ROS parameters
 """
 
 import rclpy
@@ -33,7 +33,7 @@ except ImportError:
 
 
 
-WHISPER_SR = 16000   # Whisper vuole sempre 16 kHz
+WHISPER_SR = 16000   # Whisper always wants 16 kHz
 CHUNK      = 1024
 
 
@@ -48,9 +48,9 @@ class VoiceCommandNode(Node):
         self.declare_parameter('silence_sec',    1.5)
         self.declare_parameter('min_speech_sec', 1.0)
         self.declare_parameter('language',       'en')
-        # -1 = usa il dispositivo di default del sistema
+        # -1 = use the system's default device
         self.declare_parameter('device_index',   -1)
-        # 0  = rileva automaticamente dal dispositivo
+        # 0  = auto-detect from the device
         self.declare_parameter('sample_rate',    0)
 
         model_name     = self.get_parameter('whisper_model').value
@@ -62,35 +62,35 @@ class VoiceCommandNode(Node):
         self._sr_param = self.get_parameter('sample_rate').value
 
         if not PYAUDIO_OK:
-            self.get_logger().error("pyaudio non trovato: pip install pyaudio")
+            self.get_logger().error("pyaudio not found: pip install pyaudio")
             return
         if not WHISPER_OK:
-            self.get_logger().error("openai-whisper non trovato: pip install openai-whisper")
+            self.get_logger().error("openai-whisper not found: pip install openai-whisper")
             return
 
 
-        # Rileva sample rate supportato
+        # Detect supported sample rate
         self._sample_rate = self._detect_sample_rate()
         if self._sample_rate is None:
             self.get_logger().error(
-                "Nessun sample rate supportato trovato. "
-                "Esegui audio_diagnostic.py e imposta il parametro 'sample_rate'."
+                "No supported sample rate found. "
+                "Run audio_diagnostic.py and set the 'sample_rate' parameter."
             )
             return
 
         self.get_logger().info(
-            f"Caricamento modello Whisper '{model_name}'..."
+            f"Loading Whisper model '{model_name}'..."
         )
         self._model = whisper.load_model(model_name)
-        self.get_logger().info("Modello Whisper caricato.")
+        self.get_logger().info("Whisper model loaded.")
 
         self._action_client = ActionClient(
             self, LlmApp, '/skill/llm_app',
             callback_group=self._cb_group,
         )
-        self.get_logger().info("Attendo action server /skill/llm_app...")
+        self.get_logger().info("Waiting for action server /skill/llm_app...")
         self._action_client.wait_for_server()
-        self.get_logger().info("Action server pronto.")
+        self.get_logger().info("Action server ready.")
 
         self._running      = True
         self._listen_thread = threading.Thread(
@@ -99,28 +99,28 @@ class VoiceCommandNode(Node):
         self._listen_thread.start()
 
         self.get_logger().info(
-            f"Voice node pronto — microfono a {self._sample_rate} Hz "
-            f"(ricampionato a {WHISPER_SR} Hz per Whisper). Parla!"
+            f"Voice node ready — microphone at {self._sample_rate} Hz "
+            f"(resampled to {WHISPER_SR} Hz for Whisper). Speak!"
         )
 
     # ------------------------------------------------------------------
-    # Rilevamento automatico sample rate
+    # Automatic sample rate detection
     # ------------------------------------------------------------------
 
     def _detect_sample_rate(self) -> int:
         pa = pyaudio.PyAudio()
 
-        # Se l'utente ha passato un valore esplicito, usalo direttamente
+        # If the user passed an explicit value, use it directly
         if self._sr_param > 0:
             pa.terminate()
             self.get_logger().info(
-                f"Sample rate da parametro: {self._sr_param} Hz"
+                f"Sample rate from parameter: {self._sr_param} Hz"
             )
             return self._sr_param
 
         dev_idx = None if self._dev_idx < 0 else self._dev_idx
 
-        # Recupera il default rate del dispositivo
+        # Fetch the device's default rate
         try:
             if dev_idx is None:
                 info = pa.get_default_input_device_info()
@@ -129,15 +129,15 @@ class VoiceCommandNode(Node):
             default_sr = int(info['defaultSampleRate'])
             dev_idx    = int(info['index'])
             self.get_logger().info(
-                f"Dispositivo: [{dev_idx}] {info['name']} "
+                f"Device: [{dev_idx}] {info['name']} "
                 f"— default rate: {default_sr} Hz"
             )
         except Exception as e:
-            self.get_logger().error(f"Errore lettura info dispositivo: {e}")
+            self.get_logger().error(f"Error reading device info: {e}")
             pa.terminate()
             return None
 
-        # Prova prima il default rate, poi i comuni
+        # Try the default rate first, then the common ones
         candidates = [default_sr, 48000, 44100, 32000, 22050, 16000, 8000]
         chosen     = None
         for rate in candidates:
@@ -157,13 +157,13 @@ class VoiceCommandNode(Node):
         pa.terminate()
 
         if chosen:
-            self.get_logger().info(f"Sample rate scelto: {chosen} Hz")
+            self.get_logger().info(f"Sample rate chosen: {chosen} Hz")
         else:
-            self.get_logger().error("Nessun sample rate supportato trovato.")
+            self.get_logger().error("No supported sample rate found.")
         return chosen
 
     # ------------------------------------------------------------------
-    # Loop di ascolto
+    # Listening loop
     # ------------------------------------------------------------------
 
     def _listen_loop(self):
@@ -182,14 +182,14 @@ class VoiceCommandNode(Node):
             stream = pa.open(**kwargs)
         except Exception as e:
             self.get_logger().error(
-                f"Impossibile aprire stream audio: {e}\n"
-                "Esegui audio_diagnostic.py per trovare i parametri corretti."
+                f"Unable to open audio stream: {e}\n"
+                "Run audio_diagnostic.py to find the correct parameters."
             )
             pa.terminate()
             return
 
         self.get_logger().info(
-            f"Microfono aperto. Soglia RMS={self._rms_th}"
+            f"Microphone open. RMS threshold={self._rms_th}"
         )
 
         while self._running:
@@ -201,7 +201,7 @@ class VoiceCommandNode(Node):
                 try:
                     data = stream.read(CHUNK, exception_on_overflow=False)
                 except Exception as e:
-                    self.get_logger().warn(f"Errore lettura microfono: {e}")
+                    self.get_logger().warn(f"Microphone read error: {e}")
                     time.sleep(0.1)
                     continue
 
@@ -209,7 +209,7 @@ class VoiceCommandNode(Node):
 
                 if rms > self._rms_th:
                     if not recording:
-                        self.get_logger().info("🎙️  Ascolto...")
+                        self.get_logger().info("🎙️  Listening...")
                         recording = True
                     frames.append(data)
                     silence_start = None
@@ -219,7 +219,7 @@ class VoiceCommandNode(Node):
                     if silence_start is None:
                         silence_start = time.time()
                     elif time.time() - silence_start >= self._sil_s:
-                        break   # fine frase
+                        break   # end of phrase
 
             if not frames:
                 continue
@@ -227,13 +227,13 @@ class VoiceCommandNode(Node):
             duration = len(frames) * CHUNK / self._sample_rate
             if duration < self._min_s:
                 self.get_logger().debug(
-                    f"Parlato troppo breve ({duration:.2f}s), ignorato."
+                    f"Speech too short ({duration:.2f}s), ignored."
                 )
                 continue
 
             text = self._transcribe(frames)
             if text and self._is_valid_command(text):
-                self.get_logger().info(f"Trascritto: '{text}'")
+                self.get_logger().info(f"Transcribed: '{text}'")
                 self._send_to_llm(text)
 
         stream.stop_stream()
@@ -249,15 +249,15 @@ class VoiceCommandNode(Node):
         return float(np.sqrt(np.mean(samples ** 2))) if len(samples) else 0.0
 
     # ------------------------------------------------------------------
-    # Trascrizione con ricampionamento
+    # Transcription with resampling
     # ------------------------------------------------------------------
 
     def _transcribe(self, frames: list) -> str:
         raw   = b"".join(frames)
         audio = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
 
-        # Ricampiona a 16 kHz se necessario — interpolazione lineare NumPy
-        # (evita scipy che ha problemi con NumPy 2.x)
+        # Resample to 16 kHz if needed — NumPy linear interpolation
+        # (avoids scipy, which has issues with NumPy 2.x)
         if self._sample_rate != WHISPER_SR:
             orig_len   = len(audio)
             target_len = int(orig_len * WHISPER_SR / self._sample_rate)
@@ -267,7 +267,7 @@ class VoiceCommandNode(Node):
                 audio,
             ).astype(np.float32)
 
-        self.get_logger().info("Trascrizione in corso...")
+        self.get_logger().info("Transcribing...")
         try:
             result = self._model.transcribe(
                 audio,
@@ -276,18 +276,18 @@ class VoiceCommandNode(Node):
             )
             return result.get("text", "").strip()
         except Exception as e:
-            self.get_logger().error(f"Errore Whisper: {e}")
+            self.get_logger().error(f"Whisper error: {e}")
             return ""
 
     # ------------------------------------------------------------------
-    # Invio a llm_app
+    # Send to llm_app
     # ------------------------------------------------------------------
 
     # ------------------------------------------------------------------
-    # Filtro qualità trascrizione
+    # Transcription quality filter
     # ------------------------------------------------------------------
 
-    # Parole che Whisper genera spesso per rumore/silenzio — vanno scartate
+    # Words Whisper often generates for noise/silence — should be discarded
     _NOISE_PHRASES = {
         "you", "you.", "thank you", "thank you.", "thanks", "bye", "bye.",
         "oh", "oh.", "hmm", "hmm.", "uh", "uh.", "ah", "ah.",
@@ -295,21 +295,21 @@ class VoiceCommandNode(Node):
     }
 
     def _is_valid_command(self, text: str) -> bool:
-        """Scarta trascrizioni troppo corte o generate da rumore."""
+        """Discards transcriptions that are too short or noise-generated."""
         clean = text.strip().lower()
 
-        # Scarta frasi note da allucinazione Whisper
+        # Discard known Whisper hallucination phrases
         if clean in self._NOISE_PHRASES:
             self.get_logger().info(
-                f"Trascrizione scartata (rumore/allucinazione): '{text}'"
+                f"Transcription discarded (noise/hallucination): '{text}'"
             )
             return False
 
-        # Scarta se meno di 2 parole reali (len > 1 char)
+        # Discard if fewer than 2 real words (len > 1 char)
         words = [w for w in clean.split() if len(w) > 1]
         if len(words) < 2:
             self.get_logger().info(
-                f"Trascrizione scartata (troppo corta): '{text}'"
+                f"Transcription discarded (too short): '{text}'"
             )
             return False
 
@@ -319,19 +319,19 @@ class VoiceCommandNode(Node):
         goal            = LlmApp.Goal()
         goal.skill_data = text
 
-        self.get_logger().info(f"Invio a llm_app: '{text}'")
+        self.get_logger().info(f"Sending to llm_app: '{text}'")
 
         future = self._action_client.send_goal_async(goal)
         start  = time.time()
         while not future.done():
             time.sleep(0.01)
             if time.time() - start > 10.0:
-                self.get_logger().warn("Timeout invio goal.")
+                self.get_logger().warn("Timeout sending goal.")
                 return
 
         goal_handle = future.result()
         if not goal_handle.accepted:
-            self.get_logger().warn("Goal rifiutato da llm_app.")
+            self.get_logger().warn("Goal rejected by llm_app.")
             return
 
         result_future = goal_handle.get_result_async()
@@ -339,11 +339,11 @@ class VoiceCommandNode(Node):
         while not result_future.done():
             time.sleep(0.01)
             if time.time() - start > 60.0:
-                self.get_logger().warn("Timeout risultato llm_app.")
+                self.get_logger().warn("Timeout waiting for llm_app result.")
                 return
 
         result = result_future.result()
-        self.get_logger().info(f"🤖 Risposta Robot: {result.result.value}")
+        self.get_logger().info(f"🤖 Robot Response: {result.result.value}")
 
     def destroy_node(self):
         self._running = False

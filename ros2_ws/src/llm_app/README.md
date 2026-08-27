@@ -18,7 +18,7 @@ ROS2 Service Call
 🤖 Robot executes
 ```
 
-It transforms natural language commands into **5 ROS2 intents**:
+It transforms natural language commands into **6 ROS2 intents**:
 
 | Intent | Description | Example |
 |--------|-------------|---------|
@@ -27,6 +27,7 @@ It transforms natural language commands into **5 ROS2 intents**:
 | **gripper** | Move gripper NOW (no save) | "Open hand" |
 | **clear_poses** | Delete all saved poses | "Clear everything" |
 | **execute_tasks** | Execute saved sequence | "Execute tasks" |
+| **system_status** | Report whether arm/gripper/camera are connected | "Is everything connected?" |
 
 ---
 
@@ -130,8 +131,23 @@ Prompt >>> Execute tasks
 1. Reads input from terminal
 2. Creates ActionClient
 3. Sends goal to `/skill/llm_app`
-4. Waits for result
-5. Prints response
+4. Prints live feedback while the action is running (see below)
+5. Waits for result
+6. Prints response
+
+**Live feedback:** before dispatching the ROS2 service call, `skill_impl.py` publishes a
+human-readable description of the resolved intent through the action's `feedback` channel (until
+now unused), and `chatlive` prints it as soon as it arrives — so you see *what* is being executed,
+not just the final result. This is especially useful for `execute_tasks`, which can take up to 60s
+with otherwise no feedback:
+```
+Prompt >>> Execute tasks
+⚙️  Processing command...
+   → ▶️  Executing saved task sequence (this can take a while)...
+🤖 Robot Response: ✅ Sequence executed in 5.3s
+```
+If the deterministic classifier can't resolve the phrase and falls back to Ollama, an extra
+feedback line appears first (`🤔 Interpreting command via Ollama (mistral)...`).
 
 **Startup health check:** before showing the prompt, `chatlive` now checks Ollama (server reachable + `mistral` model pulled) and the ROS side (`/skill/llm_app` action server, `/save_pose`, `/gripper/command`, `/execute_saved_tasks`), printing `[OK]`/`[FAIL]` for each:
 ```
@@ -146,6 +162,20 @@ Prompt >>> Execute tasks
 ⚠️  Alcuni controlli sono falliti: i comandi corrispondenti potrebbero non rispondere...
 ```
 It doesn't block the chat — you can still type commands even if something failed — but it tells you *up front* which ones will likely fail, instead of silently timing out after you type them.
+
+**Connected systems check:** right after the health check, `chatlive` automatically sends a
+`system_status` request and prints which subsystems are actually connected — arm (via
+`/joint_states` freshness), gripper (via `/gripper/command` readiness) and camera (via a publisher
+on the image topic):
+```
+📡 Checking connected systems (arm / gripper / camera)...
+System status:
+  [OK]   Arm — /joint_states active
+  [OK]   Gripper — /gripper/command service ready
+  [FAIL] Camera — no publisher on /camera/camera/color/image_raw
+```
+You can ask for it again at any time during the conversation, e.g. `"is everything connected?"`,
+`"system status"`, `"stato sistema"` — see [Intent: `system_status`](#intent-system_status) below.
 
 ---
 
@@ -248,6 +278,12 @@ ros2 action send_goal /skill/llm_app llm_app_skill_msgs/action/LlmApp \
 | `"Execute tasks"` | Execute saved sequence |
 | `"Clear everything"` | Delete all poses |
 
+### System Status
+
+| Command | Effect |
+|---------|--------|
+| `"Is everything connected?"` | Report arm/gripper/camera connection status |
+
 ---
 
 ## 🔧 Detailed Intents
@@ -324,6 +360,32 @@ Move gripper **IMMEDIATELY** (no save to sequence)
 ```
 
 → `"Open hand"` → Gripper opens now, without saving
+
+---
+
+### Intent: `system_status`
+
+Report whether the arm, gripper and camera are currently connected — no service call to the robot,
+just a set of local liveness checks:
+
+```json
+{
+  "intent": "system_status"
+}
+```
+
+- **Arm**: OK if `/joint_states` published a message in the last 5s.
+- **Gripper**: OK if the `/gripper/command` service is available.
+- **Camera**: OK if something is publishing on the configured image topic (`camera_image_topic`,
+  default `/camera/camera/color/image_raw`).
+
+```
+Prompt >>> Is everything connected?
+🤖 Robot Response: System status:
+  [OK]   Arm — /joint_states active
+  [OK]   Gripper — /gripper/command service ready
+  [FAIL] Camera — no publisher on /camera/camera/color/image_raw
+```
 
 ---
 
