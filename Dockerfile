@@ -82,6 +82,19 @@ RUN echo "deb [arch=amd64] http://robotpkg.openrobots.org/packages/debian/pub $(
 # container, quello di robotpkg vince per QUALSIASI processo (anche i nodi Python UR/FR3 già
 # funzionanti) causando segfault/symbol mismatch. Le variabili servono solo al build C++ di
 # libfranka/franka_gazebo_hardware qui sotto: esportate lì, non globalmente.
+#
+# ATTENZIONE per rebuild manuali dentro il container: `franka_example_controllers` NON è
+# incluso nel --packages-up-to qui sotto (nulla lo richiede come dipendenza), quindi in
+# immagine non viene mai compilato con l'ambiente pinocchio attivo. Un `colcon build` completo
+# lanciato a mano nel container (es. dopo `rm -rf build install`) fallisce SOLO su quel
+# pacchetto (i suoi due eseguibili di test gtest, mai usati a runtime) a meno di esportare le
+# stesse tre variabili solo per quel comando, es.:
+#   export CMAKE_PREFIX_PATH=/opt/openrobots:$CMAKE_PREFIX_PATH
+#   export PKG_CONFIG_PATH=/opt/openrobots/lib/pkgconfig:$PKG_CONFIG_PATH
+#   export LD_LIBRARY_PATH=/opt/openrobots/lib:$LD_LIBRARY_PATH
+#   colcon build --symlink-install
+# NON mettere queste export in .bashrc o in /etc/ld.so.conf.d/ (vale lo stesso motivo della
+# nota sopra: rompe i nodi Python UR/FR3 con la libpinocchio sbagliata).
 
 # ============================================================
 # 👤 4. CONFIGURAZIONE UTENTE

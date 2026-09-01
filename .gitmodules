@@ -59,6 +59,12 @@
 	path = ros2_ws/src/grippers/robotiq/ros2_robotiq_gripper
 	url = https://github.com/PickNikRobotics/ros2_robotiq_gripper.git
 	branch = humble
+[submodule "ros2_ws/src/grippers/robotiq/serial"]
+	path = ros2_ws/src/grippers/robotiq/serial
+	url = https://github.com/tylerjw/serial.git
+	branch = ros2
+	# required by robotiq_driver (find_package(serial)), missing upstream from
+	# ros2_robotiq_gripper.humble.repos - added as its own submodule instead
 
 # ============================================================
 # Vision / calibration
