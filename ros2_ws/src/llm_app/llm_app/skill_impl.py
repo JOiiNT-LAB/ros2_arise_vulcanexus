@@ -155,6 +155,16 @@ class LlmAppSkillImpl(Node):
         while not self.execute_tasks_client.wait_for_service(timeout_sec=1.0):
             self.get_logger().info("Waiting for service /execute_saved_tasks...")
 
+        # /relock_marker: rilascia e ri-acquisisce l'aggancio della posa del
+        # marker (task_saving_node_complete.py). Volutamente SENZA il
+        # wait_for_service bloccante usato per gli altri: e' un servizio
+        # aggiunto di recente, e un bring-up con una versione precedente del
+        # nodo di salvataggio lascerebbe l'intero llm_app bloccato in
+        # on_configure. Se manca, il dispatcher lo segnala e basta.
+        self.relock_marker_client = self.create_client(
+            Trigger, '/relock_marker', callback_group=self._cb_group
+        )
+
         self.gripper_client = self.create_client(
             GripperCommand, '/gripper/command', callback_group=self._cb_group
         )
@@ -187,6 +197,7 @@ class LlmAppSkillImpl(Node):
             clear_poses_client=self.clear_poses_client,
             execute_tasks_client=self.execute_tasks_client,
             save_gripper_client=self.save_gripper_client,
+            relock_marker_client=self.relock_marker_client,
             wait_future=self._wait_future,
             status_checker=self._status_checker,
             logger=self.get_logger(),

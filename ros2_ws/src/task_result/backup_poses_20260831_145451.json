@@ -1,0 +1,102 @@
+[
+    {
+        "task_type": "move",
+        "task_name": "voice_saved_pose",
+        "type": "absolute",
+        "source_frame": "panda_link0",
+        "target_frame": "panda_link8",
+        "transform": {
+            "translation": {
+                "x": 0.45962560743923153,
+                "y": 0.005084622241147787,
+                "z": 0.6650445846963231
+            },
+            "rotation": {
+                "x": 0.9183278971033727,
+                "y": -0.39561068550868433,
+                "z": -0.0018022389828195537,
+                "w": -0.012759735408500608
+            }
+        }
+    },
+    {
+        "task_type": "move",
+        "task_name": "voice_saved_pose",
+        "type": "relative",
+        "source_frame": "aruco_marker",
+        "target_frame": "panda_link8",
+        "transform": {
+            "translation": {
+                "x": -0.01688707916267819,
+                "y": -0.030748767012160623,
+                "z": 0.46358137744650163
+            },
+            "rotation": {
+                "x": 0.9225623723902227,
+                "y": 0.3857036321157664,
+                "z": 0.004773445543787003,
+                "w": 0.009412302591301878
+            }
+        }
+    },
+    {
+        "task_type": "move",
+        "task_name": "voice_saved_pose",
+        "type": "absolute",
+        "source_frame": "panda_link0",
+        "target_frame": "panda_link8",
+        "transform": {
+            "translation": {
+                "x": 0.6075668315000947,
+                "y": -0.19860077963365516,
+                "z": -0.029547667648667786
+            },
+            "rotation": {
+                "x": 0.9106012927717386,
+                "y": -0.41242028332959163,
+                "z": -0.011250057511422636,
+                "w": 0.024253488548402456
+            }
+        }
+    },
+    {
+        "task_type": "move",
+        "task_name": "voice_saved_pose",
+        "type": "relative",
+        "source_frame": "aruco_marker",
+        "target_frame": "panda_link8",
+        "transform": {
+            "translation": {
+                "x": -0.029540639724958257,
+                "y": -0.06679250947290685,
+                "z": 0.4272885122793939
+            },
+            "rotation": {
+                "x": 0.9206979212165939,
+                "y": 0.39013291056192184,
+                "z": 0.009285380161338173,
+                "w": -0.005042983163324743
+            }
+        }
+    },
+    {
+        "task_type": "move",
+        "task_name": "debug_repro",
+        "type": "relative",
+        "source_frame": "aruco_marker",
+        "target_frame": "panda_link8",
+        "transform": {
+            "translation": {
+                "x": -0.05746518543762775,
+                "y": -0.0595861813073595,
+                "z": 0.5927054006891724
+            },
+            "rotation": {
+                "x": 0.9184058866984881,
+                "y": 0.3955914494855431,
+                "z": 0.0003114467592318928,
+                "w": -0.006159169782275874
+            }
+        }
+    }
+]

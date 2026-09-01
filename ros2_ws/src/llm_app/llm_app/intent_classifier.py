@@ -17,6 +17,7 @@ lives in ollama_client.py.
 """
 
 import re
+import difflib
 
 # ---------------------------------------------------------------------------
 # Deterministic classifier (EN/IT), tried BEFORE Ollama.
@@ -41,10 +42,59 @@ _CAMERA_WORDS  = (r'\bcamera\w*', r'\btelecamer\w*')
 _MARKER_WORDS  = (r'\bmarker\w*', r'\baruco\w*', r'\bmarkator\w*')
 _STATUS_WORDS  = (r'\bstatus\w*', r'\bstato\w*', r'\bconnect\w*',
                    r'\bcolleg\w*', r'\bconness\w*')
+# Ri-aggancio della posa del marker (/relock_marker). Richiede SEMPRE anche una
+# parola di _MARKER_WORDS: da sole "lock"/"aggancia" sono troppo generiche.
+_RELOCK_WORDS  = (r'\brelock\w*', r'\block\w*', r'\baggancia\w*',
+                   r'\baggancio\w*', r'\briaggancia\w*', r'\briaggancio\w*',
+                   r'\bririlev\w*', r'\briguarda\w*')
 
 
 def _has_any(text: str, patterns) -> bool:
     return any(re.search(p, text) for p in patterns)
+
+
+# ---------------------------------------------------------------------------
+# Tolleranza ai typo sul reference frame di save_pose ("amerkl" invece di
+# "marker", "cammera" invece di "camera", ...): senza questo controllo, una
+# parola col typo non matcha _CAMERA_WORDS/_MARKER_WORDS e il codice sotto
+# ricadeva SILENZIOSAMENTE su save_mode=0 (absolute) - salvataggio "riuscito"
+# ma nel frame sbagliato, senza nessun errore visibile (visto in produzione:
+# "save position relative to amerkl" -> salvato come absolute). Se una
+# parola non riconosciuta da NESSUN pattern del classificatore è comunque
+# molto simile a "marker"/"aruco"/"camera", è più sicuro non indovinare e
+# lasciar decidere al fallback Ollama (ritornando None) invece di salvare
+# nel frame di default.
+# ---------------------------------------------------------------------------
+_MARKER_ROOTS = ("marker", "aruco")
+_CAMERA_ROOTS = ("camera", "telecamera")
+
+_KNOWN_COMMAND_ROOTS = (
+    "clear", "cancel", "pulisc", "reset",
+    "execut", "eseg", "run",
+    "sav", "salv", "record", "registr",
+    "gripper", "hand", "pinz", "mano",
+    "open", "apr",
+    "clos", "chiud", "chius",
+    "camera", "telecamer", "marker", "aruco", "markator",
+    "status", "stato", "connect", "colleg", "conness",
+    "relock", "lock", "aggancia", "aggancio", "riaggan", "riguarda", "ririlev",
+    "posit", "posizion", "pose", "posa", "relativ", "rispett",
+    "current", "attual", "pleas", "robot", "arm", "this", "the", "al", "la",
+)
+
+
+def _is_known_word(word: str) -> bool:
+    return any(word.startswith(root) for root in _KNOWN_COMMAND_ROOTS)
+
+
+def _looks_like_typo_of(text: str, roots, min_ratio: float = 0.6) -> bool:
+    for word in re.findall(r"[a-zà-ù]+", text):
+        if len(word) < 5 or _is_known_word(word):
+            continue
+        if any(difflib.SequenceMatcher(None, word, root).ratio() >= min_ratio
+               for root in roots):
+            return True
+    return False
 
 
 def parse_intent_rule_based(text: str):
@@ -54,6 +104,9 @@ def parse_intent_rule_based(text: str):
     is_gripper = _has_any(t, _GRIPPER_WORDS)
     is_open    = _has_any(t, _OPEN_WORDS)
     is_close   = _has_any(t, _CLOSE_WORDS)
+
+    if _has_any(t, _RELOCK_WORDS) and _has_any(t, _MARKER_WORDS):
+        return {"intent": "relock_marker"}
 
     if _has_any(t, _CLEAR_WORDS):
         return {"intent": "clear_poses"}
@@ -78,6 +131,8 @@ def parse_intent_rule_based(text: str):
             save_mode, reference_frame = 1, "camera_color_optical_frame"
         elif _has_any(t, _MARKER_WORDS):
             save_mode, reference_frame = 2, "aruco_marker"
+        elif _looks_like_typo_of(t, _MARKER_ROOTS) or _looks_like_typo_of(t, _CAMERA_ROOTS):
+            return None  # probabile typo su marker/camera: lascia decidere a Ollama
         else:
             save_mode, reference_frame = 0, ""
         return {"intent": "save_pose", "save_mode": save_mode,
@@ -120,4 +175,6 @@ def describe_intent(json_data) -> str:
         return "▶️  Executing saved task sequence (this can take a while)..."
     if intent == "system_status":
         return "📡 Checking connected systems (arm / gripper / camera)..."
+    if intent == "relock_marker":
+        return "🎯 Re-locking the marker pose (look at the marker)..."
     return f"⚙️  Processing intent '{intent}'..."

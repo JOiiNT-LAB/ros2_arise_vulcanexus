@@ -24,13 +24,14 @@ from std_srvs.srv import Trigger
 class ServiceDispatcher:
 
     def __init__(self, *, save_pose_client, gripper_client, clear_poses_client,
-                 execute_tasks_client, save_gripper_client, wait_future,
-                 status_checker, logger):
+                 execute_tasks_client, save_gripper_client, relock_marker_client,
+                 wait_future, status_checker, logger):
         self._save_pose_client = save_pose_client
         self._gripper_client = gripper_client
         self._clear_poses_client = clear_poses_client
         self._execute_tasks_client = execute_tasks_client
         self._save_gripper_client = save_gripper_client
+        self._relock_marker_client = relock_marker_client
         self._wait_future = wait_future
         self._status_checker = status_checker
         self._logger = logger
@@ -104,6 +105,20 @@ class ServiceDispatcher:
             if res is None:
                 return "Error: Timeout during save_gripper"
             return res.message if res.success else f"Error: {res.message}"
+
+        # ---- relock_marker ---------------------------------------------
+        # Serve solo quando l'oggetto viene spostato durante una sessione di
+        # insegnamento: l'aggancio iniziale e' automatico, questo lo rifa'.
+        elif intent == "relock_marker":
+            if not self._relock_marker_client.service_is_ready():
+                return ("Error: /relock_marker non disponibile "
+                        "(nodo di salvataggio non avviato o versione precedente).")
+            res = self._wait_future(
+                self._relock_marker_client.call_async(Trigger.Request())
+            )
+            if res is None:
+                return "Error: Timeout during relock_marker"
+            return res.message if res.success else f"Error in relock_marker: {res.message}"
 
         # ---- system_status ---------------------------------------------
         elif intent == "system_status":
