@@ -2,6 +2,8 @@
 
 An intelligent system that converts **natural language commands** into ROS2 actions for controlling the robotic arm — robot-agnostic, works the same for UR10e or Franka FR3 (see [Multi-Robot Usage Guide](../../../README.md#-multi-robot-usage-guide)).
 
+For a quick overview of how to use the chat, see the [LLM Natural-Language Interface](../../../README.md#llm-natural-language-interface) section in the main README.
+
 ---
 
 ## 🎯 What It Does
@@ -18,7 +20,7 @@ ROS2 Service Call
 🤖 Robot executes
 ```
 
-It transforms natural language commands into **6 ROS2 intents**:
+It transforms natural language commands into **7 ROS2 intents**:
 
 | Intent | Description | Example |
 |--------|-------------|---------|
@@ -28,38 +30,56 @@ It transforms natural language commands into **6 ROS2 intents**:
 | **clear_poses** | Delete all saved poses | "Clear everything" |
 | **execute_tasks** | Execute saved sequence | "Execute tasks" |
 | **system_status** | Report whether arm/gripper/camera are connected | "Is everything connected?" |
+| **relock_marker** | Re-lock the ArUco marker pose (object was moved during teaching) | "Re-lock the marker" |
 
 ---
 
 ## 🏗️ Architecture
 
+`skill_impl.py` (`LlmAppSkillImpl`, a lifecycle node) is a thin orchestrator: it creates the ROS2
+clients in `on_configure()` and hands them to dedicated, mostly ROS-free modules instead of
+implementing the logic itself:
+
 ```
-┌─────────────────────────────────────────────────────────┐
-│              llm_app (ROS2 Skill Node)                  │
-├─────────────────────────────────────────────────────────┤
-│                                                          │
-│  ┌──────────────────────────────────────────────────┐  │
-│  │  chatlive.py (Interactive Chat)                  │  │
-│  │  └─> ActionClient → /skill/llm_app               │  │
-│  └──────────────────────────────────────────────────┘  │
-│                                                          │
-│  ┌──────────────────────────────────────────────────┐  │
-│  │  skill_impl.py (Core Logic)                      │  │
-│  │                                                  │  │
-│  │  1. ask_ollama()                                 │  │
-│  │     "Save pose" → Ollama/Mistral → JSON         │  │
-│  │                                                  │  │
-│  │  2. call_service()                               │  │
-│  │     JSON → Dispatch ROS2 Services                │  │
-│  └──────────────────────────────────────────────────┘  │
-│                                                          │
-└─────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────┐
+│                    Input sources (either one)                    │
+│  chatlive.py (typed) ──┐                          ┌─ Voice_command_node.py (spoken,
+│  ActionClient          │                          │  Whisper STT, optional)
+└─────────────────────────┼──────────────────────────┼─────────────┘
+                          ↓                          ↓
+                 /skill/llm_app  (ActionServer, served by skill_impl.py)
                           ↓
-         ┌────────────────┼────────────────┐
-         ↓                ↓                ↓
-    /save_pose      /gripper/command  /execute_tasks
-   (generic_arm_controller)  (generic_arm_controller)  (generic_arm_controller)
+┌─────────────────────────────────────────────────────────────────┐
+│              skill_impl.py — LlmAppSkillImpl.run_skill()         │
+│                                                                   │
+│  1. intent_classifier.parse_intent_rule_based(text)              │
+│     deterministic EN/IT keyword rules → JSON, or None            │
+│                       ↓ (None = not recognized)                  │
+│  2. ollama_client.ask_ollama(text)                                │
+│     text → Ollama/Mistral → JSON                                 │
+│                       ↓                                          │
+│  3. service_dispatch.ServiceDispatcher.dispatch(json_data)       │
+│     JSON → the matching generic_arm_controller ROS2 service      │
+│     (system_status intent → system_status.SystemStatusChecker    │
+│      instead, no service call)                                  │
+└─────────────────────────────────────────────────────────────────┘
+                          ↓
+      ┌──────────┬───────────────┬────────────────┬───────────────┐
+      ↓          ↓               ↓                ↓                ↓
+/save_pose  /gripper/command  /execute_saved_tasks  /clear_saved_poses  /relock_marker
+/save_gripper_action                              (all generic_arm_controller)
 ```
+
+| Module | Responsibility |
+|--------|-----------------|
+| `skill_impl.py` | Lifecycle node, action server, wires the modules below together |
+| `intent_classifier.py` | Rule-based EN/IT classifier (no ROS/network dependency) + `describe_intent()` for action feedback |
+| `ollama_client.py` | LLM fallback (`ask_ollama()`) — prompt + Ollama HTTP call |
+| `service_dispatch.py` | `ServiceDispatcher.dispatch()` — one branch per intent, calls the right `generic_arm_controller` service |
+| `system_status.py` | `SystemStatusChecker` — arm/gripper/camera liveness checks for the `system_status` intent |
+| `chatlive.py` | Interactive typed chat (`ActionClient`) + startup health check |
+| `Voice_command_node.py` | Optional spoken-command front-end (Whisper STT), same `/skill/llm_app` action client |
+| `audio_diagnostic.py` | Standalone helper to find a working microphone device/sample-rate for `Voice_command_node.py` |
 
 ---
 
@@ -67,20 +87,19 @@ It transforms natural language commands into **6 ROS2 intents**:
 
 ### 1️⃣ `skill_impl.py` - Skill Core
 
-**Main function:** Receives natural command → LLM → calls ROS2 service
+**Main function:** thin lifecycle-node orchestrator — creates the ROS2 clients in
+`on_configure()`, then on every goal delegates to `intent_classifier`/`ollama_client` (text → JSON)
+and `service_dispatch.ServiceDispatcher` (JSON → ROS2 service call). See [Architecture](#-architecture)
+above for the module breakdown.
 
 ```python
 class LlmAppSkillImpl(Node):
-    def ask_ollama(self, text):
-        # 1. Create prompt with instructions
-        # 2. Send to Ollama/Mistral
-        # 3. Extract JSON from response
-        # 4. Return dict with intent, save_mode, task_name, etc.
-    
-    def call_service(self, json_data):
-        # 1. Read intent from JSON
-        # 2. Call corresponding ROS2 service
-        # 3. Return result
+    def run_skill(self, skill_data, goal_handle=None):
+        json_data = intent_classifier.parse_intent_rule_based(skill_data)
+        if not json_data:
+            json_data = ollama_client.ask_ollama(skill_data, logger=self.get_logger())
+        self._publish_feedback(goal_handle, intent_classifier.describe_intent(json_data))
+        return self._dispatcher.dispatch(json_data)
 ```
 
 #### Complete Flow
@@ -88,12 +107,11 @@ class LlmAppSkillImpl(Node):
 ```
 Input: "Save position relative to marker"
          ↓
-ask_ollama()
-  - Prompt: "Convert to JSON. save_mode=2 if marker mentioned..."
-  - Ollama responds with JSON
-  - Extract JSON from response
+intent_classifier.parse_intent_rule_based()
+  - keyword rules (EN/IT) match "save" + "marker" → JSON directly, no Ollama round-trip
+  (if no rule matches: ollama_client.ask_ollama() — prompt → Ollama/Mistral → JSON)
          ↓
-call_service(json_data)
+service_dispatch.ServiceDispatcher.dispatch(json_data)
   - intent: "save_pose"
   - save_mode: 2
   - reference_frame: "aruco_marker"
@@ -153,22 +171,23 @@ feedback line appears first (`🤔 Interpreting command via Ollama (mistral)...`
 ```
 🩺 Health check...
   [OK]   Ollama server
-  [OK]   Modello 'mistral'
+  [OK]   Model 'mistral'
   [OK]   /skill/llm_app (action server)
   [OK]   /save_pose
-  [FAIL] /gripper/command - non trovato entro il timeout
+  [FAIL] /gripper/command - not found within the timeout
   [OK]   /execute_saved_tasks
 
-⚠️  Alcuni controlli sono falliti: i comandi corrispondenti potrebbero non rispondere...
+⚠️  Some checks failed: the corresponding commands may not respond. Check that
+'bringup.launch.py' was launched with enable_llm:=true and that all nodes had time to start up.
 ```
 It doesn't block the chat — you can still type commands even if something failed — but it tells you *up front* which ones will likely fail, instead of silently timing out after you type them.
 
-**Connected systems check:** right after the health check, `chatlive` automatically sends a
-`system_status` request and prints which subsystems are actually connected — arm (via
-`/joint_states` freshness), gripper (via `/gripper/command` readiness) and camera (via a publisher
-on the image topic):
+**Connected systems check:** right after the health check, `chatlive` automatically sends `"status"`
+through the normal action pipeline (same as typing it yourself) and prints which subsystems are
+actually connected — arm (via `/joint_states` freshness), gripper (via `/gripper/command`
+readiness) and camera (via a publisher on the image topic):
 ```
-📡 Checking connected systems (arm / gripper / camera)...
+   → 📡 Checking connected systems (arm / gripper / camera)...
 System status:
   [OK]   Arm — /joint_states active
   [OK]   Gripper — /gripper/command service ready
@@ -179,38 +198,75 @@ You can ask for it again at any time during the conversation, e.g. `"is everythi
 
 ---
 
+### 3️⃣ `Voice_command_node.py` / `audio_diagnostic.py` - Voice Control (optional)
+
+Spoken alternative to `chatlive.py`, feeding the same `/skill/llm_app` action server — not started
+by `bringup.launch.py`, run manually when wanted:
+```bash
+# find a working microphone device/sample-rate first
+ros2 run llm_app audio_diagnostic
+
+# then, e.g. with the suggested parameters
+ros2 run llm_app Voice_command_node --ros-args \
+  -p device_index:=0 -p sample_rate:=44100 -p whisper_model:=base -p language:=en
+```
+**How it works:** records the microphone continuously, uses an RMS-threshold voice activity
+detector (`rms_threshold`, `silence_sec`, `min_speech_sec` parameters) to isolate one spoken phrase
+at a time, resamples it to 16kHz and transcribes it with local [Whisper](https://github.com/openai/whisper)
+(`whisper_model`, default `base`). Transcriptions that are too short or match known
+noise/hallucination phrases (`"you"`, `"thanks"`, `"hmm"`, ...) are discarded before being sent to
+`/skill/llm_app` — from there it goes through the exact same
+`intent_classifier`/`ollama_client`/`service_dispatch` pipeline as a typed command.
+
+Requires `pyaudio` and `openai-whisper`: not declared in `package.xml`, but already installed in
+the container image (see `Dockerfile` — `portaudio19-dev` + `pip install openai-whisper pyaudio
+sounddevice librosa`), with PulseAudio wired to the host microphone by `entrypoint.sh`. Outside that
+image, install them manually (`pip install pyaudio openai-whisper`) — the node logs an error and
+exits early if either is missing instead of crashing.
+
+---
+
 ## 💡 How the LLM Works
 
 ### Model Used
-- **Provider:** Ollama (local)
+- **Provider:** Ollama (local) — started automatically by the container's `entrypoint.sh`
+  (`ollama serve`, log in `/tmp/ollama.log`), which also pulls `mistral` on first start
 - **Model:** Mistral 7B
 - **URL:** `http://localhost:11434/api/generate`
 
 ### Intelligent Prompt
 
-When you type: `"Save position relative to camera"`
-
-The system sends this prompt to Ollama:
+This fallback only runs when [`intent_classifier.parse_intent_rule_based()`](llm_app/intent_classifier.py)
+doesn't recognize the phrase (see [Architecture](#-architecture)). When you type e.g. an unusual
+phrasing of `"Save position relative to camera"`, `ollama_client.ask_ollama()` sends the full
+instructions (rules + examples for every intent, condensed here) to Ollama:
 
 ```
-You are an AI that converts natural language into ROS2 service calls.
-
-RULES FOR SAVE_MODE:
-- save_mode = 0: Absolute (relative to robot base)
-- save_mode = 1: Relative to camera
-- save_mode = 2: Relative to ArUco marker
+You are an AI that converts natural language instructions into ROS2 service calls
+for a robot arm and a gripper.
 
 Output JSON with:
 {
-  "intent": "save_pose" | "save_gripper" | "gripper" | "clear_poses" | "execute_tasks",
+  "intent": "save_pose" | "save_gripper" | "gripper" | "clear_poses" | "execute_tasks"
+            | "system_status" | "relock_marker",
   "save_mode": 0 | 1 | 2,
-  "task_name": "<short name>",
-  "reference_frame": "<frame_id or empty>"
+  "task_name": "<string>",
+  "reference_frame": "<string or empty>",
+  "command": "open" | "close" | "move",
+  "position": <float 0.0 to 1.0>,
+  "gripper_type": "auto" | "robotiq" | "rg2" | "softhand" | "franka_hand"
 }
+
+RULES FOR SAVE_MODE (only when intent is "save_pose"):
+- save_mode = 0: Absolute (relative to robot base) -> reference_frame = ""
+- save_mode = 1: Relative to camera -> reference_frame = "camera_color_optical_frame"
+- save_mode = 2: Relative to ArUco marker -> reference_frame = "aruco_marker"
 
 User: "Save position relative to camera"
 ONLY JSON.
 ```
+See [`ollama_client.py`](llm_app/ollama_client.py) for the exact prompt (per-intent rules,
+critical distinctions between similar phrasings, `task_name` generation rules).
 
 **Ollama Response:**
 ```json
@@ -218,7 +274,10 @@ ONLY JSON.
   "intent": "save_pose",
   "save_mode": 1,
   "task_name": "save_camera_relative",
-  "reference_frame": "camera_color_optical_frame"
+  "reference_frame": "camera_color_optical_frame",
+  "command": "",
+  "position": 0.0,
+  "gripper_type": "auto"
 }
 ```
 
@@ -283,6 +342,12 @@ ros2 action send_goal /skill/llm_app llm_app_skill_msgs/action/LlmApp \
 | Command | Effect |
 |---------|--------|
 | `"Is everything connected?"` | Report arm/gripper/camera connection status |
+
+### Marker
+
+| Command | Effect |
+|---------|--------|
+| `"Re-lock the marker"` | Re-acquire the ArUco marker pose (object was moved during teaching) |
 
 ---
 
@@ -403,6 +468,29 @@ Prompt >>> Is everything connected?
 
 ---
 
+### Intent: `relock_marker`
+
+Re-acquires the ArUco marker pose lock, without saving anything — for when the tracked object is
+moved mid-teaching (the initial lock happens automatically, this just redoes it):
+
+```json
+{
+  "intent": "relock_marker"
+}
+```
+
+Calls `/relock_marker` (served by `generic_arm_controller`'s `task_saving_node_complete`). Requires
+a recent enough version of that node — if the service isn't available, the response says so instead
+of timing out silently:
+```bash
+"Re-lock the marker" → /relock_marker Trigger service
+```
+
+⚠️ Not to be confused with `"save position relative to the marker"` — that's `save_pose` with
+`save_mode: 2`, a different intent.
+
+---
+
 ## 📊 Realistic Workflow: Picking
 
 ### Step 1: Start system
@@ -451,7 +539,7 @@ Prompt >>> Execute tasks
 ### LLM Model
 
 ```python
-# skill_impl.py
+# ollama_client.py
 OLLAMA_MODEL = "mistral"
 OLLAMA_URL   = "http://localhost:11434/api/generate"
 ```
@@ -464,12 +552,17 @@ ollama pull llama2  # download
 
 ### Required ROS2 Services
 
-`skill_impl.py` expects these services available:
+`service_dispatch.py` (via `skill_impl.py`'s `on_configure()`) expects these services from
+`generic_arm_controller`:
 
 - `/save_pose` (generic_arm_interfaces/SavePose)
+- `/save_gripper_action` (generic_arm_interfaces/GripperCommand)
 - `/gripper/command` (generic_arm_interfaces/GripperCommand)
 - `/clear_saved_poses` (std_srvs/Trigger)
 - `/execute_saved_tasks` (std_srvs/Trigger)
+- `/relock_marker` (std_srvs/Trigger) — optional, checked at call time rather than blocking
+  `on_configure()`; only needed for the `relock_marker` intent, and only present on a recent enough
+  `task_saving_node_complete`
 
 ---
 
@@ -481,8 +574,10 @@ ollama pull llama2  # download
 |-------|-------|----------|
 | `Server not available` | llm_app not launched, or still in its 3s startup delay | `ros2 launch arm_gz_bringup bringup.launch.py robot:=<ur10e\|fr3>`, wait a few seconds |
 | `Ollama connection refused` | Ollama not running/reachable in the container | check `curl http://localhost:11434/api/version`; `ollama serve` if needed |
-| `No JSON in output` | Prompt misinterpreted by the local model | Improve instructions in `ask_ollama()`, or try a larger model |
+| `No JSON in output` | Prompt misinterpreted by the local model | Improve instructions in `ollama_client.ask_ollama()`, or try a larger model |
 | `Service /save_pose not found` | `generic_arm_controller` not active | Launch main system (`bringup.launch.py`) |
+| `Error: /relock_marker non disponibile...` | `task_saving_node_complete` doesn't expose `/relock_marker` yet | Update/rebuild `generic_arm_controller` |
+| `Voice_command_node` logs an error and exits right after startup | `pyaudio` or `openai-whisper` not installed, or no supported microphone sample rate | `pip install pyaudio openai-whisper`; run `ros2 run llm_app audio_diagnostic` to find a working `device_index`/`sample_rate` |
 
 ---
 
@@ -501,3 +596,4 @@ source install/setup.bash
 - **Ollama:** https://ollama.ai
 - **ROS2 Lifecycle Nodes:** https://docs.ros.org/en/humble/Concepts/Intermediate/About-Lifecycle-Nodes.html
 - **ROS2 Action:** https://docs.ros.org/en/humble/Tutorials/Intermediate/Writing-an-Action-Server-Client.html
+- **Whisper (voice STT):** https://github.com/openai/whisper
