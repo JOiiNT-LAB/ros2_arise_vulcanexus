@@ -116,10 +116,15 @@
 	branch = main
 
 # ============================================================
-# Project-owned (JOiiNT-LAB's own code, kept as a submodule for
-# its own independent versioning/history - stays flat at
-# ros2_ws/src/, not nested under a vendor category)
+# Project-owned (JOiiNT-LAB's own code, each kept as its own
+# submodule for independent versioning/history - stays flat at
+# ros2_ws/src/, not nested under a vendor category).
+# generic_arm_interfaces holds the shared srv definitions used by
+# both generic_arm_controller and llm_app.
 # ============================================================
 [submodule "ros2_ws/src/generic_arm_controller"]
 	path = ros2_ws/src/generic_arm_controller
 	url = git@github.com:JOiiNT-LAB/generic_arm_controller.git
+[submodule "ros2_ws/src/generic_arm_interfaces"]
+	path = ros2_ws/src/generic_arm_interfaces
+	url = git@github.com:JOiiNT-LAB/generic_arm_interfaces.git
