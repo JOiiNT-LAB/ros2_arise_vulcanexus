@@ -1,4 +1,16 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/ARISE_logo-dark_mode.png">
+  <source media="(prefers-color-scheme: light)" srcset="images/ARISE_logo-light_mode.png">
+  <img alt="ARISE logo" src="images/ARISE_logo-light_mode.png" width="300">
+</picture>
+
 # ROS2 Arise Vulcanexus - Multi-Robot Manipulation Platform
+
+## 🌍 About ARISE
+
+ARISE aims towards making industrial HRI more accessible and cost-effective, in particular in healthcare, intra-logistics and manufacturing sectors. These modules hope to present an integration between FIWARE Orion Context Broker and eProsima Vulcanexus to enable context-aware robotic and industrial applications, alongside ROS4HRI as an open-source ROS standard and a set of ROS packages to facilitate the development of Human-Robot Interaction (HRI) capabilities on robots.
+
+---
 
 A comprehensive development environment for programming and controlling **multiple robotic arms** — currently **Universal Robots UR10e** and **Franka Research 3 (FR3)** — through a single, shared control stack. Robots can be equipped with **QB Softhand Industry**, **OnRobot**, or **Robotiq** grippers, and integrate artificial vision via **RealSense + ArUco** and human-robot interaction (HRI) systems, all drivable through natural language via an **LLM interface**.
 
@@ -770,3 +782,9 @@ The poses above are UR10e-specific (frame `base_link`/`tool0`). To run the same 
 **ROS2 Distro**: Humble
 **Docker Base**: eProsima Vulcanexus
 **Supported Robots**: UR10e, Franka Research 3 (FR3)
+
+---
+
+<img alt="Co-funded by the European Union" src="images/EN_Co_fundedbytheEU_RGB_Monochrome.png" width="250">
+
+Funded by the European Union. Views and opinions expressed are however those of the author(s) only and do not necessarily reflect those of the European Union or HADEA. Neither the European Union nor the granting authority can be held responsible for them.
