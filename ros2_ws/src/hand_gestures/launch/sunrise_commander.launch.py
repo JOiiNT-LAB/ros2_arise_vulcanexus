@@ -15,9 +15,10 @@
 """
 Gesture commander for Sunrise events (ARISE interoperability demo).
 
-A second gesture_commander, named sunrise_commander, that reads the discrete
-event names published by the demo adapter (demos/sunrise_interop) and maps them
-with config/sunrise_mapping.yaml. It needs the llm_app skill, like the camera one.
+A second gesture_commander, named sunrise_commander, that subscribes directly to the
+topics Sunrise publishes (sunrise_msgs) and maps them with config/sunrise_mapping.yaml.
+It needs sunrise_msgs (built from the Sunrise repository, see the Dockerfile) and the
+llm_app skill, like the camera commander.
 """
 
 from launch import LaunchDescription
@@ -32,8 +33,11 @@ def generate_launch_description():
     config_dir = PathJoinSubstitution([FindPackageShare('hand_gestures'), 'config'])
     args = [
         DeclareLaunchArgument(
-            'event_topic', default_value='/sunrise/events',
-            description='std_msgs/String event names published by the demo adapter'),
+            'gesture_topic', default_value='/human/body/person1/gesture',
+            description='sunrise_msgs/Gesture published by Sunrise (Tactigon or its mock)'),
+        DeclareLaunchArgument(
+            'speech_topic', default_value='/human/voices/person1/livespeech',
+            description='sunrise_msgs/Transcription published by Sunrise'),
         DeclareLaunchArgument(
             'mapping_file',
             default_value=PathJoinSubstitution([config_dir, 'sunrise_mapping.yaml']),
@@ -48,8 +52,9 @@ def generate_launch_description():
         name='sunrise_commander',
         output='screen',
         parameters=[{
-            'gesture_topic': '',  # no camera gestures: events only
-            'event_topic': LaunchConfiguration('event_topic'),
+            'gesture_topic': '',  # no camera gestures: Sunrise only
+            'sunrise_gesture_topic': LaunchConfiguration('gesture_topic'),
+            'sunrise_speech_topic': LaunchConfiguration('speech_topic'),
             'mapping_file': LaunchConfiguration('mapping_file'),
             'dry_run': ParameterValue(LaunchConfiguration('dry_run'), value_type=bool),
         }],

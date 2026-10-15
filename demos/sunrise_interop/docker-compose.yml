@@ -10,7 +10,6 @@ services:
     environment:
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-30}   # same domain as the main container
       - RMW_IMPLEMENTATION=rmw_fastrtps_cpp
-      - MOCK=${MOCK:-true}                   # false: adapter only (events via ros2 topic pub)
       - DISPLAY=${DISPLAY}
       - QT_X11_NO_MITSHM=1
     volumes:

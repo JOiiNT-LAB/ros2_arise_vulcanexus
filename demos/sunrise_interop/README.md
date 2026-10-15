@@ -6,21 +6,21 @@ with no change to either:
 - **Sunrise** ([Tactigon-Sunrise](https://github.com/TactigonTeam/Tactigon-Sunrise), Next
   Industries, ARISE FSTP experiment) runs as published, in its own **ROS 2 Jazzy** container.
 - **This project's arm stack** runs in its **ROS 2 Humble** container.
-- They talk over **DDS (Vulcanexus / Fast DDS)** on the same host network and domain. A
-  Sunrise event (a Tactigon gesture, a touch, or a voice phrase) moves the robot.
+- They talk over **DDS (Vulcanexus / Fast DDS)** on the same host network and domain. Sunrise
+  publishes its own messages (`sunrise_msgs`), our stack subscribes to them directly and
+  translates them into its own interface, and a Sunrise gesture, touch or voice phrase moves the
+  robot.
 
 No Tactigon wearable is needed: Sunrise ships a mock GUI (`sunrise_mock`) that publishes
 exactly the messages the wearable's driver publishes. With a wearable, its driver
 (`sunrise_tactigon`) would replace the mock and nothing on the robot side would change.
 
 ```
-┌─ sunrise_demo container (Jazzy) ────────────┐        ┌─ ros2_humble_vulcanexus_v2 (Humble) ──────────┐
-│ sunrise_mock   (Sunrise code, unmodified)   │        │                                               │
-│   └─► /human/body/person1/gesture           │        │                                               │
-│       /human/voices/person1/livespeech      │  DDS   │                                               │
-│ sunrise_adapter.py  (this demo)             │ ─────► │ sunrise_commander (hand_gestures)             │
-│   └─► /sunrise/events  (std_msgs/String)    │        │   └─► /skill/llm_app ─► arm controller ─► arm │
-└─────────────────────────────────────────────┘        └───────────────────────────────────────────────┘
+┌─ sunrise_demo container (Jazzy) ─────────┐        ┌─ ros2_humble_vulcanexus_v2 (Humble) ───────────────┐
+│ sunrise_mock  (Sunrise code, unmodified) │  DDS   │ sunrise_commander (hand_gestures)                  │
+│   ├─► /human/body/person1/gesture        │ ─────► │   sunrise_msgs → gesture name → mapping → intent   │
+│   └─► /human/voices/person1/livespeech   │        │   └─► /skill/llm_app ─► arm controller ─► arm      │
+└──────────────────────────────────────────┘        └────────────────────────────────────────────────────┘
 ```
 
 ## What is whose
@@ -28,14 +28,19 @@ exactly the messages the wearable's driver publishes. With a wearable, its drive
 | Piece | Origin |
 |---|---|
 | `sunrise_mock`, `sunrise_msgs`, `comau_msgs` | Sunrise, cloned at commit `867a9df` and built as is |
-| `Dockerfile`, `start.sh`, `docker-compose.yml`, `sunrise_adapter.py` (this folder) | demo glue |
-| `sunrise_commander` launch + `sunrise_mapping.yaml` | `hand_gestures` package, the same `gesture_commander` as the camera gestures |
+| `Dockerfile`, `docker-compose.yml` (this folder) | demo packaging of Sunrise: pinned base image, only the packages the mock needs |
+| `sunrise_msgs` in the main image (`/opt/sunrise_ws`) | the same Sunrise packages, built in the main Dockerfile so our side can read the messages |
+| `sunrise_commander` launch, `sunrise_events.py`, `sunrise_mapping.yaml` | `hand_gestures` package: the translation into our interface, with the same commander as the camera gestures |
 | `/skill/llm_app`, controller services | this project, unchanged |
 
-The adapter runs on the Sunrise side and republishes each event as a plain name on
-`/sunrise/events`, so only `std_msgs/String` crosses from Jazzy to Humble. Sunrise's own
-messages also cross correctly (checked while preparing the demo), but this way the Humble
-workspace needs no Sunrise package.
+Sunrise's own messages cross from Jazzy to Humble unchanged: there is no adapter in between. The
+translation happens on our side, in `hand_gestures/sunrise_events.py`:
+
+| Sunrise message | Gesture name in the mapping |
+|---|---|
+| `Gesture {type: 0 (HAND), payload: "pull"}` | `sunrise:pull` |
+| `Gesture {type: 1 (TOUCH), payload: "SINGLE_TAP"}` | `sunrise:touch:SINGLE_TAP` |
+| `Transcription {path: [run, job, one], timeout: false}` | `sunrise:voice:run_job_one` |
 
 ## Run it
 
@@ -45,6 +50,8 @@ workspace needs no Sunrise package.
    ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3
    ros2 launch hand_gestures sunrise_commander.launch.py      # add dry_run:=true to only log
    ```
+   `sunrise_msgs` must be sourced (`/opt/sunrise_ws/install/setup.bash`): the image's
+   entrypoint and `.bashrc` do it.
 2. **Sunrise side** (on the host, from this folder):
    ```bash
    xhost +local:docker
@@ -53,27 +60,20 @@ workspace needs no Sunrise package.
 3. **In the mock window**, type the gesture name in "Gesture/Touch" and press **HAND** or
    **TOUCH**, or fill the transcription and press **Send Transcription**:
 
-   | Mock input | Event | Robot |
-   |---|---|---|
-   | `up` + HAND | `sunrise:up` | saves the current pose |
-   | `push` / `pull` + HAND | `sunrise:push` / `sunrise:pull` | closes / opens the gripper and records it |
-   | `circle` + HAND | `sunrise:circle` | system status (answer in the commander log) |
-   | `twist` + HAND | `sunrise:twist` | **arms** "run the saved sequence" |
-   | transcription path `run,job,one` | `sunrise:voice:run_job_one` | **arms** "run the saved sequence" |
-   | `SINGLE_TAP` + TOUCH | `sunrise:touch:SINGLE_TAP` | **confirms** the armed command (within 10 s) |
-   | `TWO_FINGER_TAP` + TOUCH | `sunrise:touch:TWO_FINGER_TAP` | cancels it |
+   | Mock input | Robot |
+   |---|---|
+   | `up` + HAND | saves the current pose |
+   | `push` / `pull` + HAND | closes / opens the gripper and records it |
+   | `circle` + HAND | system status (answer in the commander log) |
+   | `twist` + HAND, or transcription path `run,job,one` | **arms** "run the saved sequence" |
+   | `SINGLE_TAP` + TOUCH | **confirms** the armed command (within 10 s) |
+   | `TWO_FINGER_TAP` + TOUCH | cancels it |
 
-   Follow it with `ros2 topic echo /sunrise_commander/state` in the main container, and
-   `docker logs -f sunrise_demo` for the adapter. The mapping is
+   Follow it with `ros2 topic echo /sunrise_commander/state` in the main container, and check the
+   link with `ros2 topic info -v /human/body/person1/gesture` (type `sunrise_msgs/msg/Gesture`,
+   publisher in the Sunrise container, subscriber `sunrise_commander`). The mapping is
    `ros2_ws/src/hand_gestures/config/sunrise_mapping.yaml`; the arm-and-confirm rules are the
    ones of the camera gestures (see [docs/gesture-control.md](../../docs/gesture-control.md)).
-
-Without a display, `MOCK=false docker compose up --build` starts only the adapter, and events
-can be sent from the same container:
-```bash
-docker exec sunrise_demo bash -c "source /sunrise/install/setup.bash && \
-  ros2 topic pub --once /human/body/person1/gesture sunrise_msgs/msg/Gesture '{type: 0, payload: up}'"
-```
 
 Stop with `docker compose down`.
 
@@ -84,9 +84,11 @@ Stop with `docker compose down`.
   Sunrise events move the real robot. Set `ROS_DOMAIN_ID` on both sides to keep a demo apart.
 - Don't set `ROS_LOCALHOST_ONLY`: Humble and Jazzy handle it differently and the two
   containers then don't discover each other.
-- The Humble side may log `sequence size exceeds remaining buffer` while the Jazzy container is
-  up: Fast DDS 2.6 (Humble) does not parse some discovery data of 2.14 (Jazzy). The messages
-  themselves arrive intact.
+- The Humble side logs `sequence size exceeds remaining buffer` while the Jazzy container is up,
+  and shows the Sunrise node as `_NODE_NAME_UNKNOWN_`: Fast DDS 2.6 (Humble) does not parse
+  some discovery data of 2.14 (Jazzy). The messages themselves arrive intact.
 - Sunrise's own Dockerfile does not build any more: its base image is not pinned and now has a
   Debian NumPy that pip cannot upgrade for `tactigon-gear`, which only the real wearable needs.
   This demo pins the base image (`jazzy-base-4.5.0`) and builds only what the mock needs.
+- `sunrise_msgs/package.xml` declares no `<build_type>`, so colcon builds it as a plain CMake
+  package: the messages work, but `ros2 interface show` does not find them.

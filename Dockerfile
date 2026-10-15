@@ -82,6 +82,15 @@ RUN mkdir -p /opt/mediapipe && \
     echo "97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482  /opt/mediapipe/gesture_recognizer.task" \
       | sha256sum -c -
 
+# Sunrise (ARISE FSTP experiment, Next Industries): only its message definitions, built
+# unmodified from its repository at a fixed commit, so hand_gestures' sunrise_commander can
+# subscribe to what Sunrise publishes (demos/sunrise_interop). comau_msgs is their dependency.
+RUN git clone https://github.com/TactigonTeam/Tactigon-Sunrise.git /opt/sunrise_ws/upstream && \
+    git -C /opt/sunrise_ws/upstream checkout 867a9dfbd616c491050800f09de781245a926f7b && \
+    cd /opt/sunrise_ws && bash -c "source /opt/ros/humble/setup.bash && colcon build \
+      --base-paths upstream/src/sunrise_msgs \
+                   upstream/sunrise_robot/COMAU-ROS2-DRIVER/comau_ros2_client/comau_msgs"
+
 # Pinocchio (libreria C++ di dinamica robotica): non esiste un pacchetto ros-humble-pinocchio,
 # serve dal repository apt di robotpkg. Richiesta da libfranka e franka_gazebo_hardware.
 RUN curl -fsSL http://robotpkg.openrobots.org/packages/debian/robotpkg.key | apt-key add -
@@ -127,7 +136,8 @@ RUN mkdir -p /home/rosuser/.ollama && chown rosuser:rosuser /home/rosuser/.ollam
 # Configurazione ambiente per Gazebo Sim e ROS 2 (sia per root che per rosuser)
 RUN echo "export GZ_VERSION=harmonic" >> /etc/bash.bashrc && \
     echo "export ROS_DOMAIN_ID=30" >> /etc/bash.bashrc && \
-    echo "source /opt/ros/humble/setup.bash" >> /home/rosuser/.bashrc
+    echo "source /opt/ros/humble/setup.bash" >> /home/rosuser/.bashrc && \
+    echo "source /opt/sunrise_ws/install/setup.bash" >> /home/rosuser/.bashrc
 
 # ============================================================
 # 🤖 5. SETUP WORKSPACE E SUBMODULE

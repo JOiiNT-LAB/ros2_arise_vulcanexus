@@ -1,7 +1,8 @@
 # Sunrise (Tactigon) events -> llm_app intents, for the ARISE interoperability demo
 # (demos/sunrise_interop). Same format and rules as gesture_mapping.yaml.
 #
-# The demo adapter turns Sunrise's sunrise_msgs into names:
+# sunrise_commander subscribes to Sunrise's own sunrise_msgs and names them
+# (hand_gestures/sunrise_events.py):
 #   sunrise:<gesture>          Tactigon IMU gesture (up, down, push, pull, twist, circle, ...)
 #   sunrise:touch:<touch>      touch pad (SINGLE_TAP, TAP_AND_HOLD, TWO_FINGER_TAP, ...)
 #   sunrise:voice:<path>       recognized phrase, words joined by "_" (run_job_one, ...)

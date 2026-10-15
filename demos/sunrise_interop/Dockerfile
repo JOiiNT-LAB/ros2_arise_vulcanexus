@@ -24,7 +24,6 @@ SHELL ["/bin/bash", "-c"]
 RUN source /opt/vulcanexus/jazzy/setup.bash && \
     colcon build --base-paths src --packages-select comau_msgs sunrise_msgs sunrise
 
-# Our side of the demo: the adapter that turns Sunrise events into event names.
-COPY sunrise_adapter.py start.sh /sunrise/
-RUN chmod +x /sunrise/start.sh
-CMD ["/sunrise/start.sh"]
+# Sunrise's mock GUI: publishes the same sunrise_msgs as the Tactigon driver. Our stack
+# subscribes to them directly (hand_gestures sunrise_commander).
+CMD ["bash", "-c", "source /opt/vulcanexus/jazzy/setup.bash && source /sunrise/install/setup.bash && exec ros2 run sunrise sunrise_mock"]

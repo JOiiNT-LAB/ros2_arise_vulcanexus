@@ -30,6 +30,8 @@ fi
 
 # Source ROS 2
 source /opt/ros/humble/setup.bash
+# Sunrise's messages (built in the image, see the Dockerfile), before our workspace.
+[ -f /opt/sunrise_ws/install/setup.bash ] && source /opt/sunrise_ws/install/setup.bash
 if [ -f "/home/rosuser/ros2_ws/install/setup.bash" ]; then
     source /home/rosuser/ros2_ws/install/setup.bash
 fi

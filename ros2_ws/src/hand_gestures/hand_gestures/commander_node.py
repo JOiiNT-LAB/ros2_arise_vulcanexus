@@ -21,9 +21,10 @@ the intents one by one as JSON goals to the /skill/llm_app action, which
 dispatches them to the controller services like typed or spoken commands. One
 command at a time: gestures shown while a command runs are ignored.
 
-Discrete gesture events from another source (e.g. the Sunrise demo adapter,
-demos/sunrise_interop) can come as names on event_topic (std_msgs/String): they
-skip the debounce and go through the same mapping and arm-and-confirm.
+It can also listen directly to Sunrise (ARISE FSTP experiment): with
+sunrise_gesture_topic / sunrise_speech_topic set, the sunrise_msgs that Sunrise
+publishes are translated to gesture names (sunrise_events) and go through the same
+mapping and arm-and-confirm, without the debounce (they are already discrete).
 """
 
 import json
@@ -37,13 +38,18 @@ import rclpy
 from rclpy.action import ActionClient
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
-from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+from rclpy.qos import DurabilityPolicy, qos_profile_sensor_data, QoSProfile, ReliabilityPolicy
 from std_msgs.msg import Bool, String
 from std_skills.msg import Meta, Result as SkillResult
 
-from hand_gestures import gesture_labels
+from hand_gestures import gesture_labels, sunrise_events
 from hand_gestures.command_mapping import CommandMapper, load_mapping, resolve_intent
 from hand_gestures.gesture_filter import GestureFilter
+
+try:  # Sunrise's messages, built from its repository; only needed for the Sunrise input
+    from sunrise_msgs.msg import Gesture as SunriseGesture, Transcription as SunriseTranscription
+except ImportError:
+    SunriseGesture = SunriseTranscription = None
 
 
 class GestureCommander(Node):
@@ -53,7 +59,9 @@ class GestureCommander(Node):
         default_mapping = os.path.join(
             get_package_share_directory('hand_gestures'), 'config', 'gesture_mapping.yaml')
         self.declare_parameter('gesture_topic', '/humans/bodies/operator/gesture')
-        self.declare_parameter('event_topic', '')  # empty: no discrete event input
+        # Sunrise input (empty: off), e.g. /human/body/person1/gesture
+        self.declare_parameter('sunrise_gesture_topic', '')
+        self.declare_parameter('sunrise_speech_topic', '')
         self.declare_parameter('mapping_file', default_mapping)
         self.declare_parameter('skill_action', '/skill/llm_app')
         self.declare_parameter('hold_time_s', 0.6)
@@ -73,7 +81,8 @@ class GestureCommander(Node):
         self._busy_timeout_s = float(self.get_parameter('busy_timeout_s').value)
         self._dry_run = bool(self.get_parameter('dry_run').value)
         gesture_topic = self.get_parameter('gesture_topic').value
-        event_topic = self.get_parameter('event_topic').value
+        sunrise_gesture_topic = self.get_parameter('sunrise_gesture_topic').value
+        sunrise_speech_topic = self.get_parameter('sunrise_speech_topic').value
         skill_action = self.get_parameter('skill_action').value
 
         self._last_gesture_t = float('-inf')
@@ -92,8 +101,17 @@ class GestureCommander(Node):
                        durability=DurabilityPolicy.TRANSIENT_LOCAL))
         if gesture_topic:
             self.create_subscription(Gesture, gesture_topic, self._on_gesture, 10)
-        if event_topic:
-            self.create_subscription(String, event_topic, self._on_event, 10)
+        if (sunrise_gesture_topic or sunrise_speech_topic) and SunriseGesture is None:
+            raise RuntimeError('sunrise_msgs is not installed: build it from the Sunrise '
+                               'repository (see the Dockerfile) to use the Sunrise input.')
+        sensor_qos = qos_profile_sensor_data  # what Sunrise publishes with
+        if sunrise_gesture_topic:
+            self.create_subscription(SunriseGesture, sunrise_gesture_topic,
+                                     self._on_sunrise_gesture, sensor_qos)
+        if sunrise_speech_topic:
+            self.create_subscription(SunriseTranscription, sunrise_speech_topic,
+                                     self._on_sunrise_speech, sensor_qos)
+        inputs = [t for t in (gesture_topic, sunrise_gesture_topic, sunrise_speech_topic) if t]
         self.create_subscription(
             Bool, '/teach_mode', self._on_teach_mode,
             QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
@@ -102,7 +120,7 @@ class GestureCommander(Node):
         self._publish_state('idle')
         mapping = self._mapper.mapping
         self.get_logger().info(
-            f'Gesture commander on {" + ".join(t for t in (gesture_topic, event_topic) if t)}'
+            f'Gesture commander on {" + ".join(inputs)}'
             f' -> {skill_action}'
             f'{" (DRY RUN: nothing is sent)" if self._dry_run else ""}. Mapping {mapping_file}: '
             + ', '.join(f'{g} = {c.description}{" (confirm)" if c.confirm else ""}'
@@ -121,8 +139,13 @@ class GestureCommander(Node):
         self._last_gesture_t = now
         self._handle_event(self._filter.update(now, gesture_labels.from_hri(msg.gesture)), now)
 
-    def _on_event(self, msg):
-        self._handle_event(msg.data.strip() or None, time.monotonic())
+    def _on_sunrise_gesture(self, msg):
+        self._handle_event(sunrise_events.gesture_event(msg.type, msg.payload), time.monotonic())
+
+    def _on_sunrise_speech(self, msg):
+        self._handle_event(
+            sunrise_events.speech_event(msg.transcription, msg.path, msg.timeout),
+            time.monotonic())
 
     def _on_timer(self):
         now = time.monotonic()

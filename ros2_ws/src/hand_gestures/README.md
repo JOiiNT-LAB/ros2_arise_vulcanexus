@@ -86,7 +86,7 @@ latched on `/teach_mode`.
 | Parameter | Default | Meaning |
 |---|---|---|
 | `gesture_topic` | `/humans/bodies/operator/gesture` | must match the detector's `body_id`; empty = no camera gestures |
-| `event_topic` | empty (off) | `std_msgs/String` gesture names from another source, already discrete: no debounce, same mapping and arm-and-confirm |
+| `sunrise_gesture_topic`, `sunrise_speech_topic` | empty (off) | Sunrise's `sunrise_msgs/Gesture` / `Transcription` (e.g. `/human/body/person1/gesture`): translated by `sunrise_events.py` to `sunrise:<gesture>`, `sunrise:touch:<touch>`, `sunrise:voice:<words>`; no debounce (already discrete), same mapping and arm-and-confirm. Needs `sunrise_msgs` sourced |
 | `mapping_file` | package `config/gesture_mapping.yaml` | see below |
 | `skill_action` | `/skill/llm_app` | |
 | `hold_time_s`, `release_time_s`, `cooldown_s` | `0.6`, `0.3`, `1.0` | debounce |
@@ -120,10 +120,13 @@ Intents are the `llm_app` ones (`save_pose`, `save_gripper`, `gripper`, `clear_p
 - the confirm or cancel gesture also runs a command;
 - `teach_mode` has no `enable: true | false | toggle`.
 
-Gesture names are free strings, so another source of gestures can reuse the commander with
-its own names on `event_topic`. `launch/sunrise_commander.launch.py` starts a second commander,
-`sunrise_commander`, on `/sunrise/events` with `config/sunrise_mapping.yaml`, for the Sunrise
-interoperability demo ([demos/sunrise_interop](../../../demos/sunrise_interop/README.md)).
+Gesture names are free strings, so other sources can reuse the commander with their own names.
+`launch/sunrise_commander.launch.py` starts a second commander, `sunrise_commander`, that
+subscribes directly to what Sunrise (ARISE FSTP experiment) publishes and maps it with
+`config/sunrise_mapping.yaml`: see the interoperability demo in
+[demos/sunrise_interop](../../../demos/sunrise_interop/README.md). `sunrise_msgs` is built from
+the Sunrise repository in the image (`/opt/sunrise_ws`); without it the package still works,
+only the Sunrise input is unavailable.
 
 ## Structure and tests
 
@@ -133,9 +136,9 @@ hand_gestures/
 ├── config/hand_gestures.yaml, gesture_mapping.yaml, sunrise_mapping.yaml
 ├── hand_gestures/
 │   ├── detector_node.py, image_conversion.py, gesture_labels.py
-│   └── commander_node.py, gesture_filter.py, command_mapping.py
+│   └── commander_node.py, gesture_filter.py, command_mapping.py, sunrise_events.py
 └── test/  test_image_conversion.py, test_gesture_labels.py, test_gesture_filter.py,
-           test_command_mapping.py + ament linters
+           test_command_mapping.py, test_sunrise_events.py + ament linters
 ```
 
 ```bash

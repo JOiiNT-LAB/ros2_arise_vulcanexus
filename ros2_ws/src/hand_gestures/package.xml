@@ -17,6 +17,7 @@
   <exec_depend>hri_msgs</exec_depend>
   <exec_depend>std_skills</exec_depend>
   <exec_depend>llm_app_skill_msgs</exec_depend>
+  <!-- sunrise_msgs (Sunrise repository, optional): only for the Sunrise input. -->
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>v4l2_camera</exec_depend>
