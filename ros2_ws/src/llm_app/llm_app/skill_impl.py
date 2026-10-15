@@ -108,6 +108,9 @@ class LlmAppSkillImpl(Node):
             json_data = ollama_client.ask_ollama(skill_data, logger=self.get_logger())
         if not json_data:
             return "No valid JSON obtained from the model"
+        if isinstance(json_data, dict) and json_data.get("intent") == "none":
+            # Refused by the rules (negated command): no service call, no feedback.
+            return json_data.get("message", "Command not executed.")
         self._publish_feedback(goal_handle, intent_classifier.describe_intent(json_data))
         self._nb_requests += 1
         result_msg = self._dispatcher.dispatch(json_data)

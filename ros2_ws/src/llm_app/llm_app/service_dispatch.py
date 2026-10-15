@@ -36,15 +36,48 @@ class ServiceDispatcher:
         self._status_checker = status_checker
         self._logger = logger
 
+    @staticmethod
+    def _gripper_fields(json_data):
+        """
+        Validate command, position and gripper_type of an LLM/rule JSON.
+
+        Return ((command, position, gripper_type), None) or (None, error_msg).
+        """
+        command = json_data.get("command", "open")
+        if not isinstance(command, str):
+            return None, "Error: invalid gripper command."
+
+        raw_pos = json_data.get("position", None)
+        if raw_pos is None:
+            position = 1.0 if command == "open" else 0.0
+        else:
+            try:
+                position = float(raw_pos)
+            except (TypeError, ValueError):
+                return None, "Error: invalid gripper position."
+            if not 0.0 <= position <= 1.0:  # also rejects NaN
+                return None, "Error: gripper position must be between 0 and 1."
+
+        gripper_type = json_data.get("gripper_type", "auto")
+        if not isinstance(gripper_type, str):
+            return None, "Error: invalid gripper type."
+        return (command, position, gripper_type), None
+
     def dispatch(self, json_data) -> str:
+        if not isinstance(json_data, dict):
+            return "Error: invalid command format."
         intent = json_data.get("intent")
 
         # ---- save_pose ------------------------------------------------
         if intent == "save_pose":
+            save_mode = json_data.get("save_mode", 0)
+            # bool is an int subclass: reject it explicitly.
+            if isinstance(save_mode, bool) or save_mode not in (0, 1, 2):
+                return f"Error: invalid save_mode {save_mode!r} (expected 0, 1 or 2)."
             req = SavePose.Request()
-            req.save_mode       = json_data.get("save_mode", 0)
-            req.task_name       = json_data.get("task_name", "default_pose")
-            req.reference_frame = json_data.get("reference_frame", "")
+            req.save_mode       = int(save_mode)
+            req.task_name       = str(json_data.get("task_name", "default_pose"))
+            req.reference_frame = str(json_data.get("reference_frame", ""))
             res = self._wait_future(self._save_pose_client.call_async(req))
             if res is None:
                 return "Error: Timeout during save_pose"
@@ -52,13 +85,11 @@ class ServiceDispatcher:
 
         # ---- gripper --------------------------------------------------
         elif intent == "gripper":
+            fields, error = self._gripper_fields(json_data)
+            if error:
+                return error
             req          = GripperCommand.Request()
-            req.command  = json_data.get("command", "open")
-            raw_pos      = json_data.get("position", None)
-            req.position = float(raw_pos) if raw_pos is not None else (
-                1.0 if req.command == "open" else 0.0
-            )
-            req.gripper_type = json_data.get("gripper_type", "auto")
+            req.command, req.position, req.gripper_type = fields
 
             self._logger.info(
                 f"Gripper call → cmd={req.command}, "
@@ -90,13 +121,11 @@ class ServiceDispatcher:
 
         # ---- save_gripper ---------------------------------------------
         elif intent == "save_gripper":
+            fields, error = self._gripper_fields(json_data)
+            if error:
+                return error
             req = GripperCommand.Request()
-            req.command = json_data.get("command", "open")
-            raw_pos = json_data.get("position", None)
-            req.position = float(raw_pos) if raw_pos is not None else (
-                1.0 if req.command == "open" else 0.0
-            )
-            req.gripper_type = json_data.get("gripper_type", "auto")
+            req.command, req.position, req.gripper_type = fields
 
             self._logger.info(f"Saving Gripper action → {req.command} ({req.position})")
 

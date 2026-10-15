@@ -35,6 +35,7 @@
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>launch_pal</exec_depend>
+  <exec_depend>python3-requests</exec_depend>
 
   <exec_depend>llm_app_skill_msgs</exec_depend>
   <exec_depend>generic_arm_interfaces</exec_depend>

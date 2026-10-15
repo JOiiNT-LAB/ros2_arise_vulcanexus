@@ -32,8 +32,9 @@ import difflib
 # Trailing \w* stem to absorb inflections (open/opened/opening,
 # chiudi/chiuso/chiusura, ...) - only a leading \b so it doesn't match
 # inside other words (e.g. "handle" must NOT trigger "hand").
-_CLEAR_WORDS   = (r'\bclear\w*', r'\bcancell\w*', r'\bpulisc\w*', r'\breset\w*')
-_EXEC_WORDS    = (r'\bexecut\w*', r'\beseg\w*', r'\brun\w*')
+_CLEAR_WORDS   = (r'\bclear\w*', r'\bcancell\w*', r'\bpulisc\w*')
+# "run" as a whole word only: "\brun\w*" also matched "runway", "running late", ...
+_EXEC_WORDS    = (r'\bexecut\w*', r'\beseg\w*', r'\brun\b')
 _SAVE_WORDS    = (r'\bsav\w*', r'\bsalv\w*', r'\brecord\w*', r'\bregistr\w*')
 _GRIPPER_WORDS = (r'\bgripper\w*', r'\bhand\b', r'\bpinz\w*', r'\bmano\b')
 _OPEN_WORDS    = (r'\bopen\w*', r'\bapr\w*')
@@ -47,6 +48,17 @@ _STATUS_WORDS  = (r'\bstatus\w*', r'\bstato\w*', r'\bconnect\w*',
 _RELOCK_WORDS  = (r'\brelock\w*', r'\block\w*', r'\baggancia\w*',
                    r'\baggancio\w*', r'\briaggancia\w*', r'\briaggancio\w*',
                    r'\bririlev\w*', r'\briguarda\w*')
+
+
+# A negated command ("don't execute", "non eseguire") must never trigger the
+# action it names. The apostrophe class also covers the typographic one that
+# speech-to-text and phone keyboards produce.
+_NEGATION_WORDS = (r"\bnot\b", r"\bnever\b", r"\bno\b", r"\bwithout\b",
+                   r"\bdon['’]?t\b", r"\bdoesn['’]?t\b", r"\bcan['’]?t\b",
+                   r"\bcannot\b", r"\bnon\b", r"\bmai\b", r"\bsenza\b")
+
+_NEGATION_MESSAGE = ("Negated command, nothing was done. "
+                     "Please rephrase it without the negation.")
 
 
 def _has_any(text: str, patterns) -> bool:
@@ -98,7 +110,24 @@ def _looks_like_typo_of(text: str, roots, min_ratio: float = 0.6) -> bool:
 
 
 def parse_intent_rule_based(text: str):
+    """
+    Return the intent JSON for `text`, or None to let the LLM decide.
+
+    A negated action returns {"intent": "none", "message": ...}: the caller
+    must report the message and call no service (and must not ask the LLM,
+    which is unreliable on exactly these phrases). system_status is read-only,
+    so it is exempt from the negation check.
+    """
     t = text.lower().strip()
+    intent_json = _match_intent(t)
+    if (intent_json is not None
+            and intent_json["intent"] != "system_status"
+            and _has_any(t, _NEGATION_WORDS)):
+        return {"intent": "none", "message": _NEGATION_MESSAGE}
+    return intent_json
+
+
+def _match_intent(t: str):
 
     is_save    = _has_any(t, _SAVE_WORDS)
     is_gripper = _has_any(t, _GRIPPER_WORDS)
