@@ -107,6 +107,11 @@ RUN useradd -ms /bin/bash rosuser && \
     echo "rosuser ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers && \
     usermod -aG dialout,video,audio rosuser
 
+# Ollama keeps its models in ~/.ollama and docker-compose mounts a named volume there. A new
+# volume takes the owner of this directory: without it the volume would be root-owned and
+# ollama (running as rosuser) could not write the model.
+RUN mkdir -p /home/rosuser/.ollama && chown rosuser:rosuser /home/rosuser/.ollama
+
 # Configurazione ambiente per Gazebo Sim e ROS 2 (sia per root che per rosuser)
 RUN echo "export GZ_VERSION=harmonic" >> /etc/bash.bashrc && \
     echo "export ROS_DOMAIN_ID=30" >> /etc/bash.bashrc && \
