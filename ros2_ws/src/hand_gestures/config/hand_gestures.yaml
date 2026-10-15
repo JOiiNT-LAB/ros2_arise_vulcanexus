@@ -1,0 +1,19 @@
+# Parameters of the two nodes (see hand_gestures/README.md). The launch file overrides
+# image_topic, mapping_file, dry_run and publish_debug_image from its arguments.
+hand_gesture_detector:
+  ros__parameters:
+    model_path: /opt/mediapipe/gesture_recognizer.task
+    max_rate_hz: 15.0          # frames processed per second at most
+    min_score: 0.7             # weaker classifications count as no gesture
+    min_hand_confidence: 0.5   # MediaPipe hand detection/presence/tracking confidence
+    body_id: operator          # ros4hri id: gestures go to /humans/bodies/<body_id>/gesture
+    image_is_mirrored: false   # true for a selfie-style (horizontally flipped) image
+
+gesture_commander:
+  ros__parameters:
+    gesture_topic: /humans/bodies/operator/gesture
+    hold_time_s: 0.6           # a gesture must be held this long to fire
+    release_time_s: 0.3        # shorter interruptions don't count as a release
+    cooldown_s: 1.0            # minimum time between two commands
+    stale_after_s: 0.3         # no gesture message for this long = hand gone
+    busy_timeout_s: 90.0       # give up waiting for the skill after this long

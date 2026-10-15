@@ -1,0 +1,42 @@
+# Gesture -> llm_app intents (see hand_gestures/README.md).
+#
+# Gesture names are the hri_msgs/Gesture constants recognized by the MediaPipe model:
+# CLOSED_FIST, OPEN_PALM, POINTING_UP, THUMB_DOWN, THUMB_UP, VICTORY, LOVE (the "I love
+# you" sign). Each gesture sends its intents in order to the llm_app skill, as JSON;
+# the sequence stops at the first failure.
+#
+# execute_tasks, clear_poses and teach_mode need `confirm: true` (checked at load): the
+# gesture only arms them, and they run if confirm_gesture follows within
+# confirm_window_s. cancel_gesture, any other gesture or the timeout drop them.
+# OPEN_PALM is the hand shape most often shown by accident, so it only cancels.
+
+confirm_gesture: LOVE
+cancel_gesture: OPEN_PALM
+confirm_window_s: 3.0
+
+gestures:
+  THUMB_UP:
+    description: save the current pose (robot base)
+    intents:
+      # save_mode 1 saves relative to the ArUco marker instead.
+      - {intent: save_pose, save_mode: 0, task_name: gesture_pose, reference_frame: ""}
+  CLOSED_FIST:
+    description: close the gripper and record it
+    intents:
+      - {intent: gripper, command: close}
+      - {intent: save_gripper, command: close}
+  VICTORY:
+    description: open the gripper and record it
+    intents:
+      - {intent: gripper, command: open}
+      - {intent: save_gripper, command: open}
+  POINTING_UP:
+    description: run the saved sequence
+    confirm: true
+    intents:
+      - {intent: execute_tasks}
+  THUMB_DOWN:
+    description: toggle teach mode (hand-guiding)
+    confirm: true
+    intents:
+      - {intent: teach_mode, enable: toggle}
