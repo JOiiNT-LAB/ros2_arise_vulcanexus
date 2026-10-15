@@ -15,7 +15,7 @@ RUN rm -f /etc/apt/sources.list.d/vulcanexus*.list /etc/apt/sources.list.d/*vulc
 
 RUN apt-get update && apt-get install -y \
     git python3-pip python3-colcon-common-extensions python3-rosdep python3-vcstool \
-    python3-yaml python3-setuptools python3-pytest iputils-ping x11-apps mesa-utils \
+    python3-yaml python3-setuptools python3-pytest python3-requests iputils-ping x11-apps mesa-utils \
     terminator curl ca-certificates portaudio19-dev wget dbus-x11 libpoco-dev \
     libyaml-cpp-dev zstd liburdfdom-tools sudo build-essential libnet1-dev \
     && rm -rf /var/lib/apt/lists/*
@@ -26,6 +26,10 @@ RUN apt-get update && apt-get install -y \
 RUN wget https://packages.osrfoundation.org/gazebo.gpg -O /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg && \
     echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] http://packages.osrfoundation.org/gazebo/ubuntu-stable $(lsb_release -cs) main" > /etc/apt/sources.list.d/gazebo-stable.list
 
+# RealSense: only the SDK (ros-humble-librealsense2) comes from apt. The ROS wrapper
+# (realsense2_camera) is built from the realsense-ros submodule pinned to 4.58.2, because the
+# apt ros-humble-realsense2-camera links against a diagnostic_updater ABI that no longer exists.
+# Do not add ros-humble-realsense2-camera back here.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ros-humble-control-msgs ros-humble-realtime-tools ros-humble-xacro \
     ros-humble-joint-state-publisher-gui ros-humble-ros2-control \
@@ -34,7 +38,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ros-humble-ros-gz-sim ros-humble-ros-gz ros-humble-ign-ros2-control \
     ros-humble-ros-gz-bridge ros-humble-ros-gz-interfaces \
     ros-humble-ament-cmake-clang-format ros-humble-ament-cmake-auto ros-humble-ament-cmake \
-    ros-humble-realsense2-camera ros-humble-control-toolbox \
+    ros-humble-librealsense2 ros-humble-control-toolbox \
     ros-humble-vision-opencv ros-humble-image-transport ros-humble-image-view \
     ros-humble-hri-msgs ros-humble-hri-rviz ros-humble-hri \
     ros-humble-gazebo-ros-pkgs \

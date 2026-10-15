@@ -58,6 +58,10 @@ services:
       # franka_ros2 v0.1.8, LAN condivisa) affinché la DDS discovery funzioni
       # tra le due macchine - vedi generic_arm_controller/config/robots/fr3_real.yaml.
       - ROS_DOMAIN_ID=30
+      # Gazebo (ign-transport) discovery between the GUI and the server does not work with
+      # host networking here: without this the Gazebo window stays empty forever.
+      - IGN_IP=127.0.0.1
+      - GZ_IP=127.0.0.1
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
       - ./ros2_ws:/home/rosuser/ros2_ws
@@ -65,9 +69,15 @@ services:
       - /run/user/1000/pulse/cookie:/run/user/1000/pulse/cookie:ro 
       - /dev:/dev
       - /dev/shm:/dev/shm # Condivisione memoria per FastDDS
-    
+      # Ollama models (several GB): a named volume lives in Docker's storage, not in this
+      # repo, so it is never committed, and it survives re-creating the container.
+      - ollama_models:/home/rosuser/.ollama
+
     stdin_open: true
     tty: true
     user: rosuser 
     platform: linux/amd64
     entrypoint: /entrypoint.sh
+
+volumes:
+  ollama_models:
