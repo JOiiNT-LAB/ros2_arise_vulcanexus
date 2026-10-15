@@ -122,7 +122,6 @@ Details: [docs/architecture.md](docs/architecture.md).
 ```
 ├── Dockerfile, docker-compose.yml, entrypoint.sh   container (see docs/installation.md)
 ├── docs/                                           project documentation
-├── tools/hand_eye_diagnostics/                     legacy diagnosis scripts
 └── ros2_ws/
     ├── src/
     │   ├── arm_gz_bringup/          per-robot Gazebo bringup + bringup.launch.py

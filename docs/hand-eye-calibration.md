@@ -103,5 +103,8 @@ In the UR10e simulation there is no conflict (the model has only `tool0` → `ca
 Before using the real UR10e with the camera, recalibrate it so the result is published against
 `camera_link`.
 
-`tools/hand_eye_diagnostics/` keeps the one-off scripts used for that diagnosis (legacy:
-hard-coded `panda_*` frames and `/tmp` paths), see [its README](../tools/hand_eye_diagnostics/README.md).
+If a calibration comes out systematically wrong, check that the arm pose fed to the
+calibration node agrees with the TF tree: with the arm still, `ros2 topic echo /fk_pose --once`
+must match `ros2 run tf2_ros tf2_echo <base_frame> <end_effector_frame>` (e.g. `panda_link0`
+`panda_link8`). Also check that both inputs are alive: `ros2 topic hz /fk_pose` and
+`ros2 topic hz /aruco_single/pose`.
