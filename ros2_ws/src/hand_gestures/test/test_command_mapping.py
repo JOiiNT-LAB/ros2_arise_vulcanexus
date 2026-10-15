@@ -29,6 +29,18 @@ def _mapping(**gestures):
     return parse_mapping({'gestures': gestures})
 
 
+SUNRISE_MAPPING = os.path.join(os.path.dirname(__file__), '..', 'config',
+                               'sunrise_mapping.yaml')
+
+
+def test_sunrise_mapping_loads():
+    mapping = load_mapping(SUNRISE_MAPPING)
+    assert mapping.confirm_gesture == 'sunrise:touch:SINGLE_TAP'
+    assert mapping.commands['sunrise:twist'].confirm
+    assert mapping.commands['sunrise:voice:run_job_one'].confirm
+    assert not mapping.commands['sunrise:up'].confirm
+
+
 def test_default_mapping_loads():
     mapping = load_mapping(DEFAULT_MAPPING)
     assert mapping.confirm_gesture == 'LOVE' and mapping.cancel_gesture == 'OPEN_PALM'

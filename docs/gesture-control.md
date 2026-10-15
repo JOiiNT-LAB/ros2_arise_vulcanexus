@@ -121,13 +121,17 @@ The interaction design is reused; the code is not:
 - Sunrise's mission controller (teach / repeat) duplicates the task saving and executor
   nodes here, which already record and replay sequences.
 
-To add the Tactigon wearable later:
+Sunrise itself can drive the arm through the middleware, unmodified, in its own Jazzy
+container: see the interoperability demo in
+[demos/sunrise_interop](../demos/sunrise_interop/README.md), which uses Sunrise's mock instead
+of the wearable.
+
+To add the Tactigon wearable itself later:
 
 - `tactigon-gear` 5.4+ needs Python 3.12, so it cannot run in this Humble (Python 3.10)
   container.
 - The 5.3.x releases that accept Python 3.10 pin scikit-learn and pandas builds for NumPy 1.x,
   which would break Pinocchio here. They also have no voice support.
-- The practical route is a separate container (Vulcanexus Jazzy, as Sunrise uses) publishing
-  its gesture events over DDS, plus a small adapter feeding them to `gesture_commander`. The
-  commander's mapping uses free gesture names, so `twist` or `SINGLE_TAP` can be mapped like
-  the camera gestures.
+- The route is the demo's: in the Sunrise Jazzy container, run the wearable driver
+  (`sunrise_tactigon`, which needs `tactigon-gear` and BLE access) instead of the mock. The
+  robot side does not change.

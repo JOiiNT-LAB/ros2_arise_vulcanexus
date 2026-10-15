@@ -114,6 +114,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 | topics, services, parameters of the control stack | [`generic_arm_controller`](ros2_ws/src/generic_arm_controller/README.md) |
 | the service definitions | [`generic_arm_interfaces`](ros2_ws/src/generic_arm_interfaces/README.md) |
 | control the arm with hand gestures (webcam), teach by hand on the FR3 | [docs/gesture-control.md](docs/gesture-control.md) |
+| show ARISE interoperability: Sunrise (Jazzy, unmodified) drives the arm | [demos/sunrise_interop](demos/sunrise_interop/README.md) |
 | the natural-language interface | [`llm_app`](ros2_ws/src/llm_app/README.md) |
 | the gesture nodes and their mapping file | [`hand_gestures`](ros2_ws/src/hand_gestures/README.md) |
 | the calibration node | [`handeye_ros2`](ros2_ws/src/vision/handeye_ros2/README.md) |

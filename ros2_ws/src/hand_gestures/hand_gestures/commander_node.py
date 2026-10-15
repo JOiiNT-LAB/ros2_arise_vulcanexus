@@ -20,6 +20,10 @@ its intents with arm-and-confirm for risky ones (command_mapping), and sends
 the intents one by one as JSON goals to the /skill/llm_app action, which
 dispatches them to the controller services like typed or spoken commands. One
 command at a time: gestures shown while a command runs are ignored.
+
+Discrete gesture events from another source (e.g. the Sunrise demo adapter,
+demos/sunrise_interop) can come as names on event_topic (std_msgs/String): they
+skip the debounce and go through the same mapping and arm-and-confirm.
 """
 
 import json
@@ -41,8 +45,6 @@ from hand_gestures import gesture_labels
 from hand_gestures.command_mapping import CommandMapper, load_mapping, resolve_intent
 from hand_gestures.gesture_filter import GestureFilter
 
-CALLER = 'gesture_commander'
-
 
 class GestureCommander(Node):
 
@@ -51,6 +53,7 @@ class GestureCommander(Node):
         default_mapping = os.path.join(
             get_package_share_directory('hand_gestures'), 'config', 'gesture_mapping.yaml')
         self.declare_parameter('gesture_topic', '/humans/bodies/operator/gesture')
+        self.declare_parameter('event_topic', '')  # empty: no discrete event input
         self.declare_parameter('mapping_file', default_mapping)
         self.declare_parameter('skill_action', '/skill/llm_app')
         self.declare_parameter('hold_time_s', 0.6)
@@ -70,6 +73,7 @@ class GestureCommander(Node):
         self._busy_timeout_s = float(self.get_parameter('busy_timeout_s').value)
         self._dry_run = bool(self.get_parameter('dry_run').value)
         gesture_topic = self.get_parameter('gesture_topic').value
+        event_topic = self.get_parameter('event_topic').value
         skill_action = self.get_parameter('skill_action').value
 
         self._last_gesture_t = float('-inf')
@@ -86,7 +90,10 @@ class GestureCommander(Node):
             String, '~/state',
             QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
                        durability=DurabilityPolicy.TRANSIENT_LOCAL))
-        self.create_subscription(Gesture, gesture_topic, self._on_gesture, 10)
+        if gesture_topic:
+            self.create_subscription(Gesture, gesture_topic, self._on_gesture, 10)
+        if event_topic:
+            self.create_subscription(String, event_topic, self._on_event, 10)
         self.create_subscription(
             Bool, '/teach_mode', self._on_teach_mode,
             QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
@@ -95,7 +102,8 @@ class GestureCommander(Node):
         self._publish_state('idle')
         mapping = self._mapper.mapping
         self.get_logger().info(
-            f'Gesture commander on {gesture_topic} -> {skill_action}'
+            f'Gesture commander on {" + ".join(t for t in (gesture_topic, event_topic) if t)}'
+            f' -> {skill_action}'
             f'{" (DRY RUN: nothing is sent)" if self._dry_run else ""}. Mapping {mapping_file}: '
             + ', '.join(f'{g} = {c.description}{" (confirm)" if c.confirm else ""}'
                         for g, c in mapping.commands.items())
@@ -112,6 +120,9 @@ class GestureCommander(Node):
         now = time.monotonic()
         self._last_gesture_t = now
         self._handle_event(self._filter.update(now, gesture_labels.from_hri(msg.gesture)), now)
+
+    def _on_event(self, msg):
+        self._handle_event(msg.data.strip() or None, time.monotonic())
 
     def _on_timer(self):
         now = time.monotonic()
@@ -167,7 +178,7 @@ class GestureCommander(Node):
             self._finish(False, 'llm_app skill not available (is enable_llm on?)')
             return
         goal = LlmApp.Goal(skill_data=skill_data)
-        goal.meta = Meta(caller=CALLER, priority=Meta.NORMAL_PRIORITY)
+        goal.meta = Meta(caller=self.get_name(), priority=Meta.NORMAL_PRIORITY)
         self.get_logger().info(f'Sending: {skill_data}')
         sequence = self._sequence
         self._client.send_goal_async(goal).add_done_callback(

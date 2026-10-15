@@ -85,7 +85,8 @@ latched on `/teach_mode`.
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `gesture_topic` | `/humans/bodies/operator/gesture` | must match the detector's `body_id` |
+| `gesture_topic` | `/humans/bodies/operator/gesture` | must match the detector's `body_id`; empty = no camera gestures |
+| `event_topic` | empty (off) | `std_msgs/String` gesture names from another source, already discrete: no debounce, same mapping and arm-and-confirm |
 | `mapping_file` | package `config/gesture_mapping.yaml` | see below |
 | `skill_action` | `/skill/llm_app` | |
 | `hold_time_s`, `release_time_s`, `cooldown_s` | `0.6`, `0.3`, `1.0` | debounce |
@@ -119,15 +120,17 @@ Intents are the `llm_app` ones (`save_pose`, `save_gripper`, `gripper`, `clear_p
 - the confirm or cancel gesture also runs a command;
 - `teach_mode` has no `enable: true | false | toggle`.
 
-Gesture names are free strings, so another source of gestures (e.g. a Tactigon wearable
-adapter) can reuse the commander with its own names.
+Gesture names are free strings, so another source of gestures can reuse the commander with
+its own names on `event_topic`. `launch/sunrise_commander.launch.py` starts a second commander,
+`sunrise_commander`, on `/sunrise/events` with `config/sunrise_mapping.yaml`, for the Sunrise
+interoperability demo ([demos/sunrise_interop](../../../demos/sunrise_interop/README.md)).
 
 ## Structure and tests
 
 ```
 hand_gestures/
-├── launch/hand_gestures.launch.py
-├── config/hand_gestures.yaml, gesture_mapping.yaml
+├── launch/hand_gestures.launch.py, sunrise_commander.launch.py
+├── config/hand_gestures.yaml, gesture_mapping.yaml, sunrise_mapping.yaml
 ├── hand_gestures/
 │   ├── detector_node.py, image_conversion.py, gesture_labels.py
 │   └── commander_node.py, gesture_filter.py, command_mapping.py

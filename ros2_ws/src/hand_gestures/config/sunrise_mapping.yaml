@@ -1,0 +1,43 @@
+# Sunrise (Tactigon) events -> llm_app intents, for the ARISE interoperability demo
+# (demos/sunrise_interop). Same format and rules as gesture_mapping.yaml.
+#
+# The demo adapter turns Sunrise's sunrise_msgs into names:
+#   sunrise:<gesture>          Tactigon IMU gesture (up, down, push, pull, twist, circle, ...)
+#   sunrise:touch:<touch>      touch pad (SINGLE_TAP, TAP_AND_HOLD, TWO_FINGER_TAP, ...)
+#   sunrise:voice:<path>       recognized phrase, words joined by "_" (run_job_one, ...)
+# The meanings follow Sunrise's own bridge where one exists (up = teach, twist and
+# "run job one" = repeat the task).
+
+confirm_gesture: "sunrise:touch:SINGLE_TAP"
+cancel_gesture: "sunrise:touch:TWO_FINGER_TAP"
+confirm_window_s: 10.0   # the mock is clicked by hand: give it time
+
+gestures:
+  "sunrise:up":
+    description: save the current pose (robot base)
+    intents:
+      - {intent: save_pose, save_mode: 0, task_name: sunrise_pose, reference_frame: ""}
+  "sunrise:push":
+    description: close the gripper and record it
+    intents:
+      - {intent: gripper, command: close}
+      - {intent: save_gripper, command: close}
+  "sunrise:pull":
+    description: open the gripper and record it
+    intents:
+      - {intent: gripper, command: open}
+      - {intent: save_gripper, command: open}
+  "sunrise:circle":
+    description: report the system status
+    intents:
+      - {intent: system_status}
+  "sunrise:twist":
+    description: run the saved sequence
+    confirm: true
+    intents:
+      - {intent: execute_tasks}
+  "sunrise:voice:run_job_one":
+    description: run the saved sequence
+    confirm: true
+    intents:
+      - {intent: execute_tasks}
