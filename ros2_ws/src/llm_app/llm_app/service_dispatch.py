@@ -72,8 +72,9 @@ class ServiceDispatcher:
         if intent == "save_pose":
             save_mode = json_data.get("save_mode", 0)
             # bool is an int subclass: reject it explicitly.
-            if isinstance(save_mode, bool) or save_mode not in (0, 1, 2):
-                return f"Error: invalid save_mode {save_mode!r} (expected 0, 1 or 2)."
+            if isinstance(save_mode, bool) or save_mode not in (0, 1):
+                return (f"Error: invalid save_mode {save_mode!r} "
+                        "(expected 0 = robot base or 1 = marker).")
             req = SavePose.Request()
             req.save_mode       = int(save_mode)
             req.task_name       = str(json_data.get("task_name", "default_pose"))

@@ -17,18 +17,27 @@ from llm_app import intent_classifier as ic
     # save_pose: the save mode follows the reference named in the phrase
     ('save position', {'save_mode': 0, 'reference_frame': ''}),
     ('SAVE POSE', {'save_mode': 0, 'reference_frame': ''}),
-    ('save pose relative to camera',
-     {'save_mode': 1, 'reference_frame': 'camera_color_optical_frame'}),
     ('save position relative to marker',
-     {'save_mode': 2, 'reference_frame': 'aruco_marker'}),
+     {'save_mode': 1, 'reference_frame': 'aruco_marker'}),
     ('salva la posizione rispetto al marker',
-     {'save_mode': 2, 'reference_frame': 'aruco_marker'}),
+     {'save_mode': 1, 'reference_frame': 'aruco_marker'}),
 ])
 def test_save_pose(text, expected):
     result = ic.parse_intent_rule_based(text)
     assert result['intent'] == 'save_pose'
     for key, value in expected.items():
         assert result[key] == value
+
+
+@pytest.mark.parametrize('text', [
+    'save pose relative to camera',
+    'salva la posizione rispetto alla telecamera',
+])
+def test_save_relative_to_camera_is_refused(text):
+    # there is no camera-relative mode: explain, never fall back to a base-frame save
+    result = ic.parse_intent_rule_based(text)
+    assert result['intent'] == 'none'
+    assert 'camera' in result['message']
 
 
 @pytest.mark.parametrize('text, command, position', [
@@ -109,7 +118,7 @@ def test_no_destructive_false_positive(text):
 
 
 @pytest.mark.parametrize('intent_json, fragment', [
-    ({'intent': 'save_pose', 'save_mode': 1}, 'camera-relative'),
+    ({'intent': 'save_pose', 'save_mode': 1}, 'marker-relative'),
     ({'intent': 'save_pose', 'save_mode': 7}, 'mode 7'),
     ({'intent': 'gripper', 'command': 'open', 'gripper_type': 'robotiq'}, 'robotiq'),
     ({'intent': 'save_gripper', 'command': 'close'}, 'close'),

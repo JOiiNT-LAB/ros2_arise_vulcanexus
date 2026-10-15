@@ -57,6 +57,8 @@ _NEGATION_WORDS = (r"\bnot\b", r"\bnever\b", r"\bno\b", r"\bwithout\b",
                    r"\bdon['’]?t\b", r"\bdoesn['’]?t\b", r"\bcan['’]?t\b",
                    r"\bcannot\b", r"\bnon\b", r"\bmai\b", r"\bsenza\b")
 
+_CAMERA_MESSAGE = ("Saving relative to the camera is not supported: the camera moves with "
+                   "the arm. Save relative to the robot base or to the marker instead.")
 _NEGATION_MESSAGE = ("Negated command, nothing was done. "
                      "Please rephrase it without the negation.")
 
@@ -156,10 +158,11 @@ def _match_intent(t: str):
         return None  # e.g. percentages ("save gripper at 50%") -> needs the LLM
 
     if is_save and not is_gripper:
-        if _has_any(t, _CAMERA_WORDS):
-            save_mode, reference_frame = 1, "camera_color_optical_frame"
-        elif _has_any(t, _MARKER_WORDS):
-            save_mode, reference_frame = 2, "aruco_marker"
+        if _has_any(t, _MARKER_WORDS):
+            save_mode, reference_frame = 1, "aruco_marker"
+        elif _has_any(t, _CAMERA_WORDS):
+            # No camera-relative mode: refuse explicitly instead of saving w.r.t. the base.
+            return {"intent": "none", "message": _CAMERA_MESSAGE}
         elif _looks_like_typo_of(t, _MARKER_ROOTS) or _looks_like_typo_of(t, _CAMERA_ROOTS):
             return None  # probabile typo su marker/camera: lascia decidere a Ollama
         else:
@@ -182,7 +185,7 @@ def _match_intent(t: str):
 # show it while waiting for the final result (especially useful for
 # execute_tasks, which can take up to 60s).
 # ---------------------------------------------------------------------------
-_SAVE_MODE_NAMES = {0: "absolute (base frame)", 1: "camera-relative", 2: "marker-relative"}
+_SAVE_MODE_NAMES = {0: "absolute (base frame)", 1: "marker-relative"}
 
 
 def describe_intent(json_data) -> str:

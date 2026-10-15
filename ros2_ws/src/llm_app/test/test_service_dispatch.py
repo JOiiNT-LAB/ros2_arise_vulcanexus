@@ -82,10 +82,10 @@ def test_trigger_intents_call_their_service(intent, client):
 
 def test_save_pose_fills_the_request():
     dispatcher, clients = _make(_ok())
-    dispatcher.dispatch({'intent': 'save_pose', 'save_mode': 2,
+    dispatcher.dispatch({'intent': 'save_pose', 'save_mode': 1,
                          'task_name': 'pick', 'reference_frame': 'aruco_marker'})
     req = clients['save_pose'].requests[0]
-    assert (req.save_mode, req.task_name, req.reference_frame) == (2, 'pick', 'aruco_marker')
+    assert (req.save_mode, req.task_name, req.reference_frame) == (1, 'pick', 'aruco_marker')
 
 
 def test_gripper_default_position_follows_command():
@@ -134,7 +134,8 @@ def test_system_status_does_not_call_a_service():
     None,
     {'intent': 'launch_missiles'},
     {},
-    {'intent': 'save_pose', 'save_mode': '2'},
+    {'intent': 'save_pose', 'save_mode': '1'},
+    {'intent': 'save_pose', 'save_mode': 2},
     {'intent': 'save_pose', 'save_mode': 5},
     {'intent': 'save_pose', 'save_mode': True},
     {'intent': 'gripper', 'command': 'open', 'position': 'abc'},

@@ -1,8 +1,8 @@
 # 🤖 LLM App - Natural Language Robot Control
 
-An intelligent system that converts **natural language commands** into ROS2 actions for controlling the robotic arm — robot-agnostic, works the same for UR10e or Franka FR3 (see [Multi-Robot Usage Guide](../../../README.md#-multi-robot-usage-guide)).
+An intelligent system that converts **natural language commands** into ROS2 actions for controlling the robotic arm — robot-agnostic, works the same for UR10e or Franka FR3 (see [Robots and simulation](../../../docs/robots-and-simulation.md)).
 
-For a quick overview of how to use the chat, see the [LLM Natural-Language Interface](../../../README.md#llm-natural-language-interface) section in the main README.
+For where this fits in the whole system, see [Architecture](../../../docs/architecture.md#natural-language-layer) in the main repository.
 
 ---
 
@@ -113,12 +113,12 @@ intent_classifier.parse_intent_rule_based()
          ↓
 service_dispatch.ServiceDispatcher.dispatch(json_data)
   - intent: "save_pose"
-  - save_mode: 2
+  - save_mode: 1
   - reference_frame: "aruco_marker"
          ↓
 SavePose.Request() → /save_pose service
          ↓
-Output: "✅ Position saved relative to marker"
+Output: "Saved 'voice_saved_pose' (relative: <end_effector_frame> w.r.t. aruco_marker). Total entries: N. [aggancio: ...]"
 ```
 
 ---
@@ -128,21 +128,24 @@ Output: "✅ Position saved relative to marker"
 **What it does:** User-friendly interface to send robot commands
 
 ```bash
-$ ros2 run llm_app chatlive
+$ ros2 run llm_app chatlive        # here with robot:=ur10e
 
------------- ROS2 LLM INTERACTIVE CHAT
-Type a command (e.g., 'save pose' or 'execute task')
-Type 'exit' to quit
------------- 
+==================================================
+🤖 ROS2 LLM AI ROBOTIC ASSISTANT
+==================================================
+Welcome! You can send natural language commands to the robot.
+...
+Type 'exit' or 'quit' to finish.
+...                                 (health check + system status, see below)
 
 Prompt >>> Save home position
-🤖 Robot Response: ✅ Position saved (mode=0)
+🤖 Robot Response: Saved 'voice_saved_pose' (absolute: tool0 w.r.t. base_link). Total entries: 1.
 
 Prompt >>> Close hand
-🤖 Robot Response: ✅ Gripper closed
+🤖 Robot Response: Robotiq set to … (Logical input: 0.00), reached …
 
 Prompt >>> Execute tasks
-🤖 Robot Response: ✅ Sequence executed in 5.3s
+🤖 Robot Response: Executed 1 tasks: 1 OK, 0 failed.
 ```
 
 **How it works:**
@@ -162,7 +165,7 @@ with otherwise no feedback:
 Prompt >>> Execute tasks
 ⚙️  Processing command...
    → ▶️  Executing saved task sequence (this can take a while)...
-🤖 Robot Response: ✅ Sequence executed in 5.3s
+🤖 Robot Response: Executed 3 tasks: 3 OK, 0 failed.
 ```
 If the deterministic classifier can't resolve the phrase and falls back to Ollama, an extra
 feedback line appears first (`🤔 Interpreting command via Ollama (mistral)...`).
@@ -221,8 +224,8 @@ noise/hallucination phrases (`"you"`, `"thanks"`, `"hmm"`, ...) are discarded be
 Requires `pyaudio` and `openai-whisper`: not declared in `package.xml`, but already installed in
 the container image (see `Dockerfile` — `portaudio19-dev` + `pip install openai-whisper pyaudio
 sounddevice librosa`), with PulseAudio wired to the host microphone by `entrypoint.sh`. Outside that
-image, install them manually (`pip install pyaudio openai-whisper`) — the node logs an error and
-exits early if either is missing instead of crashing.
+image, install them manually (`pip install pyaudio openai-whisper`) — if either is missing the node
+logs an error and stops initialising instead of crashing (the process keeps running but never listens).
 
 ---
 
@@ -238,7 +241,7 @@ exits early if either is missing instead of crashing.
 
 This fallback only runs when [`intent_classifier.parse_intent_rule_based()`](llm_app/intent_classifier.py)
 doesn't recognize the phrase (see [Architecture](#-architecture)). When you type e.g. an unusual
-phrasing of `"Save position relative to camera"`, `ollama_client.ask_ollama()` sends the full
+phrasing of `"Save position relative to the marker"`, `ollama_client.ask_ollama()` sends the full
 instructions (rules + examples for every intent, condensed here) to Ollama:
 
 ```
@@ -248,8 +251,8 @@ for a robot arm and a gripper.
 Output JSON with:
 {
   "intent": "save_pose" | "save_gripper" | "gripper" | "clear_poses" | "execute_tasks"
-            | "system_status" | "relock_marker",
-  "save_mode": 0 | 1 | 2,
+            | "system_status" | "relock_marker" | "none",
+  "save_mode": 0 | 1,
   "task_name": "<string>",
   "reference_frame": "<string or empty>",
   "command": "open" | "close" | "move",
@@ -259,10 +262,10 @@ Output JSON with:
 
 RULES FOR SAVE_MODE (only when intent is "save_pose"):
 - save_mode = 0: Absolute (relative to robot base) -> reference_frame = ""
-- save_mode = 1: Relative to camera -> reference_frame = "camera_color_optical_frame"
-- save_mode = 2: Relative to ArUco marker -> reference_frame = "aruco_marker"
+- save_mode = 1: Relative to ArUco marker -> reference_frame = "aruco_marker"
+- No camera-relative mode: "relative to the camera" -> {"intent": "none", "message": ...}
 
-User: "Save position relative to camera"
+User: "Save position relative to the marker"
 ONLY JSON.
 ```
 See [`ollama_client.py`](llm_app/ollama_client.py) for the exact prompt (per-intent rules,
@@ -273,8 +276,8 @@ critical distinctions between similar phrasings, `task_name` generation rules).
 {
   "intent": "save_pose",
   "save_mode": 1,
-  "task_name": "save_camera_relative",
-  "reference_frame": "camera_color_optical_frame",
+  "task_name": "save_marker_relative",
+  "reference_frame": "aruco_marker",
   "command": "",
   "position": 0.0,
   "gripper_type": "auto"
@@ -318,8 +321,8 @@ ros2 action send_goal /skill/llm_app llm_app_skill_msgs/action/LlmApp \
 | Command | Mode | Effect |
 |---------|------|--------|
 | `"Save home position"` | Mode 0 (Absolute) | Save fixed global position |
-| `"Save this position relative to camera"` | Mode 1 (Camera) | Save pose relative to fixed camera |
-| `"Save grasp relative to marker"` | Mode 2 (Marker) | Save pose relative to ArUco marker |
+| `"Save grasp relative to marker"` | Mode 1 (Marker) | Save pose relative to ArUco marker |
+| `"Save relative to camera"` | — | Refused with an explanation: there is no camera-relative mode (the camera moves with the arm) |
 
 ### Gripper
 
@@ -355,7 +358,7 @@ ros2 action send_goal /skill/llm_app llm_app_skill_msgs/action/LlmApp \
 
 ### Intent: `save_pose`
 
-Save current arm position in 3 modes:
+Save current arm position relative to the robot base (mode 0) or to the ArUco marker (mode 1):
 
 **Mode 0 - Absolute (World Frame)**
 ```json
@@ -366,29 +369,23 @@ Save current arm position in 3 modes:
   "reference_frame": ""
 }
 ```
-→ Save fixed coordinates relative to `base_link`
+→ Save fixed coordinates relative to the robot's `base_frame` from its profile (`base_link` on ur10e, `fr3_link0` on fr3, `panda_link0` on fr3_real)
 
-**Mode 1 - Relative to Camera**
+**Mode 1 - Relative to ArUco Marker**
 ```json
 {
   "intent": "save_pose",
   "save_mode": 1,
-  "task_name": "approach_from_camera",
-  "reference_frame": "camera_color_optical_frame"
-}
-```
-→ Save offset relative to camera (perfect for fixed camera)
-
-**Mode 2 - Relative to ArUco Marker**
-```json
-{
-  "intent": "save_pose",
-  "save_mode": 2,
   "task_name": "grasp_marker",
   "reference_frame": "aruco_marker"
 }
 ```
 → Save offset relative to marker (dynamic picking!)
+
+**No camera-relative mode.** The camera is mounted on the arm, so the gripper is always at the
+same offset from it and such a pose would carry no information. Phrases that mention the
+camera (`"save relative to the camera"`) are answered with an explanation and call no service,
+instead of silently saving relative to the base.
 
 ---
 
@@ -401,7 +398,7 @@ Save gripper action to sequence (executed with `execute_tasks`)
   "intent": "save_gripper",
   "command": "close" | "open" | "move",
   "position": 0.0 to 1.0,
-  "gripper_type": "robotiq" | "rg2" | "softhand" | "franka_hand"
+  "gripper_type": "auto" | "robotiq" | "rg2" | "softhand" | "franka_hand"
 }
 ```
 
@@ -487,7 +484,7 @@ of timing out silently:
 ```
 
 ⚠️ Not to be confused with `"save position relative to the marker"` — that's `save_pose` with
-`save_mode: 2`, a different intent.
+`save_mode: 1`, a different intent.
 
 ---
 
@@ -506,30 +503,26 @@ ros2 run llm_app chatlive
 
 ```
 Prompt >>> Save home position
-🤖 ✅ Position saved (mode=0)
+🤖 Saved 'voice_saved_pose' (absolute: tool0 w.r.t. base_link). Total entries: 1.
 
-Prompt >>> Move near marker
-# (you move the robot manually via /target_cartesian_pose topic)
+# Move the arm near the marker OUTSIDE the chat (there is no "move" intent):
+# e.g. publish on /target_cartesian_pose, stamped with the robot's base frame
 
 Prompt >>> Save this position relative to marker
-🤖 ✅ Position saved (mode=2, reference_frame=aruco_marker)
+🤖 Saved 'voice_saved_pose' (relative: tool0 w.r.t. aruco_marker). Total entries: 2. [aggancio: ...]
 
 Prompt >>> Save hand closed
-🤖 ✅ Gripper action saved
+🤖 Saved gripper action: close (auto). Total entries: 3.
 
 Prompt >>> Save home position
-🤖 ✅ Position saved (mode=0)
+🤖 Saved 'voice_saved_pose' (absolute: tool0 w.r.t. base_link). Total entries: 4.
 ```
 
 ### Step 3: Execute automatic picking
 
 ```
 Prompt >>> Execute tasks
-🤖 ✅ Sequence executed:
-   1. Home (absolute)
-   2. Approach marker (relative)
-   3. Gripper closed
-   4. Home
+🤖 Executed 4 tasks: 4 OK, 0 failed.
 ```
 
 ---
@@ -549,6 +542,8 @@ To change model:
 ollama pull llama2  # download
 # then modify OLLAMA_MODEL = "llama2"
 ```
+`chatlive.py` has its own `OLLAMA_MODEL` copy (used only by the startup health check): change it too,
+or the `Model '...'` check keeps looking for `mistral`.
 
 ### Required ROS2 Services
 
@@ -572,12 +567,12 @@ ollama pull llama2  # download
 
 | Error | Cause | Solution |
 |-------|-------|----------|
-| `Server not available` | llm_app not launched, or still in its 3s startup delay | `ros2 launch arm_gz_bringup bringup.launch.py robot:=<ur10e\|fr3>`, wait a few seconds |
+| `LLM skill server is not available` | llm_app not launched, or still in its 3s startup delay | `ros2 launch arm_gz_bringup bringup.launch.py robot:=<ur10e\|fr3>`, wait a few seconds |
 | `Ollama connection refused` | Ollama not running/reachable in the container | check `curl http://localhost:11434/api/version`; `ollama serve` if needed |
-| `No JSON in output` | Prompt misinterpreted by the local model | Improve instructions in `ollama_client.ask_ollama()`, or try a larger model |
-| `Service /save_pose not found` | `generic_arm_controller` not active | Launch main system (`bringup.launch.py`) |
+| `No valid JSON obtained from the model` | Prompt misinterpreted by the local model | Improve instructions in `ollama_client.ask_ollama()`, or try a larger model |
+| `Waiting for service /save_pose...` (llm_app log, repeats) | `generic_arm_controller` not active | Launch main system (`bringup.launch.py`) |
 | `Error: /relock_marker non disponibile...` | `task_saving_node_complete` doesn't expose `/relock_marker` yet | Update/rebuild `generic_arm_controller` |
-| `Voice_command_node` logs an error and exits right after startup | `pyaudio` or `openai-whisper` not installed, or no supported microphone sample rate | `pip install pyaudio openai-whisper`; run `ros2 run llm_app audio_diagnostic` to find a working `device_index`/`sample_rate` |
+| `Voice_command_node` logs an error right after startup and never listens | `pyaudio` or `openai-whisper` not installed, or no supported microphone sample rate | `pip install pyaudio openai-whisper`; run `ros2 run llm_app audio_diagnostic` to find a working `device_index`/`sample_rate` |
 
 ---
 

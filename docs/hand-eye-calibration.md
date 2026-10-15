@@ -1,0 +1,107 @@
+# Hand-eye calibration
+
+The camera is mounted on the arm (eye-in-hand). Every marker-relative pose goes
+through the transform **flange → camera**, so an error there moves every taught pose
+by the same amount. This page ties together the three packages involved.
+
+| Step | Tool | Package |
+|---|---|---|
+| Solve the calibration | `hand_eye_calibration_node` | [`handeye_ros2`](../ros2_ws/src/vision/handeye_ros2/README.md) |
+| Record a test capture, score calibrations | `capture_hand_eye`, `evaluate_hand_eye` | [`generic_arm_controller`](../ros2_ws/src/generic_arm_controller/README.md#hand-eye-tools) |
+| Install the result for a robot | `install_hand_eye` | [`generic_arm_controller`](../ros2_ws/src/generic_arm_controller/README.md#hand-eye-tools) |
+
+- [Where the calibration lives](#where-the-calibration-lives)
+- [Workflow](#workflow)
+- [Acceptance criterion](#acceptance-criterion)
+- [Current status](#current-status)
+
+## Where the calibration lives
+
+| File | Role |
+|---|---|
+| `ros2_ws/src/generic_arm_controller/calibration_results/hand_eye_transform_<robot>.yaml` | **the one in use**, tracked in git, published as a static TF by `robot_vision_ik_traj_setup.launch.py`. Missing file → the launch aborts with `FileNotFoundError` |
+| `ros2_ws/calibration_results/hand_eye_calibration_ws_results.yaml` | latest result written by the calibration node (not in use until installed) |
+| `ros2_ws/calibration_results/captures/*.json` | test captures for `evaluate_hand_eye` |
+| `ros2_ws/calibration_results/history/` | backups made by `install_hand_eye` |
+
+Files present today: `hand_eye_transform_ur10e.yaml` (`tool0` → `camera_color_optical_frame`)
+and `hand_eye_transform_fr3_real.yaml` (`panda_link8` → `camera_link`).
+
+**The FR3 simulation uses the real robot's file.** `robot:=fr3` has no file of its own: its
+profile sets `hand_eye_tf_from_urdf: true` and the simulated camera is placed in the robot
+model by reading `hand_eye_transform_fr3_real.yaml`. Install for `fr3_real` and both follow;
+`install_hand_eye` refuses `--robot fr3`. In simulation the camera is exactly where the file
+says, so only the real robot can tell whether a calibration is good.
+
+## Workflow
+
+Everything runs in the container, with the control stack and the camera up for the robot
+being calibrated (e.g. `robot:=fr3_real enable_realsense:=true`) and the marker fixed in the scene.
+
+### 1. Solve
+
+```bash
+# ee_frame_id = the profile's end_effector_frame: tool0 (ur10e), panda_link8 (fr3_real)
+ros2 run hand_eye_calibration_ros2 hand_eye_calibration_node --ros-args \
+  -p robot_pose_topic:=/fk_pose -p ee_frame_id:=panda_link8
+
+# for each pose: move the arm, let it settle, marker in view, then
+ros2 service call /calibration_take_pose std_srvs/srv/Empty {}
+# at least 3 poses, more and with real rotation between them is better; then
+ros2 service call /calibrate std_srvs/srv/Empty {}
+```
+
+The node refuses captures taken while the arm is moving or with a stale marker detection, keeps
+captured poses across `/calibrate` calls, and loses them on restart. Parameters and details:
+[`handeye_ros2` README](../ros2_ws/src/vision/handeye_ros2/README.md).
+
+### 2. Check it (recommended)
+
+Record the fixed marker while the arm moves around it (by hand or through
+`/target_cartesian_pose`, marker always in view), then score calibrations on that capture
+without installing them:
+
+```bash
+ros2 run generic_arm_controller capture_hand_eye --robot fr3_real            # ~40 s, writes captures/<robot>_<date>.json
+ros2 run generic_arm_controller evaluate_hand_eye --capture <capture.json> --robot fr3_real \
+  ros2_ws/calibration_results/hand_eye_calibration_ws_results.yaml [--fit --write-fit best.yaml]
+```
+
+`--robot` adds the calibration in use to the comparison; `--fit` also computes the best
+calibration the capture data can support.
+
+### 3. Install
+
+```bash
+ros2 run generic_arm_controller install_hand_eye --robot fr3_real --dry-run   # show the change only
+ros2 run generic_arm_controller install_hand_eye --robot fr3_real             # [--from file.yaml]
+```
+
+It checks the frames, refuses changes larger than 100 mm / 20° unless `--force`, backs up the
+old file and writes the tracked source file through the `--symlink-install` chain: no rebuild
+needed. Relaunch the stack, then commit the new `hand_eye_transform_<robot>.yaml`.
+
+## Acceptance criterion
+
+The marker is fixed, so with a good calibration its position in the base frame stays still
+while the arm moves. `evaluate_hand_eye` measures that spread on each axis and exits with
+code 1 when the first calibration listed exceeds `--max-spread-mm` (default **5 mm** over a
+~250 mm arm motion).
+
+## Current status
+
+`fr3_real` (capture of 2026-08-31, `ros2_ws/calibration_results/captures/`): the file in use is
+the best estimate those data support (RMS 7.3 mm) but the marker still moves by
+**23 / 14.5 / 19.4 mm** on x / y / z, well above the 5 mm target. Expect errors of that order
+on camera- and marker-relative poses until a new calibration passes the criterion.
+
+`ur10e`: `hand_eye_transform_ur10e.yaml` predates the `camera_root_frame` convention and
+publishes `tool0` → `camera_color_optical_frame`. With the real RealSense driver running, that
+frame also gets the parent `camera_color_frame` from the driver's own TF tree: two parents for
+one frame, and whichever arrives last wins, so the marker may become unreachable from the base.
+In the UR10e simulation there is no conflict (the model has only `tool0` → `camera_link`).
+Before using the real UR10e with the camera, recalibrate it so the result is published against
+`camera_link`.
+
+`tools/hand_eye_diagnostics/` keeps the one-off scripts used for that diagnosis (legacy:
+hard-coded `panda_*` frames and `/tmp` paths), see [its README](../tools/hand_eye_diagnostics/README.md).

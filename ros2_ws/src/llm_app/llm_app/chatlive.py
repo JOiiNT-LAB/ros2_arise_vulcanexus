@@ -173,7 +173,7 @@ def main():
     print(f"{Colors.HEADER}{'='*50}{Colors.ENDC}")
     print(f"{Colors.BLUE}Welcome! You can send natural language commands to the robot.{Colors.ENDC}")
     print("\n" + f"{Colors.BOLD}Supported commands:{Colors.ENDC}")
-    print(" • Arm: 'save position', 'save relative to camera', 'save relative to marker'")
+    print(" • Arm: 'save position', 'save relative to marker'")
     print(" • Gripper: 'open gripper', 'close gripper', 'save open', 'save close'")
     print(" • Workflow: 'execute tasks', 'clear poses'")
     print(" • Status: 'is everything connected?', 'system status'")
