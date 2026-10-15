@@ -13,3 +13,7 @@ log/
 
 # Local documents (slides, reports) - not versioned
 documents/
+
+# Claude Code skills and project instructions used locally - not published
+.claude/skills/
+CLAUDE.md
