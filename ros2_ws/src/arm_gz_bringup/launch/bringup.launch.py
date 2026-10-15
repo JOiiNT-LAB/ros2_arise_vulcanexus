@@ -39,12 +39,21 @@ def generate_launch_description():
         ),
     )
 
+    rviz_arg = DeclareLaunchArgument(
+        'rviz', default_value='false',
+        description=(
+            'Open RViz with the robot, TF and camera image. Only the launch files that '
+            'declare an "rviz" argument use it (fr3); the others ignore it.'
+        ),
+    )
+
     robot = LaunchConfiguration('robot')
 
     sim_bringup = IncludeLaunchDescription(
         PathJoinSubstitution([
             FindPackageShare('arm_gz_bringup'), 'launch', [robot, '.launch.py'],
         ]),
+        launch_arguments={'rviz': LaunchConfiguration('rviz')}.items(),
     )
 
     controller_bringup = IncludeLaunchDescription(
@@ -87,6 +96,7 @@ def generate_launch_description():
         enable_qb_arg,
         enable_llm_arg,
         open_chat_arg,
+        rviz_arg,
         sim_bringup,
         controller_bringup,
         chat_window,
