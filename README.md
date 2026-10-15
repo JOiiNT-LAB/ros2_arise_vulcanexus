@@ -42,7 +42,7 @@ The whole point of this repository is to let you go from **one robot to another*
 | Universal Robots UR10e | `robot:=ur10e` | `ur_description` | `ur_robot_driver` (`ur_control.launch.py`) — submodule not checked out by default | ✅ Sim + Real |
 | Franka Research 3 (FR3) | `robot:=fr3` | `franka_description` | `franka_ros2`/`libfranka` (needs FCI + PREEMPT_RT) | ✅ Sim, ⚠️ Real (RT kernel required) |
 
-Adding a new arm (KUKA LBR, another UR variant, ...) only requires a new profile + launch file pair — no changes to the control logic. See [Adding a New Robot](#adding-a-new-robot) below.
+Adding a new arm only requires a new profile + launch file pair — no changes to the control logic. See [Adding a New Robot](#adding-a-new-robot) below.
 
 ---
 
@@ -195,7 +195,7 @@ docker run --runtime=nvidia --gpus all nvidia/cuda:11.0-base nvidia-smi
 
 ## 📁 Project Structure
 
-Vendor/third-party packages are grouped by category so they're visually separable from the project's own code — everything under `robots/`, `grippers/`, `vision/`, `hri/`, `mobile/` is a submodule pulled from an external repository; everything flat at `ros2_ws/src/` top level is developed in-house.
+Vendor/third-party packages are grouped by category so they're visually separable from the project's own code — everything under `robots/`, `grippers/`, `vision/`, `hri/` is a submodule pulled from an external repository; everything flat at `ros2_ws/src/` top level is developed in-house.
 
 ```
 ros2_arise_vulcanexus/
@@ -230,12 +230,9 @@ ros2_arise_vulcanexus/
     │   ├── vision/                    # ── vendor: cameras/markers/calibration ──
     │   │                              #   aruco_ros, handeye_ros2, realsense-ros (pinned to 4.58.2)
     │   │
-    │   ├── hri/                       # ── vendor: ROS4HRI + PAL launch utilities ──
-    │   │                              #   hri_msgs, hri_rviz, std_skills, launch_pal,
-    │   │                              #   hri_actions_msgs*, human_description*
-    │   │
-    │   └── mobile/                    # ── vendor: mobile platform descriptions ──
-    │                                  #   olvx_descriptions_module (Olive AGV components)
+    │   └── hri/                       # ── vendor: ROS4HRI + PAL launch utilities ──
+    │                                  #   hri_msgs, hri_rviz, std_skills, launch_pal,
+    │                                  #   hri_actions_msgs*, human_description*
     │
     ├── aruco_gazebo/                  # ArUco marker models for Gazebo (on GAZEBO_MODEL_PATH via entrypoint.sh)
     ├── calibration_results/           # Hand-eye calibration output
@@ -271,7 +268,6 @@ ros2_arise_vulcanexus/
 | `human_description`* | `hri/` | Human body URDF | ros4hri |
 | `std_skills` | `hri/` | Robotics standard skills | ros4hri |
 | `launch_pal` | `hri/` | PAL launch utilities (skill lifecycle, used by `llm_app`) | pal-robotics |
-| `olvx_descriptions_module` | `mobile/` | Olive AGV component descriptions | olive-robotics |
 | `generic_arm_controller` | top level | Robot-agnostic IK/FK/gripper/task control (project-owned) | JOiiNT-LAB |
 | `generic_arm_interfaces` | top level | Shared srv definitions (`SavePose`, `GripperCommand`) used by both `generic_arm_controller` and `llm_app` (project-owned) | JOiiNT-LAB |
 
@@ -340,7 +336,7 @@ Once running, the **same** commands (Cartesian pose publishing, pose saving, tas
 
 ### Adding a New Robot
 
-To bring up a new arm (e.g. KUKA LBR) through the same stack:
+To bring up a new arm through the same stack:
 
 1. **Description**: make sure a `<robot>_description` package with URDF/xacro exists (submodule or local package).
 2. **Gazebo bringup**: add `arm_gz_bringup/launch/<robot>.launch.py` that starts the sim + `ros2_control` controllers for that robot (see `ur10e.launch.py` / `fr3.launch.py` as references — note each existing driver bakes in its own quirks, e.g. Franka's example controller needing a runtime-spawned `joint_trajectory_controller`).
@@ -679,7 +675,7 @@ The default `gz-sim` world (`empty.sdf`) does not load the `Sensors` plugin, so 
 
 ## 🤝 Contributing
 
-To add a new **vendor** module (an external robot/gripper/sensor driver or description), place it under the matching category — `robots/<vendor>/`, `grippers/<vendor>/`, `vision/`, `hri/`, or `mobile/` (add a new category folder if none fits):
+To add a new **vendor** module (an external robot/gripper/sensor driver or description), place it under the matching category — `robots/<vendor>/`, `grippers/<vendor>/`, `vision/`, or `hri/` (add a new category folder if none fits):
 
 ```bash
 git submodule add <repository-url> ros2_ws/src/<category>/<vendor>/<module-name>

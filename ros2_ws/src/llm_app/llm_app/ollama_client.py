@@ -87,7 +87,11 @@ def ask_ollama(text: str, logger=None):
             OLLAMA_URL,
             json={
                 "model": OLLAMA_MODEL,
-                "prompt": prompt
+                "prompt": prompt,
+                # Constrain the output to valid JSON and make it deterministic:
+                # the same sentence must always map to the same intent.
+                "format": "json",
+                "options": {"temperature": 0},
             },
             stream=True,
             timeout=60,

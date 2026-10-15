@@ -108,14 +108,6 @@
 	# not checked out - git submodule update --init to pull
 
 # ============================================================
-# Mobile platforms
-# ============================================================
-[submodule "ros2_ws/src/olvx_descriptions_module"]
-	path = ros2_ws/src/mobile/olvx_descriptions_module
-	url = https://github.com/olive-robotics/olvx_descriptions_module.git
-	branch = main
-
-# ============================================================
 # Project-owned (JOiiNT-LAB's own code, each kept as its own
 # submodule for independent versioning/history - stays flat at
 # ros2_ws/src/, not nested under a vendor category).

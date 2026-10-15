@@ -10,3 +10,6 @@ log/
 *.DS_Store
 *.vscode/
 *.idea/
+
+# Local documents (slides, reports) - not versioned
+documents/
