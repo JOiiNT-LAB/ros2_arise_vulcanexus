@@ -1,0 +1,83 @@
+<?xml version="1.0"?>
+<!--
+  FR3 for Gazebo with the eye-in-hand RealSense mounted as on the REAL robot.
+
+  Wraps franka_gazebo_bringup's franka_arm.gazebo.xacro (arm + hand + ros2_control) and adds
+  camera_link, fixed to the flange with the hand-eye calibration of the real FR3, read from
+  the same YAML the control stack uses (hand_eye_transform_fr3_real.yaml): recalibrate the real
+  robot, rebuild generic_arm_controller, and the simulated camera follows.
+
+  The calibration is expressed from panda_link8 (the real robot's legacy naming); fr3_link8 is
+  the same flange frame, so the numbers are reused as they are. camera_link is the RealSense
+  body frame (x forward), which is also the direction a Gazebo camera looks along.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="$(arg robot_type)">
+
+  <xacro:arg name="robot_type" default="fr3"/>
+  <xacro:arg name="hand_eye_file"
+             default="$(find generic_arm_controller)/calibration_results/hand_eye_transform_fr3_real.yaml"/>
+
+  <xacro:include filename="$(find franka_gazebo_bringup)/urdf/franka_arm.gazebo.xacro"/>
+
+  <!-- Hand-eye calibration: translation + quaternion -> xyz + rpy (ZYX, URDF convention). -->
+  <xacro:property name="he_file" value="$(arg hand_eye_file)"/>
+  <xacro:property name="he" value="${xacro.load_yaml(he_file)}"/>
+  <xacro:property name="he_t" value="${he['translation']}"/>
+  <xacro:property name="he_q" value="${he['rotation']}"/>
+  <xacro:property name="qx" value="${he_q['x']}"/>
+  <xacro:property name="qy" value="${he_q['y']}"/>
+  <xacro:property name="qz" value="${he_q['z']}"/>
+  <xacro:property name="qw" value="${he_q['w']}"/>
+  <xacro:property name="he_roll" value="${atan2(2*(qw*qx + qy*qz), 1 - 2*(qx*qx + qy*qy))}"/>
+  <xacro:property name="he_pitch" value="${asin(2*(qw*qy - qz*qx))}"/>
+  <xacro:property name="he_yaw" value="${atan2(2*(qw*qz + qx*qy), 1 - 2*(qy*qy + qz*qz))}"/>
+
+  <link name="camera_link">
+    <visual>
+      <geometry><box size="0.025 0.09 0.025"/></geometry>
+      <material name="camera_grey"><color rgba="0.2 0.2 0.2 1"/></material>
+    </visual>
+    <collision>
+      <geometry><box size="0.025 0.09 0.025"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="0.072"/>
+      <inertia ixx="5e-5" ixy="0" ixz="0" iyy="1e-5" iyz="0" izz="5e-5"/>
+    </inertial>
+  </link>
+
+  <joint name="camera_joint" type="fixed">
+    <parent link="fr3_link8"/>
+    <child link="camera_link"/>
+    <origin xyz="${he_t['x']} ${he_t['y']} ${he_t['z']}" rpy="${he_roll} ${he_pitch} ${he_yaw}"/>
+  </joint>
+
+  <!-- ROS optical convention (z forward, x right, y down), as published by the RealSense driver. -->
+  <link name="camera_color_optical_frame"/>
+  <joint name="camera_color_optical_joint" type="fixed">
+    <parent link="camera_link"/>
+    <child link="camera_color_optical_frame"/>
+    <origin xyz="0 0 0" rpy="-1.5707963 0 -1.5707963"/>
+  </joint>
+
+  <!-- Color stream of a D435 (69.4 deg horizontal FOV). Needs the Sensors system in the world:
+       see worlds/empty_camera.sdf. Bridged to the real driver's topic names by the launch file. -->
+  <gazebo reference="camera_link">
+    <sensor name="realsense_color" type="camera">
+      <always_on>true</always_on>
+      <update_rate>30.0</update_rate>
+      <topic>/camera_sensor/image_raw</topic>
+      <ignition_frame_id>camera_color_optical_frame</ignition_frame_id>
+      <camera>
+        <horizontal_fov>1.2113</horizontal_fov>
+        <image>
+          <width>640</width>
+          <height>480</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip><near>0.05</near><far>10.0</far></clip>
+      </camera>
+    </sensor>
+  </gazebo>
+
+</robot>
