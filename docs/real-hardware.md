@@ -62,11 +62,16 @@ Things to know before you start:
    ```
 6. **Teaching by hand**: hand-guiding is locked while `joint_trajectory_controller` is active.
    Either jog through `/target_cartesian_pose`, or switch only that controller off
-   (gripper and state stay live):
+   (gripper and state stay live) with teach mode:
    ```bash
-   ros2 control set_controller_state joint_trajectory_controller inactive   # hand-guide and save poses
-   ros2 control set_controller_state joint_trajectory_controller active     # before replaying
+   ros2 service call /set_teach_mode std_srvs/srv/SetBool "{data: true}"    # hand-guide and save poses
+   ros2 service call /set_teach_mode std_srvs/srv/SetBool "{data: false}"   # before replaying
    ```
+   It refuses while a sequence runs, and replaying is refused while it is on. The same switch
+   is available from the chat ("enable teach mode") and as a gesture
+   ([gesture-control.md](gesture-control.md)). It sends the same request as
+   `ros2 control set_controller_state joint_trajectory_controller inactive|active`, which still
+   works; if that command fails from this machine, so does teach mode.
 
 ## UR10e
 

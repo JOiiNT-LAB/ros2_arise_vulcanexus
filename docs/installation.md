@@ -27,7 +27,7 @@ git clone https://github.com/JOiiNT-LAB/ros2_arise_vulcanexus.git
 cd ros2_arise_vulcanexus
 git submodule update --init --recursive
 
-docker compose build          # image ros2_arise:v2, takes a while (ROS deps, Ollama, Whisper, Pinocchio)
+docker compose build          # image ros2_arise:v2, takes a while (ROS deps, Ollama, Whisper, Pinocchio, MediaPipe)
 xhost +local:docker
 docker compose up -d          # container ros2_humble_vulcanexus_v2
 docker exec -it ros2_humble_vulcanexus_v2 bash
@@ -80,7 +80,7 @@ The in-house packages are Python: with `--symlink-install` most edits need no re
 only new files, new entry points or changed `setup.py`/`package.xml` do.
 
 ```bash
-colcon build --symlink-install --packages-select generic_arm_controller llm_app
+colcon build --symlink-install --packages-select generic_arm_controller llm_app hand_gestures
 ```
 
 ### Useful options

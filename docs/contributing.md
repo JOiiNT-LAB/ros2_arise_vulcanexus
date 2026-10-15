@@ -80,8 +80,10 @@ python3 -m pytest src/generic_arm_controller/test/test_ik_safety.py     # a sing
 ```
 
 Besides the ament linters (flake8, pep257, copyright), unit tests cover the pure-logic modules:
-`generic_arm_controller` (`test_ik_safety.py`, `test_hand_eye.py`) and `llm_app`
-(`test_intent_classifier.py`, `test_ollama_client.py`, `test_service_dispatch.py`). For anything that moves the robot, run the
+`generic_arm_controller` (`test_ik_safety.py`, `test_hand_eye.py`, `test_teach_mode.py`),
+`llm_app` (`test_intent_classifier.py`, `test_ollama_client.py`, `test_service_dispatch.py`) and
+`hand_gestures` (`test_image_conversion.py`, `test_gesture_labels.py`, `test_gesture_filter.py`,
+`test_command_mapping.py`, all passing the linters too). For anything that moves the robot, run the
 [validation tutorial](validation-tutorial.md) (`validate_pipeline`) in simulation.
 
 ## Keeping the documentation right

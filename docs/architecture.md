@@ -41,7 +41,8 @@ arm_gz_bringup/bringup.launch.py robot:=<r>              (simulation entry point
     ├── aruco_ros 'single' → TF aruco_marker
     ├── [enable_realsense] realsense2_camera rs_launch.py
     ├── [enable_qb]        qb_softhand_industry_driver
-    └── [enable_llm]       llm_app (3 s later, once the services exist)
+    ├── [enable_llm]       llm_app (3 s later, once the services exist)
+    └── [enable_gestures]  hand_gestures: v4l2_camera, hand_gesture_detector, gesture_commander
 ```
 
 ## Motion pipeline
@@ -103,15 +104,22 @@ Full workflow: [hand-eye-calibration.md](hand-eye-calibration.md).
 ```
 chatlive (typed)  ─┐
 Voice_command_node ┼─► action /skill/llm_app ─► skill_impl (lifecycle skill, launch_pal/std_skills)
-  (Whisper STT)    ┘          │
-                              ├─ intent_classifier: deterministic EN/IT keywords
+  (Whisper STT)    │          │
+gesture_commander ─┘          ├─ JSON intent (gestures): used as is
+  (hand_gestures)             ├─ intent_classifier: deterministic EN/IT keywords
                               ├─ fallback: ollama_client → local Mistral (Ollama in the container)
                               └─ service_dispatch: JSON intent → controller service
 ```
 
-There are 7 intents (save pose, save gripper action, gripper, execute tasks, clear poses,
-re-lock marker, system status). There is **no** "go to x, y, z" intent: Cartesian moves only go
-through `/target_cartesian_pose`. Details: [`llm_app` README](../ros2_ws/src/llm_app/README.md).
+There are 8 intents (save pose, save gripper action, gripper, execute tasks, clear poses,
+re-lock marker, system status, teach mode). There is **no** "go to x, y, z" intent: Cartesian
+moves only go through `/target_cartesian_pose`. Details:
+[`llm_app` README](../ros2_ws/src/llm_app/README.md).
+
+Hand gestures ([gesture-control.md](gesture-control.md)) are another front-end of the same skill:
+`hand_gesture_detector` publishes ros4hri `hri_msgs/Gesture` from a camera, and
+`gesture_commander` turns gesture events into JSON intents, with arm-and-confirm for the ones
+that move the arm.
 
 ## Package dependencies
 
@@ -120,8 +128,9 @@ generic_arm_interfaces  (srv: SavePose, GripperCommand)
    ▲                ▲
    │ server         │ client
 generic_arm_controller   llm_app   (llm_app does NOT depend on the controller)
-   ▲
-   │ includes its launch file
+   ▲                        ▲ action client of /skill/llm_app
+   │ includes its launch    │ (llm_app_skill_msgs)
+   │ file                hand_gestures   (also included by the controller launch, enable_gestures)
 arm_gz_bringup
 ```
 

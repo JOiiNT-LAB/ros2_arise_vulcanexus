@@ -24,6 +24,13 @@ export LD_LIBRARY_PATH=$(echo $LD_LIBRARY_PATH | tr ':' '\n' | grep -v openrobot
 and remove it from wherever it was made permanent. It belongs only in the full-build command,
 see [installation.md](installation.md#full-build-first-time-or-after-touching-c-packages).
 
+### `import cv2` / `cv_bridge` / `matplotlib` fails with "compiled using NumPy 1.x"
+The apt `python3-opencv`, `cv_bridge` and `python3-matplotlib` are built for NumPy 1.x, and the
+container has NumPy 2.x (needed by `pin`). The image installs pip `opencv-contrib-python` and
+`matplotlib`, which shadow the apt ones; `cv_bridge` has no pip replacement, so new Python code
+should decode `sensor_msgs/Image` itself (see `hand_gestures/image_conversion.py`). Never
+downgrade NumPy to fix it: that breaks Pinocchio.
+
 ### Full build fails on `libfranka` / `franka_gazebo_hardware`
 Pinocchio C++ not found: the `/opt/openrobots` exports are missing from that build command
 ([installation.md](installation.md#full-build-first-time-or-after-touching-c-packages)).
@@ -107,6 +114,16 @@ The gripper has not been homed since the bring-up started:
 Known limit of the current hand-eye calibration, see
 [hand-eye-calibration.md](hand-eye-calibration.md#current-status).
 
+### Hand gestures: nothing happens
+Check the chain one step at a time ([gesture-control.md](gesture-control.md)):
+`ros2 topic hz /gesture_camera/image_raw` (camera: `/dev/video0` exists in the container?),
+`ros2 topic echo /humans/bodies/operator/gesture` while showing a gesture (detector; with
+`publish_debug_image:=true` look at `/hand_gesture_detector/debug_image`), then
+`ros2 topic echo /gesture_commander/state` (commander). `FAILED: ... skill not available` means
+`llm_app` is not running (`enable_llm:=true`). A gesture is ignored while a command runs, and the
+risky ones only arm: confirm with 🤟 within 3 s. `FileNotFoundError: Gesture model not found`:
+the image predates the gesture support, rebuild it.
+
 ### RealSense not found
 `lsusb | grep RealSense` on the host, and `ros2 run realsense2_camera list_devices` (or the
 driver log) in the container. The container already mounts `/dev`; a camera plugged in after the
@@ -119,8 +136,10 @@ DDS discovery: same `ROS_DOMAIN_ID` (30) and `RMW_IMPLEMENTATION` on both machin
 If only `panda_gripper` is visible, the problem is on the RT PC side.
 
 ### Real FR3: can't move the arm by hand
-`joint_trajectory_controller` locks hand-guiding; set it `inactive` while teaching, see
-[real-hardware.md](real-hardware.md#checklist-in-order).
+`joint_trajectory_controller` locks hand-guiding: turn teach mode on
+(`/set_teach_mode`, the chat or the 👎 + 🤟 gesture) while teaching, see
+[real-hardware.md](real-hardware.md#checklist-in-order). `/execute_saved_tasks` refuses to run
+until teach mode is off again.
 
 ### Franka FCI timeouts (driver on this machine)
 The host kernel must be PREEMPT_RT (`uname -a`), the container settings alone are not enough,

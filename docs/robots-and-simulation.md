@@ -39,6 +39,7 @@ ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3 rviz:=true
 | `enable_realsense` | `false` | start the RealSense driver (real camera only) |
 | `enable_qb` | `false` | start the QB SoftHand Industry driver |
 | `enable_llm` | `true` | start `llm_app`, 3 s after the control nodes |
+| `enable_gestures` | `false` | hand gesture control from the webcam `/dev/video0` ([gesture-control.md](gesture-control.md)); needs `enable_llm` |
 | `open_chat` | `false` | also open `ros2 run llm_app chatlive` in a `terminator` window after 8 s (needs X11) |
 | `rviz` | `false` | RViz with robot, TF and camera image (only `fr3.launch.py` uses it) |
 | `marker_id` | `26` | ArUco marker id |

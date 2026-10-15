@@ -20,7 +20,7 @@ ROS2 Service Call
 🤖 Robot executes
 ```
 
-It transforms natural language commands into **7 ROS2 intents**:
+It transforms natural language commands into **8 ROS2 intents**:
 
 | Intent | Description | Example |
 |--------|-------------|---------|
@@ -31,6 +31,17 @@ It transforms natural language commands into **7 ROS2 intents**:
 | **execute_tasks** | Execute saved sequence | "Execute tasks" |
 | **system_status** | Report whether arm/gripper/camera are connected | "Is everything connected?" |
 | **relock_marker** | Re-lock the ArUco marker pose (object was moved during teaching) | "Re-lock the marker" |
+| **teach_mode** | Hand-guiding on/off (robots whose profile has a `teach_mode_controller`: `fr3_real`) | "Enable teach mode", "disattiva la guida manuale" |
+
+Non-language front-ends send the intent itself instead of a sentence: `skill_data` holding a JSON
+object with a string `"intent"` (e.g. `{"intent": "save_pose", "save_mode": 0}`) skips the rules
+and the LLM and goes straight to the dispatcher, which validates it like any other intent. The
+hand gesture commander ([`hand_gestures`](../hand_gestures/README.md)) works this way. Plain
+text is never read as JSON.
+
+Every failure (a result `value` starting with `Error`, or no JSON from the model) also sets the
+result's `std_skills/Result.error_code` to `ROS_EOTHER`, with the text in `error_msg`, so
+programmatic callers need not parse the text. The goal's `meta.caller` is logged.
 
 ---
 
@@ -52,6 +63,8 @@ implementing the logic itself:
 ┌─────────────────────────────────────────────────────────────────┐
 │              skill_impl.py — LlmAppSkillImpl.run_skill()         │
 │                                                                   │
+│  0. intent_classifier.parse_structured_intent(text)              │
+│     skill_data already a JSON intent → used as is                │
 │  1. intent_classifier.parse_intent_rule_based(text)              │
 │     deterministic EN/IT keyword rules → JSON, or None            │
 │                       ↓ (None = not recognized)                  │
@@ -67,7 +80,7 @@ implementing the logic itself:
       ┌──────────┬───────────────┬────────────────┬───────────────┐
       ↓          ↓               ↓                ↓                ↓
 /save_pose  /gripper/command  /execute_saved_tasks  /clear_saved_poses  /relock_marker
-/save_gripper_action                              (all generic_arm_controller)
+/save_gripper_action  /set_teach_mode             (all generic_arm_controller)
 ```
 
 | Module | Responsibility |
@@ -251,13 +264,14 @@ for a robot arm and a gripper.
 Output JSON with:
 {
   "intent": "save_pose" | "save_gripper" | "gripper" | "clear_poses" | "execute_tasks"
-            | "system_status" | "relock_marker" | "none",
+            | "system_status" | "relock_marker" | "teach_mode" | "none",
   "save_mode": 0 | 1,
   "task_name": "<string>",
   "reference_frame": "<string or empty>",
   "command": "open" | "close" | "move",
   "position": <float 0.0 to 1.0>,
-  "gripper_type": "auto" | "robotiq" | "rg2" | "softhand" | "franka_hand"
+  "gripper_type": "auto" | "robotiq" | "rg2" | "softhand" | "franka_hand",
+  "enable": true | false
 }
 
 RULES FOR SAVE_MODE (only when intent is "save_pose"):
@@ -488,6 +502,27 @@ of timing out silently:
 
 ---
 
+### Intent: `teach_mode`
+
+Switches hand-guiding on or off, so poses can be taught by moving the arm by hand:
+
+```json
+{
+  "intent": "teach_mode",
+  "enable": true
+}
+```
+
+Calls `/set_teach_mode` (`std_srvs/SetBool`, served by `task_executor_node_complete`), which
+deactivates or reactivates the profile's `teach_mode_controller`. Only `fr3_real` has one: on the
+other robots the service refuses, and it also refuses while a sequence is running
+(`/execute_saved_tasks` is in turn refused while teach mode is on). Like `/relock_marker`, a
+missing service is reported instead of blocking. The rules need an explicit direction ("enable /
+attiva / on" or "disable / disattiva / off" next to "teach mode", "hand guiding", "guida manuale",
+"modalità insegnamento"); "teach mode" alone goes to the LLM.
+
+---
+
 ## 📊 Realistic Workflow: Picking
 
 ### Step 1: Start system
@@ -558,6 +593,7 @@ or the `Model '...'` check keeps looking for `mistral`.
 - `/relock_marker` (std_srvs/Trigger) — optional, checked at call time rather than blocking
   `on_configure()`; only needed for the `relock_marker` intent, and only present on a recent enough
   `task_saving_node_complete`
+- `/set_teach_mode` (std_srvs/SetBool) — optional in the same way; only for the `teach_mode` intent
 
 ---
 

@@ -94,7 +94,7 @@ bringup.launch.py robot:=<r>
       /target_cartesian_pose → ik_trajectory_node (IK + safety checks) → FollowJointTrajectory
       /save_pose, /execute_saved_tasks → task saving / executor nodes
       /gripper/command → gripper_node        aruco_single → TF aruco_marker
-      llm_app: chat / voice → intent → the services above
+      llm_app: chat / voice / hand gestures → intent → the services above
 ```
 
 Details: [docs/architecture.md](docs/architecture.md).
@@ -113,7 +113,9 @@ Details: [docs/architecture.md](docs/architecture.md).
 | change code, work with submodules, run tests | [docs/contributing.md](docs/contributing.md) |
 | topics, services, parameters of the control stack | [`generic_arm_controller`](ros2_ws/src/generic_arm_controller/README.md) |
 | the service definitions | [`generic_arm_interfaces`](ros2_ws/src/generic_arm_interfaces/README.md) |
+| control the arm with hand gestures (webcam), teach by hand on the FR3 | [docs/gesture-control.md](docs/gesture-control.md) |
 | the natural-language interface | [`llm_app`](ros2_ws/src/llm_app/README.md) |
+| the gesture nodes and their mapping file | [`hand_gestures`](ros2_ws/src/hand_gestures/README.md) |
 | the calibration node | [`handeye_ros2`](ros2_ws/src/vision/handeye_ros2/README.md) |
 | why the real FR3 has its own URDF package | [`franka_description_panda_legacy`](ros2_ws/src/robots/franka/franka_description_panda_legacy/README.md) |
 
