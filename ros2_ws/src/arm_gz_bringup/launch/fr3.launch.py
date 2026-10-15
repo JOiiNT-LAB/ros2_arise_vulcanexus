@@ -7,7 +7,7 @@ from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchD
     OpaqueFunction, RegisterEventHandler
 from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit, OnShutdown
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, PythonExpression
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 
@@ -45,6 +45,9 @@ def generate_launch_description():
     Needs IGN_IP=127.0.0.1 in this container, otherwise the Gazebo GUI never sees its server
     (docker-compose.yml sets it).
     """
+    gz_gui_arg = DeclareLaunchArgument(
+        'gz_gui', default_value='true',
+        description='Open the Gazebo window (false: simulation server only, e.g. with RViz)')
     rviz_arg = DeclareLaunchArgument('rviz', default_value='false',
                                      description='Open RViz with robot, TF and camera image')
 
@@ -59,7 +62,10 @@ def generate_launch_description():
         get_package_share_directory('arm_gz_bringup'), 'worlds', 'empty_camera.sdf')
     gazebo = IncludeLaunchDescription(
         PathJoinSubstitution([FindPackageShare('ros_gz_sim'), 'launch', 'gz_sim.launch.py']),
-        launch_arguments={'gz_args': f'{world_file} -r'}.items(),
+        launch_arguments={'gz_args': [
+            f'{world_file} -r',
+            PythonExpression(["'' if '", LaunchConfiguration('gz_gui'), "' == 'true' else ' -s'"]),
+        ]}.items(),
     )
 
     spawn = Node(
@@ -79,6 +85,20 @@ def generate_launch_description():
         arguments=[
             'joint_trajectory_controller',
             '--controller-type', 'joint_trajectory_controller/JointTrajectoryController',
+            '--param-file',
+            PathJoinSubstitution([FindPackageShare('arm_gz_bringup'), 'config',
+                                  'fr3_controllers_gz.yaml']),
+            '-c', '/controller_manager',
+            '--controller-manager-timeout', '30',
+        ],
+        output='screen',
+    )
+
+    franka_gripper_controller = Node(
+        package='controller_manager', executable='spawner',
+        arguments=[
+            'franka_gripper',
+            '--controller-type', 'effort_controllers/GripperActionController',
             '--param-file',
             PathJoinSubstitution([FindPackageShare('arm_gz_bringup'), 'config',
                                   'fr3_controllers_gz.yaml']),
@@ -123,13 +143,15 @@ def generate_launch_description():
     ]))
 
     return LaunchDescription([
+        gz_gui_arg,
         rviz_arg,
         gazebo,
         OpaqueFunction(function=_robot_state_publisher),
         spawn,
         RegisterEventHandler(OnProcessExit(
             target_action=spawn,
-            on_exit=[joint_state_broadcaster, joint_trajectory_controller])),
+            on_exit=[joint_state_broadcaster, joint_trajectory_controller,
+                     franka_gripper_controller])),
         camera_bridge,
         base_alias,
         rviz,
