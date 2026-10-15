@@ -294,8 +294,9 @@ generic_arm_controller/config/robots/<robot>.yaml        → kinematics/topics p
 # UR10e (default)
 ros2 launch arm_gz_bringup bringup.launch.py robot:=ur10e
 
-# Franka Research 3
-ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3
+# Franka Research 3 — includes the real robot's eye-in-hand camera (placed with the real
+# hand-eye calibration); add rviz:=true to open RViz with robot, TF and camera image
+ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3 rviz:=true
 ```
 
 Optional flags (same for every robot):
@@ -307,9 +308,10 @@ Optional flags (same for every robot):
 | `enable_qb` | `false` | Starts the QB Softhand Industry driver |
 | `enable_llm` | `true` | Starts the LLM natural-language interface (`llm_app`), delayed 3s after control nodes |
 | `open_chat` | `false` | Also opens `ros2 run llm_app chatlive` automatically in a new `terminator` window (8s delay). Requires X11/DISPLAY, same as RViz/Gazebo (`xhost +local:docker`) — only useful with `enable_llm:=true` |
+| `rviz` | `false` | Opens RViz with the robot, TF and camera image. Only the FR3 launch uses it; other robots ignore it |
 | `marker_id` | `26` | ArUco marker id to detect (`aruco_single` node, started always) |
 | `marker_size` | `0.15` | ArUco marker side in meters |
-| `aruco_image_topic` | `/camera/camera/color/image_raw` | Image topic for `aruco_ros` — defaults match the real RealSense driver; for the Gazebo camera use `/camera_sensor/realsense_camera/image_raw` |
+| `aruco_image_topic` | `/camera/camera/color/image_raw` | Image topic for `aruco_ros` — defaults match the real RealSense driver, and so does the FR3 simulation; only the UR10e Gazebo camera needs `/camera_sensor/realsense_camera/image_raw` |
 | `aruco_camera_info_topic` | `/camera/camera/color/camera_info` | `camera_info` topic for `aruco_ros` (Gazebo: `/camera_sensor/realsense_camera/camera_info`) |
 
 Example — Franka with vision enabled, LLM interface off:
@@ -330,7 +332,7 @@ Once running, the **same** commands (Cartesian pose publishing, pose saving, tas
 |-------|----------------------|--------------------------|
 | `urdf_package` | `ur_description` | `franka_description` |
 | `base_frame` | `base_link` | `fr3_link0` |
-| `end_effector_frame` | `tool0` | `fr3_hand_tcp` (with Franka Hand) |
+| `end_effector_frame` | `tool0` | `fr3_link8` (the flange, like `panda_link8` on the real robot, so saved poses mean the same in sim and real) |
 | `default_gripper_type` | `robotiq` | `franka_hand` |
 | `action_server_name` | `/joint_trajectory_controller/follow_joint_trajectory` | `/joint_trajectory_controller/follow_joint_trajectory` |
 
@@ -488,7 +490,8 @@ ArUco detection is **already started** by `bringup.launch.py` (via `generic_arm_
 # real RealSense (defaults: marker_id 26, marker_size 0.15m, /camera/camera/color/* topics)
 ros2 launch arm_gz_bringup bringup.launch.py robot:=ur10e enable_realsense:=true
 
-# Gazebo camera instead (the sim publishes different topics — see ur10e.launch.py's gz bridge)
+# UR10e Gazebo camera instead (that sim publishes different topics — see ur10e.launch.py's gz bridge;
+# the FR3 sim already uses the real topic names, nothing to override)
 ros2 launch arm_gz_bringup bringup.launch.py robot:=ur10e \
   marker_id:=0 marker_size:=0.1778 \
   aruco_image_topic:=/camera_sensor/realsense_camera/image_raw \
@@ -510,6 +513,20 @@ ros2 service call /calibration_take_pose std_srvs/srv/Empty {}
 ros2 service call /calibrate std_srvs/srv/Empty {}
 ```
 For the full workflow, node parameters (`camera_root_frame` and why it matters) and requirements, see [`vision/handeye_ros2`'s own README](ros2_ws/src/vision/handeye_ros2/README.md).
+
+Once you have a result, check it and install it with the tools of `generic_arm_controller` (run inside the container):
+```bash
+# 4. (optional) record the fixed marker while the arm moves, and score the calibrations:
+#    the marker must stay still in the base frame; exit code 1 above --max-spread-mm (default 5)
+ros2 run generic_arm_controller capture_hand_eye  --robot fr3_real
+ros2 run generic_arm_controller evaluate_hand_eye --capture <capture.json> --robot fr3_real \
+  ros2_ws/calibration_results/hand_eye_calibration_ws_results.yaml
+
+# 5. install it: checks the file, shows the change vs the one in use, keeps a backup
+ros2 run generic_arm_controller install_hand_eye --robot fr3_real --dry-run   # preview only
+ros2 run generic_arm_controller install_hand_eye --robot fr3_real
+```
+Then relaunch (`robot:=fr3_real` for the real robot, `robot:=fr3` for the simulation): both read the same calibration. See [Hand-Eye Calibration](#hand-eye-calibration-1) under Configuration for where the files live.
 
 ### Gripper Control (generic — works for whichever gripper is configured)
 ```bash
@@ -572,14 +589,15 @@ Edit `ros2_ws/src/generic_arm_controller/config/robots/<robot>.yaml`, e.g. `ur10
 ```
 
 ### Hand-Eye Calibration
-The stack reads a **per-robot** calibration file, `ros2_ws/src/generic_arm_controller/calibration_results/hand_eye_transform_<robot>.yaml` (currently `..._ur10e.yaml` and `..._fr3_real.yaml`), and publishes it as a `static_transform_publisher`. ⚠️ If the file for the selected `robot:=` is missing, `robot_vision_ik_traj_setup.launch.py` raises `FileNotFoundError` and the whole bring-up aborts.
+The stack reads a **per-robot** calibration file, `ros2_ws/src/generic_arm_controller/calibration_results/hand_eye_transform_<robot>.yaml` (currently `..._ur10e.yaml` and `..._fr3_real.yaml`), and publishes it as a `static_transform_publisher`. ⚠️ If the file for the selected `robot:=` is missing, `robot_vision_ik_traj_setup.launch.py` raises `FileNotFoundError` and the whole bring-up aborts — except for profiles with `hand_eye_tf_from_urdf: true` (the FR3 simulation, see below), whose camera TF comes from the robot model.
 
-The calibration node writes its result elsewhere (`ros2_ws/calibration_results/hand_eye_calibration_ws_results.yaml` + a copy in its own package share), so after a new calibration copy it into place under the per-robot name and rebuild:
+The calibration node writes its result elsewhere (`ros2_ws/calibration_results/hand_eye_calibration_ws_results.yaml` + a copy in its own package share), so after a new calibration install it under the per-robot name with the provided tool (it checks the file, shows the difference from the one in use and keeps a backup in `ros2_ws/calibration_results/history/`; no rebuild is needed on a `--symlink-install` build):
 ```bash
-cp ros2_ws/calibration_results/hand_eye_calibration_ws_results.yaml \
-   ros2_ws/src/generic_arm_controller/calibration_results/hand_eye_transform_ur10e.yaml
-colcon build --packages-select generic_arm_controller
+ros2 run generic_arm_controller install_hand_eye --robot ur10e --dry-run   # preview
+ros2 run generic_arm_controller install_hand_eye --robot ur10e
 ```
+
+**Real FR3 and simulation share one file.** `robot:=fr3` (simulation) has no calibration file of its own: the camera is part of the simulated robot model (`arm_gz_bringup/urdf/fr3_camera.gazebo.xacro`) and is placed by reading `hand_eye_transform_fr3_real.yaml`, the file of the real robot. So install the calibration with `--robot fr3_real` and both follow. In simulation the camera sits exactly where the file says, so only the real robot can tell you whether a calibration is good.
 
 ### Network Parameters
 In `docker-compose.yml`:
