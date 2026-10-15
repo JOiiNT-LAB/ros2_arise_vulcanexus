@@ -30,6 +30,13 @@ def generate_launch_description():
     enable_realsense_arg = DeclareLaunchArgument('enable_realsense', default_value='false')
     enable_qb_arg = DeclareLaunchArgument('enable_qb', default_value='false')
     enable_llm_arg = DeclareLaunchArgument('enable_llm', default_value='true')
+    enable_gestures_arg = DeclareLaunchArgument(
+        'enable_gestures', default_value='false',
+        description=(
+            'Hand gesture control from the webcam (hand_gestures package); its commands '
+            'go through llm_app, so it needs enable_llm:=true.'
+        ),
+    )
     open_chat_arg = DeclareLaunchArgument(
         'open_chat', default_value='false',
         description=(
@@ -66,6 +73,7 @@ def generate_launch_description():
             'enable_realsense': LaunchConfiguration('enable_realsense'),
             'enable_qb': LaunchConfiguration('enable_qb'),
             'enable_llm': LaunchConfiguration('enable_llm'),
+            'enable_gestures': LaunchConfiguration('enable_gestures'),
         }.items(),
     )
 
@@ -95,6 +103,7 @@ def generate_launch_description():
         enable_realsense_arg,
         enable_qb_arg,
         enable_llm_arg,
+        enable_gestures_arg,
         open_chat_arg,
         rviz_arg,
         sim_bringup,

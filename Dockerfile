@@ -40,7 +40,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ros-humble-ament-cmake-clang-format ros-humble-ament-cmake-auto ros-humble-ament-cmake \
     ros-humble-librealsense2 ros-humble-control-toolbox \
     ros-humble-vision-opencv ros-humble-image-transport ros-humble-image-view \
-    ros-humble-hri-msgs ros-humble-hri-rviz ros-humble-hri \
+    ros-humble-hri-msgs ros-humble-hri-rviz ros-humble-hri ros-humble-v4l2-camera \
     ros-humble-gazebo-ros-pkgs \
     ros-humble-rosidl-default-generators \
     ros-humble-rosidl-generator-c \
@@ -69,6 +69,18 @@ RUN curl -fsSL https://ollama.com/install.sh | sh
 # ("numpy.dtype size changed") in qualsiasi nodo Python che importa scipy
 # (es. hand_eye_calibration_ros2, che usa scipy.spatial.transform.Rotation).
 RUN pip install --no-cache-dir ollama pin openai-whisper sounddevice pyaudio numpy "scipy>=1.13" librosa rpk setuptools==58.2.0
+
+# Hand gesture control (hand_gestures package): MediaPipe with its pip OpenCV, plus a pip
+# matplotlib because mediapipe imports it at start-up and the apt one - like the apt cv2 and
+# cv_bridge - is built for NumPy 1.x and fails next to the NumPy 2.x installed above.
+# Pinned: pip otherwise picks OpenCV 5.x. No in-house code imports cv2 or cv_bridge.
+RUN pip install --no-cache-dir mediapipe==0.10.35 opencv-contrib-python==4.13.0.92 matplotlib==3.10.9
+# MediaPipe canned gesture model (Apache-2.0), read by hand_gesture_detector (model_path).
+RUN mkdir -p /opt/mediapipe && \
+    curl -fsSL -o /opt/mediapipe/gesture_recognizer.task \
+      https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task && \
+    echo "97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482  /opt/mediapipe/gesture_recognizer.task" \
+      | sha256sum -c -
 
 # Pinocchio (libreria C++ di dinamica robotica): non esiste un pacchetto ros-humble-pinocchio,
 # serve dal repository apt di robotpkg. Richiesta da libfranka e franka_gazebo_hardware.
