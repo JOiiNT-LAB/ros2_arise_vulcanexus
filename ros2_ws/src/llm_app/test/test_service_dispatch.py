@@ -43,11 +43,12 @@ class _Status:
         return 'status report'
 
 
-def _make(response=None, relock_ready=True):
+def _make(response=None, relock_ready=True, teach_ready=True):
     """Dispatcher whose wait_future returns `response` (None simulates a timeout)."""
     clients = {name: _FakeClient() for name in (
         'save_pose', 'gripper', 'clear_poses', 'execute_tasks', 'save_gripper')}
     clients['relock_marker'] = _FakeClient(ready=relock_ready)
+    clients['teach_mode'] = _FakeClient(ready=teach_ready)
     dispatcher = ServiceDispatcher(
         save_pose_client=clients['save_pose'],
         gripper_client=clients['gripper'],
@@ -55,6 +56,7 @@ def _make(response=None, relock_ready=True):
         execute_tasks_client=clients['execute_tasks'],
         save_gripper_client=clients['save_gripper'],
         relock_marker_client=clients['relock_marker'],
+        teach_mode_client=clients['teach_mode'],
         wait_future=lambda future, timeout=None: response,
         status_checker=_Status(),
         logger=_Logger())
@@ -144,8 +146,39 @@ def test_system_status_does_not_call_a_service():
     {'intent': 'gripper', 'command': ['open']},
     {'intent': 'save_gripper', 'command': 'open', 'position': -0.1},
     {'intent': 'gripper', 'command': 'open', 'gripper_type': 7},
+    {'intent': 'teach_mode'},
+    {'intent': 'teach_mode', 'enable': 'true'},
+    {'intent': 'teach_mode', 'enable': 1},
 ])
 def test_invalid_payload_is_rejected_without_calling_anything(payload):
     dispatcher, clients = _make(_ok())
     assert dispatcher.dispatch(payload).startswith('Error')
     assert _no_requests(clients)
+
+
+@pytest.mark.parametrize('enable', [True, False])
+def test_teach_mode_sends_the_requested_state(enable):
+    dispatcher, clients = _make(_ok('teach mode updated'))
+    assert dispatcher.dispatch({'intent': 'teach_mode', 'enable': enable}) == 'teach mode updated'
+    assert [r.data for r in clients['teach_mode'].requests] == [enable]
+
+
+def test_teach_mode_when_service_missing():
+    dispatcher, clients = _make(_ok(), teach_ready=False)
+    assert dispatcher.dispatch({'intent': 'teach_mode', 'enable': True}).startswith('Error')
+    assert not clients['teach_mode'].requests
+
+
+def test_teach_mode_without_client_is_reported():
+    dispatcher, _ = _make(_ok())
+    dispatcher._teach_mode_client = None  # dispatcher built by an older caller
+    assert dispatcher.dispatch({'intent': 'teach_mode', 'enable': True}).startswith('Error')
+
+
+def test_teach_mode_timeout_and_failure_are_reported():
+    dispatcher, _ = _make(response=None)
+    result = dispatcher.dispatch({'intent': 'teach_mode', 'enable': True})
+    assert result.startswith('Error: Timeout')
+    dispatcher, _ = _make(SimpleNamespace(success=False, message='executing'))
+    result = dispatcher.dispatch({'intent': 'teach_mode', 'enable': True})
+    assert result.startswith('Error') and 'executing' in result

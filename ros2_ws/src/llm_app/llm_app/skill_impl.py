@@ -14,13 +14,22 @@ from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.action import ActionServer, GoalResponse
 
 from llm_app_skill_msgs.action import LlmApp
+from std_skills.msg import Result as SkillResult
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from generic_arm_interfaces.srv import SavePose, GripperCommand
-from std_srvs.srv import Trigger
+from std_srvs.srv import SetBool, Trigger
 
 from llm_app import intent_classifier, ollama_client
 from llm_app.system_status import SystemStatusChecker
 from llm_app.service_dispatch import ServiceDispatcher
+
+_NO_JSON_MESSAGE = "No valid JSON obtained from the model"
+
+
+def _is_failure(result_msg: str) -> bool:
+    """Every failure of run_skill/ServiceDispatcher starts with "Error"."""
+    return result_msg.startswith("Error") or result_msg == _NO_JSON_MESSAGE
+
 
 # ---------------------------------------------------------------------------
 # Main node
@@ -100,14 +109,18 @@ class LlmAppSkillImpl(Node):
 
     def run_skill(self, skill_data: str, goal_handle=None):
         self.get_logger().info(f"Executing skill with input: {skill_data}")
-        json_data = intent_classifier.parse_intent_rule_based(skill_data)
+        json_data = intent_classifier.parse_structured_intent(skill_data)
         if json_data:
-            self.get_logger().info(f"Intent resolved without the LLM (rules): {json_data}")
+            self.get_logger().info(f"Structured intent received: {json_data}")
         else:
+            json_data = intent_classifier.parse_intent_rule_based(skill_data)
+            if json_data:
+                self.get_logger().info(f"Intent resolved without the LLM (rules): {json_data}")
+        if not json_data:
             self._publish_feedback(goal_handle, "🤔 Interpreting command via Ollama (mistral)...")
             json_data = ollama_client.ask_ollama(skill_data, logger=self.get_logger())
         if not json_data:
-            return "No valid JSON obtained from the model"
+            return _NO_JSON_MESSAGE
         if isinstance(json_data, dict) and json_data.get("intent") == "none":
             # Refused by the rules (negated command): no service call, no feedback.
             return json_data.get("message", "Command not executed.")
@@ -125,12 +138,19 @@ class LlmAppSkillImpl(Node):
         return GoalResponse.ACCEPT
 
     def on_request_exec(self, goal_handle):
+        caller = goal_handle.request.meta.caller or "unknown"
         self.get_logger().info(
-            f"Executing skill with data: {goal_handle.request.skill_data}"
+            f"Executing skill with data: {goal_handle.request.skill_data} (caller: {caller})"
         )
         result_msg = self.run_skill(goal_handle.request.skill_data, goal_handle)
         goal_handle.succeed()
-        return LlmApp.Result(value=result_msg)
+        result = LlmApp.Result(value=result_msg)
+        # Mirror failures in the std_skills error code, so programmatic callers
+        # (e.g. the gesture commander) don't have to parse the text.
+        if _is_failure(result_msg):
+            result.result.error_code = SkillResult.ROS_EOTHER
+            result.result.error_msg = result_msg
+        return result
 
     # ------------------------------------------------------------------
     # Lifecycle
@@ -168,6 +188,13 @@ class LlmAppSkillImpl(Node):
             Trigger, '/relock_marker', callback_group=self._cb_group
         )
 
+        # /set_teach_mode (task_executor_node_complete.py): no blocking wait,
+        # same reason as /relock_marker - robots without teach mode and older
+        # controllers don't offer it.
+        self.teach_mode_client = self.create_client(
+            SetBool, '/set_teach_mode', callback_group=self._cb_group
+        )
+
         self.gripper_client = self.create_client(
             GripperCommand, '/gripper/command', callback_group=self._cb_group
         )
@@ -201,6 +228,7 @@ class LlmAppSkillImpl(Node):
             execute_tasks_client=self.execute_tasks_client,
             save_gripper_client=self.save_gripper_client,
             relock_marker_client=self.relock_marker_client,
+            teach_mode_client=self.teach_mode_client,
             wait_future=self._wait_future,
             status_checker=self._status_checker,
             logger=self.get_logger(),

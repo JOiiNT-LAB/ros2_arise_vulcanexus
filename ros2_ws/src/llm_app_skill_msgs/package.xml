@@ -43,7 +43,7 @@
     <skill content-type="json">
       {
         "id": "llm_app",
-        "description": "{{id}} skill definition. [Write here what the skill is doing].",
+        "description": "Arm and gripper commands for the generic_arm_controller stack: save poses and gripper actions, run the saved sequence, clear it, re-lock the marker, teach mode on/off, system status. The result's error_code is ROS_EOTHER when the command failed.",
         "version": "0.1.0",
         "interface": "action",
         "default_interface_path": "/skill/llm_app",
@@ -53,7 +53,7 @@
             {
             "name": "skill_data",
             "type": "string",
-            "description": "This parameter indicates..."
+            "description": "Either a natural-language command (EN/IT; rules first, then the local LLM) or a JSON intent such as {\"intent\": \"save_pose\", \"save_mode\": 0}, dispatched as is (used by non-language front-ends, e.g. hand gestures)."
             }
         ]},
         "functional_domains": [

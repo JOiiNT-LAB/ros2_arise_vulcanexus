@@ -126,7 +126,54 @@ def test_no_destructive_false_positive(text):
     ({'intent': 'execute_tasks'}, 'Executing'),
     ({'intent': 'system_status'}, 'Checking'),
     ({'intent': 'relock_marker'}, 'Re-locking'),
+    ({'intent': 'teach_mode', 'enable': True}, 'Enabling teach mode'),
+    ({'intent': 'teach_mode', 'enable': False}, 'Disabling teach mode'),
     ({'intent': 'something_else'}, "'something_else'"),
 ])
 def test_describe_intent(intent_json, fragment):
     assert fragment in ic.describe_intent(intent_json)
+
+
+@pytest.mark.parametrize('text, enable', [
+    ('enable teach mode', True),
+    ('teach mode on', True),
+    ('start hand guiding', True),
+    ('attiva la modalità insegnamento', True),
+    ('entra in guida manuale', True),
+    ('teach mode off', False),
+    ('disable teach mode', False),
+    ('deactivate hand-guiding', False),
+    ('disattiva la guida manuale', False),
+    ('esci dalla modalità insegnamento', False),
+])
+def test_teach_mode(text, enable):
+    assert ic.parse_intent_rule_based(text) == {'intent': 'teach_mode', 'enable': enable}
+
+
+@pytest.mark.parametrize('text', ['teach mode', 'turn teach mode on and off'])
+def test_teach_mode_without_a_clear_direction_is_left_to_the_llm(text):
+    assert ic.parse_intent_rule_based(text) is None
+
+
+def test_negated_teach_mode_is_refused():
+    assert ic.parse_intent_rule_based("don't enable teach mode")['intent'] == 'none'
+
+
+@pytest.mark.parametrize('text, expected', [
+    ('{"intent": "save_pose", "save_mode": 0}', {'intent': 'save_pose', 'save_mode': 0}),
+    ('  {"intent": "teach_mode", "enable": true} ', {'intent': 'teach_mode', 'enable': True}),
+])
+def test_structured_intent(text, expected):
+    assert ic.parse_structured_intent(text) == expected
+
+
+@pytest.mark.parametrize('text', [
+    'save position',          # plain text goes through the rules as before
+    '["intent", "save_pose"]',
+    '{"save_mode": 0}',
+    '{"intent": 3}',
+    '{not json',
+    '',
+])
+def test_not_a_structured_intent(text):
+    assert ic.parse_structured_intent(text) is None

@@ -18,20 +18,21 @@ instead of reading them from `self`.
 """
 
 from generic_arm_interfaces.srv import SavePose, GripperCommand
-from std_srvs.srv import Trigger
+from std_srvs.srv import SetBool, Trigger
 
 
 class ServiceDispatcher:
 
     def __init__(self, *, save_pose_client, gripper_client, clear_poses_client,
                  execute_tasks_client, save_gripper_client, relock_marker_client,
-                 wait_future, status_checker, logger):
+                 wait_future, status_checker, logger, teach_mode_client=None):
         self._save_pose_client = save_pose_client
         self._gripper_client = gripper_client
         self._clear_poses_client = clear_poses_client
         self._execute_tasks_client = execute_tasks_client
         self._save_gripper_client = save_gripper_client
         self._relock_marker_client = relock_marker_client
+        self._teach_mode_client = teach_mode_client
         self._wait_future = wait_future
         self._status_checker = status_checker
         self._logger = logger
@@ -149,6 +150,25 @@ class ServiceDispatcher:
             if res is None:
                 return "Error: Timeout during relock_marker"
             return res.message if res.success else f"Error in relock_marker: {res.message}"
+
+        # ---- teach_mode ------------------------------------------------
+        # Hand-guiding on/off (/set_teach_mode in task_executor_node_complete).
+        # Like /relock_marker the service may be missing (robot without teach
+        # mode, older controller): report it instead of waiting.
+        elif intent == "teach_mode":
+            enable = json_data.get("enable")
+            if not isinstance(enable, bool):
+                return 'Error: teach_mode needs "enable": true or false.'
+            if (self._teach_mode_client is None
+                    or not self._teach_mode_client.service_is_ready()):
+                return ("Error: /set_teach_mode not available "
+                        "(task executor not started or older version).")
+            res = self._wait_future(
+                self._teach_mode_client.call_async(SetBool.Request(data=enable))
+            )
+            if res is None:
+                return "Error: Timeout during teach_mode"
+            return res.message if res.success else f"Error in teach_mode: {res.message}"
 
         # ---- system_status ---------------------------------------------
         elif intent == "system_status":

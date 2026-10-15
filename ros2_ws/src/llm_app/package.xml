@@ -39,6 +39,8 @@
 
   <exec_depend>llm_app_skill_msgs</exec_depend>
   <exec_depend>generic_arm_interfaces</exec_depend>
+  <exec_depend>std_skills</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>

@@ -17,6 +17,7 @@ lives in ollama_client.py.
 """
 
 import re
+import json
 import difflib
 
 # ---------------------------------------------------------------------------
@@ -48,6 +49,16 @@ _STATUS_WORDS  = (r'\bstatus\w*', r'\bstato\w*', r'\bconnect\w*',
 _RELOCK_WORDS  = (r'\brelock\w*', r'\block\w*', r'\baggancia\w*',
                    r'\baggancio\w*', r'\briaggancia\w*', r'\briaggancio\w*',
                    r'\bririlev\w*', r'\briguarda\w*')
+# Teach mode (hand-guiding: /set_teach_mode). The direction must be explicit:
+# "teach mode" alone is ambiguous and is left to the LLM. Leading \b only, so
+# "deactivate"/"disattiva"/"disabilita" never match the enable words.
+_TEACH_WORDS = (r'\bteach\w*', r'\binsegn\w*', r'\bhand[- ]?guid\w*',
+                r'\bguida manuale\b', r'\bfree[- ]?driv\w*')
+_ENABLE_WORDS = (r'\benabl\w*', r'\bactivat\w*', r'\bon\b', r'\bstart\w*',
+                 r'\benter\w*', r'\battiv\w*', r'\babilit\w*', r'\bentra\w*')
+_DISABLE_WORDS = (r'\bdisabl\w*', r'\bdeactivat\w*', r'\boff\b', r'\bstop\w*',
+                  r'\bexit\w*', r'\bleav\w*', r'\bdisattiv\w*',
+                  r'\bdisabilit\w*', r'\besc[ie]\b')
 
 
 # A negated command ("don't execute", "non eseguire") must never trigger the
@@ -111,6 +122,29 @@ def _looks_like_typo_of(text: str, roots, min_ratio: float = 0.6) -> bool:
     return False
 
 
+def parse_structured_intent(text: str):
+    """
+    Return the intent dict if `text` is already a JSON intent, else None.
+
+    Non-language front-ends (e.g. the hand gesture commander) send the
+    resolved intent as a JSON object such as {"intent": "save_pose",
+    "save_mode": 0}: it skips the rules and the LLM and goes straight to the
+    dispatcher, which validates its fields like any other intent. Plain text
+    is never treated as structured, so typed and spoken commands are
+    unaffected.
+    """
+    s = text.strip()
+    if not s.startswith("{"):
+        return None
+    try:
+        data = json.loads(s)
+    except ValueError:
+        return None
+    if isinstance(data, dict) and isinstance(data.get("intent"), str):
+        return data
+    return None
+
+
 def parse_intent_rule_based(text: str):
     """
     Return the intent JSON for `text`, or None to let the LLM decide.
@@ -138,6 +172,12 @@ def _match_intent(t: str):
 
     if _has_any(t, _RELOCK_WORDS) and _has_any(t, _MARKER_WORDS):
         return {"intent": "relock_marker"}
+
+    if _has_any(t, _TEACH_WORDS):
+        enable, disable = _has_any(t, _ENABLE_WORDS), _has_any(t, _DISABLE_WORDS)
+        if enable == disable:
+            return None  # no direction, or both: let the LLM decide
+        return {"intent": "teach_mode", "enable": enable}
 
     if _has_any(t, _CLEAR_WORDS):
         return {"intent": "clear_poses"}
@@ -209,4 +249,8 @@ def describe_intent(json_data) -> str:
         return "📡 Checking connected systems (arm / gripper / camera)..."
     if intent == "relock_marker":
         return "🎯 Re-locking the marker pose (look at the marker)..."
+    if intent == "teach_mode":
+        if json_data.get("enable") is True:
+            return "🖐️  Enabling teach mode (the arm can be guided by hand)..."
+        return "🔒 Disabling teach mode (trajectory controller back on)..."
     return f"⚙️  Processing intent '{intent}'..."
