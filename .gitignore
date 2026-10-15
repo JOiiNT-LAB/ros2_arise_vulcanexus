@@ -4,6 +4,10 @@ install/
 log/
 .colcon/
 
+# Python bytecode (generated)
+__pycache__/
+*.pyc
+
 # OS / IDE files
 *.swp
 *.swo
