@@ -41,6 +41,13 @@ def test_sunrise_mapping_loads():
     assert not mapping.commands['sunrise:up'].confirm
 
 
+def test_demo_mapping_loads():
+    mapping = load_mapping(os.path.join(os.path.dirname(__file__), '..', 'config',
+                                        'demo_mapping.yaml'))
+    assert set(mapping.commands) == {'OPEN_PALM', 'CLOSED_FIST'}
+    assert mapping.cancel_gesture != 'OPEN_PALM'
+
+
 def test_default_mapping_loads():
     mapping = load_mapping(DEFAULT_MAPPING)
     assert mapping.confirm_gesture == 'LOVE' and mapping.cancel_gesture == 'OPEN_PALM'

@@ -1,0 +1,18 @@
+# Demo mapping: the open hand opens the gripper, the fist closes it. Nothing is recorded and
+# nothing needs confirming, so the effect is immediate. For demonstrations only: in normal use
+# the open palm is a cancel gesture (it is the hand shape most often shown by accident), see
+# gesture_mapping.yaml.
+#   ros2 launch hand_gestures hand_gestures.launch.py mapping_file:=<share>/config/demo_mapping.yaml
+
+confirm_gesture: LOVE
+cancel_gesture: THUMB_DOWN
+
+gestures:
+  OPEN_PALM:
+    description: open the gripper
+    intents:
+      - {intent: gripper, command: open}
+  CLOSED_FIST:
+    description: close the gripper
+    intents:
+      - {intent: gripper, command: close}
