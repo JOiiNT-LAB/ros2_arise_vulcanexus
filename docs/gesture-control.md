@@ -63,6 +63,11 @@ Default mapping (`hand_gestures/config/gesture_mapping.yaml`, editable):
 A gesture fires when it is held still for about 0.6 s, then not again until the hand changes
 or leaves the image. One command runs at a time: gestures made while it runs are ignored.
 
+The confirm window is shorter than it looks: no gesture fires during the first second after
+arming (`cooldown_s`) and 🤟 must then be held 0.6 s, so switch to 🤟 as soon as `armed: ...`
+appears. If it keeps expiring, raise `confirm_window_s` in the mapping file (restart the launch,
+no rebuild).
+
 To save marker-relative poses instead, set `save_mode: 1` and `reference_frame: aruco_marker` on
 the thumb-up intent. Clearing the saved poses and re-locking the marker are deliberately not
 mapped: use the chat or the voice for those.
@@ -80,6 +85,22 @@ mapped: use the chat or the voice for those.
   step and speed in the IK, and the `llm_app` field validation.
 - Teach mode is refused while a sequence runs, and a sequence is refused while teach mode is
   on.
+
+## Trying it in simulation
+
+The simulated arm can't be guided by hand, so move it between saves by publishing a flange pose
+(`fr3_link8`) in the base frame, keeping the current orientation (read it from `/fk_pose`):
+
+```bash
+ros2 topic pub --once /target_cartesian_pose geometry_msgs/msg/PoseStamped \
+  "{header: {frame_id: 'fr3_link0'}, pose: {position: {x: 0.45, y: 0.2, z: 0.4}, orientation: {x: 0.9239, y: -0.3827, z: 0.0, w: 0.0}}}"
+```
+
+Then 👍 to save it, ✊ / ✌️ for the gripper, and ☝️ then 🤟 to replay. The sequence is the whole
+`ros2_ws/src/task_result/robot_poses_ws.json`, including poses saved earlier on the real robot;
+marker-relative ones fail in Gazebo (no marker) and stop the replay there. The saving node reads
+that file only at startup and rewrites it from memory at every save, so after editing it by hand
+restart the launch before the next save, or the removed entries come back.
 
 ## Teaching by demonstration on the real FR3
 
