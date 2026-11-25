@@ -35,8 +35,12 @@ the LLM and the webcam gestures. Leave it alone (logs only); Ctrl+C at the end.
 
 ```bash
 ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3 world:=pick_demo.sdf \
-  marker_id:=26 marker_size:=0.05 enable_llm:=true enable_gestures:=true
+  marker_id:=26 marker_size:=0.05 enable_llm:=true enable_gestures:=true publish_debug_image:=true
 ```
+
+`publish_debug_image:=true` adds the webcam image with the hand skeleton and the recognized
+gesture (`/hand_gesture_detector/debug_image`, see terminal 3), about 3-4 fps with Gazebo
+running.
 
 Wait for these log lines: three `Configured and activated`, `grasp_cube found: released from
 the hand, ready.` and `LLM mistral loaded`.
@@ -52,12 +56,29 @@ open: `aruco_single` only processes images while something subscribes to its out
 
 ```bash
 ros2 run rqt_image_view rqt_image_view /aruco_single/result &
+ros2 run rqt_image_view rqt_image_view /hand_gesture_detector/debug_image &   # gestures
 ```
+
+**Terminal 4 (optional): voice.** Commands spoken into the laptop microphone, one sentence at a
+time with a short pause after it. They go to the same skill as the chat.
+
+```bash
+ros2 run llm_app Voice_command_node --ros-args -p language:=it
+```
+
+- `language:=it` is required: the default is English.
+- Whisper `base` mishears Italian. "Apri la pinza" became "apri la pinta" or "apri la pilienza",
+  and Mistral still opened the gripper, about 5-7 s per command. A garbled sentence ("più di la
+  piensa") is refused and nothing moves.
+- `whisper_model:=small` transcribes better, but on a 6 GB GPU it doesn't fit next to Mistral
+  and Gazebo (CUDA out of memory). On the CPU (`CUDA_VISIBLE_DEVICES=` in front) it is slower.
+  The demo uses `base`.
+- Run only one voice node: two can't share the microphone.
 
 ### Sequence
 
-✍️ = type in the chat (terminal 2), ⌨️ = command in terminal 3, ✋ = gesture in front of the
-webcam. Each `goto_cube` prints `Arrived.` when the arm is there: wait for it before saving.
+✍️ = type in the chat (terminal 2, or say it with the voice node), ⌨️ = command in terminal 3,
+✋ = gesture in front of the webcam. Each `goto_cube` prints `Arrived.` when the arm is there: wait for it before saving.
 
 The pick poses are saved **relative to the marker**, so the robot finds the cube wherever it is.
 The drop poses are saved **relative to the robot base**, so the cube always ends in the green
@@ -90,7 +111,7 @@ Optional opening: ✍️ `è tutto collegato?` (system status).
 
 Notes:
 - Using the chat for poses and gestures for the gripper puts two input channels in the same
-  video; the voice client works too.
+  video; the voice is a third (short commands like *"apri la pinza"* work best).
 - In the chat, *"apri la pinza e salvalo"* only **records** the opening: use ✌️, which does both.
 - The confirm window is tight: switch to 🤟 as soon as the chat/log shows `armed: ...`.
 
