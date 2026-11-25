@@ -68,7 +68,9 @@ RUN curl -fsSL https://ollama.com/install.sh | sh
 # aggiornato a una 2.x qui sotto - risultato: ImportError ABI a runtime
 # ("numpy.dtype size changed") in qualsiasi nodo Python che importa scipy
 # (es. hand_eye_calibration_ros2, che usa scipy.spatial.transform.Rotation).
-RUN pip install --no-cache-dir ollama pin openai-whisper sounddevice pyaudio numpy "scipy>=1.13" librosa rpk setuptools==58.2.0
+# pin (Pinocchio for the Python nodes) is pinned like robotpkg's Pinocchio below, so a rebuild
+# doesn't change the IK library under generic_arm_controller.
+RUN pip install --no-cache-dir ollama pin==4.1.0 openai-whisper sounddevice pyaudio numpy "scipy>=1.13" librosa rpk setuptools==58.2.0
 
 # Hand gesture control (hand_gestures package): MediaPipe with its pip OpenCV, plus a pip
 # matplotlib because mediapipe imports it at start-up and the apt one - like the apt cv2 and
@@ -93,10 +95,18 @@ RUN git clone https://github.com/TactigonTeam/Tactigon-Sunrise.git /opt/sunrise_
 
 # Pinocchio (libreria C++ di dinamica robotica): non esiste un pacchetto ros-humble-pinocchio,
 # serve dal repository apt di robotpkg. Richiesta da libfranka e franka_gazebo_hardware.
+# Pinned: at runtime libfranka and franka_gazebo_hardware come from the host workspace
+# bind-mounted over ~/ros2_ws (the image's own build below is hidden by it), so they keep
+# linking the .so version they were built with (libpinocchio_*.so.X.Y.Z). An unpinned
+# rebuild moved 3.9.0 -> 4.1.0 (2026-11-25): the Gazebo hardware plugin stopped loading and
+# the simulated FR3 fell. robotpkg keeps old versions, so the pin keeps building. To upgrade:
+# change PINOCCHIO_VERSION, rebuild the image, then rebuild those two packages (see below).
+ARG PINOCCHIO_VERSION=4.1.0
 RUN curl -fsSL http://robotpkg.openrobots.org/packages/debian/robotpkg.key | apt-key add -
 RUN echo "deb [arch=amd64] http://robotpkg.openrobots.org/packages/debian/pub $(lsb_release -cs) robotpkg" \
     > /etc/apt/sources.list.d/robotpkg.list && \
-    apt-get update && apt-get install -y --no-install-recommends robotpkg-py310-pinocchio \
+    apt-get update && apt-get install -y --no-install-recommends \
+    robotpkg-pinocchio=${PINOCCHIO_VERSION} robotpkg-py310-pinocchio=${PINOCCHIO_VERSION} \
     libgtest-dev libgmock-dev && \
     rm -rf /var/lib/apt/lists/*
 
