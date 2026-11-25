@@ -18,7 +18,8 @@ It shows:
 | Grasping | not simulated. When the gripper closes with the fingertips within 4 cm of the cube centre, `sim_grasp` fixes the cube to the hand (Gazebo `DetachableJoint`); opening releases it. |
 
 Pieces:
-- `arm_gz_bringup/worlds/pick_demo.sdf`: table and `grasp_cube`;
+- `arm_gz_bringup/worlds/pick_demo.sdf`: table, `grasp_cube` and a drop zone drawn on the table
+  (green 14 × 14 cm outline at 0.45, 0.25; visual only);
 - `models/grasp_cube`: 6 cm cube with ArUco `ARUCO_MIP_36h12` id 26 (5 cm) on top;
 - `scripts/sim_grasp.py`, `scripts/goto_cube.py`;
 - the DetachableJoint in `urdf/fr3_camera.gazebo.xacro`;
@@ -50,24 +51,26 @@ Wait for these log lines before starting:
 **2. Clean start.** Chat: *"cancella le pose salvate"*. This backs up the old file to
 `task_result/backup_poses_*.json`.
 
-**3. Teach** (each pose is saved relative to the marker). The gripper starts **closed** in
-Gazebo, so open it first:
+**3. Teach.** The pick poses are saved **relative to the marker**, so the robot finds the cube
+wherever it is. The drop poses are saved **relative to the robot base**, so the cube always ends
+in the green drop zone drawn on the table. The gripper starts **closed** in Gazebo, so open it
+first:
 
-| Step | Command | Save |
+| Step | Command | Save (chat) |
 |---|---|---|
 | open | ✌️ (opens and records it; in chat, *"apri la pinza e salvalo"* only records) | – |
-| approach | `ros2 run arm_gz_bringup goto_cube` (15 cm above, marker in view) | chat *"salva la posa rispetto al marker"* |
-| grasp | `goto_cube --height 0` | same |
+| approach | `ros2 run arm_gz_bringup goto_cube` (15 cm above, marker in view) | *"salva la posa rispetto al marker"* |
+| grasp | `goto_cube --height 0` | *"salva la posa rispetto al marker"* |
 | close | ✊ (closes and records; log: `cube attached`) | – |
-| lift | `goto_cube --height 0.15` | save relative to the marker |
-| above place | `goto_cube --dy 0.2 --table --height 0.15` | same |
-| place | `goto_cube --table --height 0` | same |
+| lift | `goto_cube --height 0.15` | *"salva la posa rispetto al marker"* |
+| above the zone | `goto_cube --zone --height 0.15` | *"salva la posa"* (base) |
+| drop | `goto_cube --zone --height 0` | *"salva la posa"* |
 | open | ✌️ (log: `cube released`) | – |
-| retreat | `goto_cube --height 0.15` | save relative to the marker |
+| retreat | `goto_cube --height 0.15` | *"salva la posa"* |
 
-The first marker-relative save locks the marker, and all poses of the sequence use that lock
-(`marker_lock_mode: once`). Using the chat for poses and gestures for the gripper puts two input
-channels in the same video. The voice client works too.
+The first marker-relative save locks the marker, and all marker poses of the sequence use that
+lock (`marker_lock_mode: once`). Using the chat for poses and gestures for the gripper puts two
+input channels in the same video. The voice client works too.
 
 **4. Move the cube** (any spot the camera can see from the viewing pose, any yaw):
 
@@ -83,11 +86,10 @@ ros2 topic pub --once /target_cartesian_pose geometry_msgs/msg/PoseStamped \
 ```
 
 **6. Replay**: ☝️ then 🤟 within 3 s (or chat *"esegui la sequenza"*). The executor locks the
-marker in its new place and the robot picks the cube there, then places it 20 cm to the cube's
-side, rotated with it.
+marker in its new place, the robot picks the cube there and drops it in the zone.
 
-Tested on 2026-11-25: cube moved by (−5, −12) cm and rotated 30°; replay `9 OK, 0 failed`,
-cube placed about 1.5 cm from the expected spot.
+Tested on 2026-11-25: cube moved to (0.55, −0.15) and rotated −20°; replay `9 OK, 0 failed`,
+cube dropped 1.5 cm from the zone centre (zone 14 × 14 cm).
 
 ## Troubleshooting
 

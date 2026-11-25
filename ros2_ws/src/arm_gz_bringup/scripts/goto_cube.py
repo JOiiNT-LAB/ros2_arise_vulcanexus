@@ -10,6 +10,7 @@ Then save the pose as usual: chat, voice or gestures.
   goto_cube                       # 15 cm above the cube, hand pointing down (marker in view)
   goto_cube --height 0            # grasp: fingertips at the cube centre
   goto_cube --height 0.15         # lift (with the cube attached it follows the hand)
+  goto_cube --zone --height 0     # place in the drop zone drawn on the table
   goto_cube --dy 0.2 --height 0 --table   # place 20 cm to the left, on the table
   goto_cube --move-cube 0.45 -0.15 [--yaw 30]   # move the cube itself (versatility scene)
 
@@ -31,6 +32,7 @@ from tf2_msgs.msg import TFMessage
 BASE_FRAME = 'fr3_link0'        # = Gazebo world frame in pick_demo.sdf
 TCP_OFFSET_M = 0.1034           # fr3_hand -> fr3_hand_tcp, along the hand z (pointing down)
 TABLE_CUBE_Z = 0.231            # cube centre resting on the table (top at 0.20, cube 6 cm)
+DROP_ZONE_XY = (0.45, 0.25)     # centre of the drop zone drawn on the table (pick_demo.sdf)
 # Flange orientation with the hand pointing down, fingers along the world y axis (home pose).
 DOWN_Q = (0.9238795, -0.3826834, 0.0, 0.0)   # x, y, z, w
 WORLD = 'pick_demo'
@@ -53,10 +55,13 @@ def _mul(a, b):
             aw * bw - ax * bx - ay * by - az * bz)
 
 
-def flange_target(cube_pos, cube_q, height, dx=0.0, dy=0.0, table=False):
-    """Flange position and orientation that put the TCP `height` above the cube centre."""
+def flange_target(cube_pos, cube_q, height, dx=0.0, dy=0.0, table=False, zone=False):
+    """Flange position and orientation that put the TCP `height` above the cube centre
+    (or above where the cube centre would be on the table / in the drop zone)."""
     x, y, z = cube_pos
-    z = TABLE_CUBE_Z if table else z
+    if zone:
+        x, y = DROP_ZONE_XY
+    z = TABLE_CUBE_Z if (table or zone) else z
     tcp = (x + dx, y + dy, z + height)
     # The cube is square: any multiple of 90 deg grasps it, take the closest to the home yaw.
     yaw = (_yaw_of(cube_q) + math.pi / 4) % (math.pi / 2) - math.pi / 4
@@ -120,6 +125,9 @@ def main():
     parser.add_argument('--table', action='store_true',
                         help='height measured from a cube resting on the table, not from the '
                              'cube itself (to place a cube the hand is holding)')
+    parser.add_argument('--zone', action='store_true',
+                        help='target the drop zone drawn on the table instead of the cube '
+                             '(height measured from a cube resting there)')
     parser.add_argument('--move-cube', nargs=2, type=float, metavar=('X', 'Y'),
                         help='move the cube onto the table at X, Y instead of moving the arm')
     parser.add_argument('--yaw', type=float, default=0.0, help='cube yaw for --move-cube [deg]')
@@ -138,7 +146,7 @@ def main():
             sys.exit(1)
         p, o = node.cube.translation, node.cube.rotation
         pos, q = flange_target((p.x, p.y, p.z), (o.x, o.y, o.z, o.w),
-                               args.height, args.dx, args.dy, args.table)
+                               args.height, args.dx, args.dy, args.table, args.zone)
 
         target = PoseStamped()
         target.header.frame_id = BASE_FRAME
