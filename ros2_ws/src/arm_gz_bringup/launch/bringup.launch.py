@@ -54,13 +54,24 @@ def generate_launch_description():
         ),
     )
 
+    world_arg = DeclareLaunchArgument(
+        'world', default_value='empty_camera.sdf',
+        description=(
+            'Gazebo world in arm_gz_bringup/worlds (fr3 only; ur10e uses world_file). '
+            'pick_demo.sdf: table + cube with an ArUco marker, see docs/demo-pick-sim.md.'
+        ),
+    )
+
     robot = LaunchConfiguration('robot')
 
     sim_bringup = IncludeLaunchDescription(
         PathJoinSubstitution([
             FindPackageShare('arm_gz_bringup'), 'launch', [robot, '.launch.py'],
         ]),
-        launch_arguments={'rviz': LaunchConfiguration('rviz')}.items(),
+        launch_arguments={
+            'rviz': LaunchConfiguration('rviz'),
+            'world': LaunchConfiguration('world'),
+        }.items(),
     )
 
     controller_bringup = IncludeLaunchDescription(
@@ -106,6 +117,7 @@ def generate_launch_description():
         enable_gestures_arg,
         open_chat_arg,
         rviz_arg,
+        world_arg,
         sim_bringup,
         controller_bringup,
         chat_window,

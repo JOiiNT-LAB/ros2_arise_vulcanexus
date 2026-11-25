@@ -22,6 +22,11 @@ if(BUILD_TESTING)
   set(ament_cmake_cpplint_FOUND TRUE)
   ament_lint_auto_find_test_dependencies()
 endif()
-install(DIRECTORY urdf launch config worlds rviz
+install(DIRECTORY urdf launch config worlds rviz models
   DESTINATION share/${PROJECT_NAME})
+# Pick demo helpers: `ros2 run arm_gz_bringup sim_grasp | goto_cube`
+install(PROGRAMS scripts/sim_grasp.py
+  DESTINATION lib/${PROJECT_NAME} RENAME sim_grasp)
+install(PROGRAMS scripts/goto_cube.py
+  DESTINATION lib/${PROJECT_NAME} RENAME goto_cube)
 ament_package()

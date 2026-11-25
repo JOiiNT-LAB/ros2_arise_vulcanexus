@@ -13,7 +13,15 @@ from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 
 
-def _gazebo(context, world_file):
+def _world_file(context):
+    """Resolve the world launch arg: a file name in arm_gz_bringup/worlds, or a full path."""
+    world = LaunchConfiguration('world').perform(context)
+    if os.path.sep in world:
+        return world
+    return os.path.join(get_package_share_directory('arm_gz_bringup'), 'worlds', world)
+
+
+def _gazebo(context):
     """
     Start Gazebo without a shell in between, so it stops with the launch.
 
@@ -37,7 +45,7 @@ def _gazebo(context, world_file):
     for var in ('GZ_SIM_RESOURCE_PATH', 'IGN_GAZEBO_RESOURCE_PATH'):
         env[var] = os.pathsep.join([os.environ.get(var, ''), model_paths])
 
-    args = [world_file, '-r']
+    args = [_world_file(context), '-r']
     if LaunchConfiguration('gz_gui').perform(context) != 'true':
         args.append('-s')
     return [ExecuteProcess(
@@ -64,7 +72,7 @@ def _robot_state_publisher(context):
         executable='robot_state_publisher',
         name='robot_state_publisher',
         output='both',
-        parameters=[{'robot_description': description}],
+        parameters=[{'robot_description': description, 'use_sim_time': True}],
     )]
 
 
@@ -86,17 +94,20 @@ def generate_launch_description():
         description='Open the Gazebo window (false: simulation server only, e.g. with RViz)')
     rviz_arg = DeclareLaunchArgument('rviz', default_value='false',
                                      description='Open RViz with robot, TF and camera image')
+    # The default empty.sdf has no Sensors system: the camera would never render.
+    world_arg = DeclareLaunchArgument(
+        'world', default_value='empty_camera.sdf',
+        description='World in arm_gz_bringup/worlds (or a full path); pick_demo.sdf: table + '
+                    'cube with an ArUco marker for the pick demo')
 
-    # Same resource path franka_gazebo_bringup sets, so package://franka_description resolves.
+    # Same resource path franka_gazebo_bringup sets, so package://franka_description resolves,
+    # plus our models (model://grasp_cube).
     os.environ['GZ_SIM_RESOURCE_PATH'] = os.pathsep.join([
         os.path.dirname(get_package_share_directory('franka_description')),
         get_package_share_directory('franka_gazebo_bringup'),
+        os.path.join(get_package_share_directory('arm_gz_bringup'), 'models'),
     ])
-
-    # The default empty.sdf has no Sensors system: the camera would never render.
-    world_file = os.path.join(
-        get_package_share_directory('arm_gz_bringup'), 'worlds', 'empty_camera.sdf')
-    gazebo = OpaqueFunction(function=_gazebo, args=[world_file])
+    gazebo = OpaqueFunction(function=_gazebo)
 
     spawn = Node(
         package='ros_gz_sim', executable='create',
@@ -151,6 +162,34 @@ def generate_launch_description():
         output='screen',
     )
 
+    # Sim time: the camera images carry Gazebo's clock, and marker_lock rejects detections older
+    # than marker_max_tf_age_s against the node clock, so the stack runs on /clock in simulation
+    # (use_sim_time in config/robots/fr3.yaml). Pick demo: grasp attach/detach commands to the
+    # FR3's DetachableJoint, and the poses of the moving models (the cube) in the world frame
+    # (= fr3_link0) as a TFMessage on /sim/model_poses: one transform per model, child_frame_id
+    # = model name. Not on /tf, which must stay the robot's. Only pick_demo.sdf publishes it.
+    sim_bridge = Node(
+        package='ros_gz_bridge', executable='parameter_bridge', name='sim_bridge',
+        arguments=[
+            '/clock@rosgraph_msgs/msg/Clock[ignition.msgs.Clock',
+            '/fr3/grasp/attach@std_msgs/msg/Empty]ignition.msgs.Empty',
+            '/fr3/grasp/detach@std_msgs/msg/Empty]ignition.msgs.Empty',
+            '/fr3/finger_joint2/cmd_pos@std_msgs/msg/Float64]ignition.msgs.Double',
+            '/world/pick_demo/dynamic_pose/info@tf2_msgs/msg/TFMessage[ignition.msgs.Pose_V',
+        ],
+        remappings=[('/world/pick_demo/dynamic_pose/info', '/sim/model_poses')],
+        output='screen',
+    )
+
+    # Second finger mirror (Fortress ignores the URDF mimic, see fr3_camera.gazebo.xacro) and
+    # fake grasp for the pick demo: attaches the cube when the gripper closes near it (idle
+    # when the world has no grasp_cube).
+    sim_grasp = Node(
+        package='arm_gz_bringup', executable='sim_grasp',
+        parameters=[{'use_sim_time': True}],
+        output='screen',
+    )
+
     # The real robot calls its base panda_link0 (legacy naming), poses saved there reference it.
     base_alias = Node(
         package='tf2_ros', executable='static_transform_publisher',
@@ -164,12 +203,14 @@ def generate_launch_description():
         arguments=['-d', PathJoinSubstitution([FindPackageShare('arm_gz_bringup'), 'rviz',
                                                'fr3_camera.rviz'])],
         condition=IfCondition(LaunchConfiguration('rviz')),
+        parameters=[{'use_sim_time': True}],
         output='screen',
     )
 
     return LaunchDescription([
         gz_gui_arg,
         rviz_arg,
+        world_arg,
         gazebo,
         OpaqueFunction(function=_robot_state_publisher),
         spawn,
@@ -178,6 +219,8 @@ def generate_launch_description():
             on_exit=[joint_state_broadcaster, joint_trajectory_controller,
                      franka_gripper_controller])),
         camera_bridge,
+        sim_bridge,
+        sim_grasp,
         base_alias,
         rviz,
     ])

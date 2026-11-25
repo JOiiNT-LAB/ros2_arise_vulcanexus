@@ -80,4 +80,39 @@
     </sensor>
   </gazebo>
 
+  <!-- Second finger. fr3_finger_joint2 is a URDF <mimic> of joint1: Gazebo Fortress doesn't
+       enforce mimic joints and only joint1 is in ros2_control, so joint2 stayed closed in the
+       middle of the hand (it landed on top of objects instead of around them). sim_grasp copies
+       joint1's position to this controller; same effort PID as franka_gripper
+       (config/fr3_controllers_gz.yaml), so it also stops against an object. -->
+  <gazebo>
+    <plugin filename="ignition-gazebo-joint-position-controller-system"
+            name="ignition::gazebo::systems::JointPositionController">
+      <joint_name>fr3_finger_joint2</joint_name>
+      <topic>/fr3/finger_joint2/cmd_pos</topic>
+      <p_gain>200</p_gain>
+      <i_gain>0</i_gain>
+      <d_gain>2</d_gain>
+      <cmd_max>20</cmd_max>
+      <cmd_min>-20</cmd_min>
+    </plugin>
+  </gazebo>
+
+  <!-- Pick demo (worlds/pick_demo.sdf): grasping is not simulated. This joint fixes grasp_cube
+       to the hand on /fr3/grasp/attach and releases it on /fr3/grasp/detach; sim_grasp sends
+       them when the gripper closes near the cube / opens. The hand and the flange are fixed
+       links merged into fr3_link7 by the URDF -> SDF conversion, hence the parent link.
+       Without a grasp_cube in the world the plugin stays idle. -->
+  <gazebo>
+    <plugin filename="ignition-gazebo-detachable-joint-system"
+            name="ignition::gazebo::systems::DetachableJoint">
+      <parent_link>fr3_link7</parent_link>
+      <child_model>grasp_cube</child_model>
+      <child_link>link</child_link>
+      <attach_topic>/fr3/grasp/attach</attach_topic>
+      <detach_topic>/fr3/grasp/detach</detach_topic>
+      <suppress_child_warning>true</suppress_child_warning>
+    </plugin>
+  </gazebo>
+
 </robot>

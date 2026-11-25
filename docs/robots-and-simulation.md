@@ -84,9 +84,16 @@ fight the new ones.
 - The camera is bridged to the real RealSense topic names (`/camera/camera/color/...`), so the
   defaults work unchanged.
 - `panda_link0` is published as an alias of `fr3_link0`, so absolute poses saved on the real
-  robot (`source_frame: panda_link0`) replay in simulation. Marker-relative poses do not replay
-  yet: there is no marker in the world and the stack doesn't run on sim time (no `/clock`
-  bridge; `marker_lock.py` compares wall time with image stamps).
+  robot (`source_frame: panda_link0`) replay in simulation.
+- The FR3 sim runs on **sim time**: `fr3.launch.py` bridges `/clock` and the `fr3` profile sets
+  `use_sim_time`. The camera images carry Gazebo's clock, and `marker_lock.py` rejects
+  detections older than `marker_max_tf_age_s` against the node clock.
+- Pick demo (`world:=pick_demo.sdf`): table + cube with an ArUco marker, fake grasp
+  (`DetachableJoint` + `sim_grasp`), `goto_cube` to teach poses, marker-relative teach and
+  replay. See [demo-pick-sim.md](demo-pick-sim.md).
+- The second finger (`fr3_finger_joint2`, a URDF mimic) is driven by a Gazebo
+  `JointPositionController` that `sim_grasp` keeps equal to joint1. Fortress ignores mimic
+  joints, so without it the finger stayed closed.
 - Controllers: `gz_ros2_control` accepts a `position` command interface for the FR3 but the arm
   doesn't move, so `arm_gz_bringup/config/fr3_controllers_gz.yaml` uses **`effort` + PID gains**,
   and `fr3.launch.py` spawns `joint_trajectory_controller` itself.
