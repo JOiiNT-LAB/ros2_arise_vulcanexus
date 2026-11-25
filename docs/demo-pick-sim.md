@@ -25,68 +25,77 @@ Pieces:
 - the DetachableJoint in `urdf/fr3_camera.gazebo.xacro`;
 - sim time: `/clock` bridge in `fr3.launch.py` and `use_sim_time` in `generic_arm_controller/config/robots/fr3.yaml`.
 
-## Start
+## Tutorial (tested end to end on 2026-11-25)
+
+Three terminals, each opened with `docker exec -it ros2_humble_vulcanexus_v2 bash`
+(`xhost +local:docker` on the host first).
+
+**Terminal 1: everything.** Gazebo (robot, table, cube, green drop zone), the control stack,
+the LLM and the webcam gestures. Leave it alone (logs only); Ctrl+C at the end.
 
 ```bash
-# terminal 1: simulation + control stack + LLM (+ gestures from the laptop webcam)
 ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3 world:=pick_demo.sdf \
   marker_id:=26 marker_size:=0.05 enable_llm:=true enable_gestures:=true
-# terminal 2: camera view with the detected marker. Keep it open: aruco_single only
-# processes images while something subscribes to one of its outputs.
-ros2 run rqt_image_view rqt_image_view /aruco_single/result
-# terminal 3: chat
+```
+
+Wait for these log lines: three `Configured and activated`, `grasp_cube found: released from
+the hand, ready.` and `LLM mistral loaded`.
+
+**Terminal 2: the chat.**
+
+```bash
 ros2 run llm_app chatlive
-# terminal 4: goto_cube and the other commands below
 ```
 
-Wait for these log lines before starting:
-- three lines `Configured and activated`;
-- `grasp_cube found: released from the hand, ready.`;
-- `LLM mistral loaded`.
+**Terminal 3: camera view and arm moves.** The camera window stays open on its own. Keep it
+open: `aruco_single` only processes images while something subscribes to its outputs.
 
-## Script
+```bash
+ros2 run rqt_image_view rqt_image_view /aruco_single/result &
+```
 
-**1. Status.** Chat: *"è tutto collegato?"*
+### Sequence
 
-**2. Clean start.** Chat: *"cancella le pose salvate"*. This backs up the old file to
-`task_result/backup_poses_*.json`.
+✍️ = type in the chat (terminal 2), ⌨️ = command in terminal 3, ✋ = gesture in front of the
+webcam. Each `goto_cube` prints `Arrived.` when the arm is there: wait for it before saving.
 
-**3. Teach.** The pick poses are saved **relative to the marker**, so the robot finds the cube
-wherever it is. The drop poses are saved **relative to the robot base**, so the cube always ends
-in the green drop zone drawn on the table. The gripper starts **closed** in Gazebo, so open it
-first:
+The pick poses are saved **relative to the marker**, so the robot finds the cube wherever it is.
+The drop poses are saved **relative to the robot base**, so the cube always ends in the green
+zone.
 
-| Step | Command | Save (chat) |
+**Teach**
+
+| # | Input | What happens |
 |---|---|---|
-| open | ✌️ (opens and records it; in chat, *"apri la pinza e salvalo"* only records) | – |
-| approach | `ros2 run arm_gz_bringup goto_cube` (15 cm above, marker in view) | *"salva la posa rispetto al marker"* |
-| grasp | `goto_cube --height 0` | *"salva la posa rispetto al marker"* |
-| close | ✊ (closes and records; log: `cube attached`) | – |
-| lift | `goto_cube --height 0.15` | *"salva la posa rispetto al marker"* |
-| above the zone | `goto_cube --zone --height 0.15` | *"salva la posa"* (base) |
-| drop | `goto_cube --zone --height 0` | *"salva la posa"* |
-| open | ✌️ (log: `cube released`) | – |
-| retreat | `goto_cube --height 0.15` | *"salva la posa"* |
+| 1 | ✍️ `cancella le pose salvate` | empty sequence (old file backed up to `task_result/backup_poses_*.json`) |
+| 2 | ✋ ✌️ V | opens the gripper and records it (it starts **closed** in Gazebo) |
+| 3 | ⌨️ `ros2 run arm_gz_bringup goto_cube` <br> ✍️ `salva la posa rispetto al marker` | approach, 15 cm above the cube; the marker is boxed in the camera window. The first marker save locks the marker. |
+| 4 | ⌨️ `ros2 run arm_gz_bringup goto_cube --height 0` <br> ✍️ `salva la posa rispetto al marker` | grasp pose |
+| 5 | ✋ ✊ fist | closes the gripper and records it; the cube attaches (log: `cube attached`) |
+| 6 | ⌨️ `ros2 run arm_gz_bringup goto_cube --height 0.15` <br> ✍️ `salva la posa rispetto al marker` | lift |
+| 7 | ⌨️ `ros2 run arm_gz_bringup goto_cube --zone --height 0.15` <br> ✍️ `salva la posa` | above the drop zone (base frame) |
+| 8 | ⌨️ `ros2 run arm_gz_bringup goto_cube --zone --height 0` <br> ✍️ `salva la posa` | drop pose |
+| 9 | ✋ ✌️ V | opens and records it; the cube is released in the zone (log: `cube released`) |
+| 10 | ⌨️ `ros2 run arm_gz_bringup goto_cube --height 0.15` <br> ✍️ `salva la posa` | retreat |
 
-The first marker-relative save locks the marker, and all marker poses of the sequence use that
-lock (`marker_lock_mode: once`). Using the chat for poses and gestures for the gripper puts two
-input channels in the same video. The voice client works too.
+**Replay on a moved cube** (the key scene)
 
-**4. Move the cube** (any spot the camera can see from the viewing pose, any yaw):
+| # | Input | What happens |
+|---|---|---|
+| 11 | ⌨️ `ros2 run arm_gz_bringup goto_cube --move-cube 0.55 -0.15 --yaw -20` | the cube moves elsewhere on the table (any spot the camera sees from step 12, any yaw) |
+| 12 | ⌨️ `ros2 topic pub --once /target_cartesian_pose geometry_msgs/msg/PoseStamped "{header: {frame_id: fr3_link0}, pose: {position: {x: 0.40, y: 0.0, z: 0.60}, orientation: {x: 0.9239, y: -0.3827, z: 0.0, w: 0.0}}}"` | viewing pose: the camera must see the marker when the sequence starts |
+| 13 | ✋ ☝️ index up, then 🤟 "I love you" within 3 s <br> (or ✍️ `esegui la sequenza`) | the robot locks the marker in its new place, picks the cube there and drops it in the green zone |
 
-```bash
-ros2 run arm_gz_bringup goto_cube --move-cube 0.45 -0.12 --yaw 30
-```
+Optional opening: ✍️ `è tutto collegato?` (system status).
 
-**5. Back to a viewing pose** (the camera must see the marker when the sequence starts):
+Notes:
+- Using the chat for poses and gestures for the gripper puts two input channels in the same
+  video; the voice client works too.
+- In the chat, *"apri la pinza e salvalo"* only **records** the opening: use ✌️, which does both.
+- The confirm window is tight: switch to 🤟 as soon as the chat/log shows `armed: ...`.
 
-```bash
-ros2 topic pub --once /target_cartesian_pose geometry_msgs/msg/PoseStamped \
-  "{header: {frame_id: fr3_link0}, pose: {position: {x: 0.40, y: 0.0, z: 0.60}, orientation: {x: 0.9239, y: -0.3827, z: 0.0, w: 0.0}}}"
-```
-
-**6. Replay**: ☝️ then 🤟 within 3 s (or chat *"esegui la sequenza"*). The executor locks the
-marker in its new place, the robot picks the cube there and drops it in the zone.
+For the video, frame Gazebo, the camera window and the chat. Terminals 1 and 3 can stay off
+screen.
 
 Tested on 2026-11-25: cube moved to (0.55, −0.15) and rotated −20°; replay `9 OK, 0 failed`,
 cube dropped 1.5 cm from the zone centre (zone 14 × 14 cm).
@@ -101,4 +110,4 @@ cube dropped 1.5 cm from the zone centre (zone 14 × 14 cm).
   within 4 cm of the cube centre, so go to `goto_cube --height 0` first. The gripper must also
   go from open to closed: it starts closed.
 - **Replay stops at the first step with a marker error**: the camera didn't see the marker from
-  where the sequence started. Use the viewing pose of step 5.
+  where the sequence started. Use the viewing pose of step 12.
