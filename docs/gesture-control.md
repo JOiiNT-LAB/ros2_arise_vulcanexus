@@ -98,9 +98,9 @@ ros2 topic pub --once /target_cartesian_pose geometry_msgs/msg/PoseStamped \
 
 Then 👍 to save it, ✊ / ✌️ for the gripper, and ☝️ then 🤟 to replay. The sequence is the whole
 `ros2_ws/src/task_result/robot_poses_ws.json`, including poses saved earlier on the real robot;
-marker-relative ones fail in Gazebo (no marker) and stop the replay there. The saving node reads
-that file only at startup and rewrites it from memory at every save, so after editing it by hand
-restart the launch before the next save, or the removed entries come back.
+marker-relative ones fail in Gazebo (outside `world:=pick_demo.sdf`) and stop the replay there.
+Clear the sequence first, or edit the file by hand: the saving node reads it again at every save,
+so hand edits are kept.
 
 ## Teaching by demonstration on the real FR3
 
