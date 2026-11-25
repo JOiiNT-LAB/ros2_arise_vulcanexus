@@ -6,6 +6,7 @@
 #
 #     http://www.apache.org/licenses/LICENSE-2.0
 
+import threading
 import time
 
 from rclpy.lifecycle import Node, State, TransitionCallbackReturn
@@ -159,6 +160,10 @@ class LlmAppSkillImpl(Node):
     def on_configure(self, state: State) -> TransitionCallbackReturn:
         self._nb_requests = 0
 
+        # Load the LLM while the controller services come up, so the first phrase that the
+        # rules don't resolve doesn't wait for (or time out on) the model loading.
+        threading.Thread(target=self._preload_llm, daemon=True).start()
+
         # All clients use _cb_group to allow the non-blocking wait
         self.save_pose_client = self.create_client(
             SavePose, '/save_pose', callback_group=self._cb_group
@@ -248,6 +253,21 @@ class LlmAppSkillImpl(Node):
 
         self.get_logger().info("Skill llm_app configured.")
         return TransitionCallbackReturn.SUCCESS
+
+    def destroy_node(self):
+        # The model is kept loaded with no expiry: free its GPU memory when the skill exits
+        # (start_skill calls this on Ctrl+C).
+        ollama_client.unload_model(logger=self.get_logger())
+        return super().destroy_node()
+
+    def _preload_llm(self):
+        start = time.monotonic()
+        if ollama_client.preload_model(logger=self.get_logger()):
+            self.get_logger().info(
+                f"LLM {ollama_client.OLLAMA_MODEL} loaded in {time.monotonic() - start:.1f} s.")
+        else:
+            self.get_logger().warning(
+                "LLM preload failed: the first phrase the rules don't resolve may be slow.")
 
     def on_activate(self, state: State) -> TransitionCallbackReturn:
         self._timer = self.create_timer(1, self.run)

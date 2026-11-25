@@ -63,3 +63,30 @@ def test_user_text_goes_into_the_prompt():
     prompt = post.call_args.kwargs['json']['prompt']
     assert 'please do a thing' in prompt
     assert '{USER_COMMAND}' not in prompt
+
+
+def test_requests_keep_the_model_loaded():
+    with mock.patch.object(ollama_client.requests, 'post',
+                           return_value=_FakeResponse(['{}'])) as post:
+        ollama_client.ask_ollama('anything')
+    assert post.call_args.kwargs['json']['keep_alive'] == ollama_client.KEEP_ALIVE
+
+
+@pytest.mark.parametrize('call, keep_alive', [
+    (ollama_client.preload_model, ollama_client.KEEP_ALIVE),
+    (ollama_client.unload_model, 0),
+])
+def test_preload_and_unload_send_no_prompt(call, keep_alive):
+    with mock.patch.object(ollama_client.requests, 'post') as post:
+        assert call() is True
+    body = post.call_args.kwargs['json']
+    assert body == {'model': ollama_client.OLLAMA_MODEL, 'keep_alive': keep_alive}
+
+
+@pytest.mark.parametrize('call', [ollama_client.preload_model, ollama_client.unload_model])
+def test_preload_and_unload_report_errors(call):
+    logger = mock.Mock()
+    with mock.patch.object(ollama_client.requests, 'post',
+                           side_effect=ConnectionError('refused')):
+        assert call(logger=logger) is False
+    logger.warning.assert_called_once()

@@ -21,6 +21,13 @@ import requests
 OLLAMA_MODEL = "mistral"
 OLLAMA_URL   = "http://localhost:11434/api/generate"
 
+# Ollama unloads an idle model after 5 minutes, and reloading Mistral on a 6 GB GPU takes
+# 30-60 s: the first request after a pause hit the 60 s timeout and the command was lost.
+# The skill preloads the model at startup and every request keeps it loaded (-1: no expiry);
+# unload_model() frees the GPU memory when the skill exits.
+KEEP_ALIVE = -1
+PRELOAD_TIMEOUT_S = 180
+
 _PROMPT_TEMPLATE = """
 You are an AI that converts natural language instructions into ROS2 service calls for a robot arm and a gripper.
 
@@ -81,6 +88,33 @@ ONLY JSON.
 """
 
 
+def _set_model_loaded(keep_alive, timeout, logger=None):
+    """Load (keep_alive != 0) or unload (0) the model; an empty prompt generates nothing."""
+    try:
+        response = requests.post(
+            OLLAMA_URL,
+            json={"model": OLLAMA_MODEL, "keep_alive": keep_alive},
+            timeout=timeout,
+        )
+        response.raise_for_status()
+        return True
+    except Exception as e:
+        if logger:
+            logger.warning(f"Ollama model {OLLAMA_MODEL} (keep_alive={keep_alive}): {e}")
+        return False
+
+
+def preload_model(logger=None):
+    """Load the model into memory and keep it there; True on success. Blocks up to
+    PRELOAD_TIMEOUT_S: call it from a thread."""
+    return _set_model_loaded(KEEP_ALIVE, PRELOAD_TIMEOUT_S, logger)
+
+
+def unload_model(logger=None):
+    """Free the model's (GPU) memory; True on success."""
+    return _set_model_loaded(0, 10, logger)
+
+
 def ask_ollama(text: str, logger=None):
     """Returns the JSON dict extracted from Ollama's response, or None on a
     network/parsing error (logged to `logger` if provided, e.g.
@@ -98,6 +132,7 @@ def ask_ollama(text: str, logger=None):
                 # the same sentence must always map to the same intent.
                 "format": "json",
                 "options": {"temperature": 0},
+                "keep_alive": KEEP_ALIVE,
             },
             stream=True,
             timeout=60,

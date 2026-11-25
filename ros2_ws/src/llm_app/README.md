@@ -183,6 +183,12 @@ Prompt >>> Execute tasks
 If the deterministic classifier can't resolve the phrase and falls back to Ollama, an extra
 feedback line appears first (`🤔 Interpreting command via Ollama (mistral)...`).
 
+**Model kept loaded:** Ollama unloads an idle model after 5 minutes, and reloading Mistral on a
+6 GB GPU takes 30-60 s, longer than the client's 60 s timeout allows for. So the skill preloads
+the model when it is configured (log: `LLM mistral loaded in ... s.`), every request keeps it
+loaded with no expiry (`keep_alive: -1`), and the skill unloads it when it exits. If the skill
+was killed instead, `ollama stop mistral` frees the GPU memory.
+
 **Startup health check:** before showing the prompt, `chatlive` now checks Ollama (server reachable + `mistral` model pulled) and the ROS side (`/skill/llm_app` action server, `/save_pose`, `/gripper/command`, `/execute_saved_tasks`), printing `[OK]`/`[FAIL]` for each:
 ```
 🩺 Health check...
