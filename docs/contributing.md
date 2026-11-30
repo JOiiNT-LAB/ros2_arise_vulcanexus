@@ -13,7 +13,7 @@
 |---|---|---|
 | In-repo packages | `arm_gz_bringup`, `llm_app`, `llm_app_skill_msgs`, `robots/franka/franka_description_panda_legacy` | yes, commit here |
 | Own submodules (JOiiNT-LAB) | `generic_arm_controller`, `generic_arm_interfaces`, `vision/handeye_ros2`, `grippers/qb_softhand/qb_softhand_ros2`, `grippers/qb_softhand/softhand_industry` | yes, [submodule workflow](#working-with-submodules) |
-| Own forks (LeoPits) | `vision/aruco_ros` (of pal-robotics), `robots/ur/ur_msgs` (of ros-industrial) | yes, submodule workflow; keep the diff from upstream small |
+| Own forks (LeoPits) | `vision/aruco_ros` (of pal-robotics) | yes, submodule workflow; keep the diff from upstream small |
 | Upstream | everything else under `robots/`, `grippers/`, `vision/`, `hri/` (UR, Franka, OnRobot, Robotiq, `serial`, RealSense, ros4hri, `launch_pal`) | **no**: don't modify; if a change is unavoidable, fork it first |
 
 When in doubt, the URL in `.gitmodules` is the truth.

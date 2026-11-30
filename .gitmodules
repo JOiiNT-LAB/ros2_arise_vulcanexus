@@ -8,9 +8,6 @@
 	path = ros2_ws/src/robots/ur/Universal_Robots_ROS2_GZ_Simulation
 	url = https://github.com/UniversalRobots/Universal_Robots_ROS2_GZ_Simulation.git
 	branch = humble
-[submodule "ros2_ws/src/ur_msgs"]
-	path = ros2_ws/src/robots/ur/ur_msgs
-	url = https://github.com/LeoPits/ur_msgs.git
 [submodule "ros2_ws/src/ur_robot_driver"]
 	path = ros2_ws/src/robots/ur/ur_robot_driver
 	url = git@github.com:UniversalRobots/Universal_Robots_ROS2_Driver.git

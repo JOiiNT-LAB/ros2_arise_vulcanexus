@@ -144,7 +144,7 @@ Code ownership (the URL in `.gitmodules` is the reference):
 |---|---|
 | In this repo | `arm_gz_bringup`, `llm_app`, `llm_app_skill_msgs`, `robots/franka/franka_description_panda_legacy` |
 | Own submodules (JOiiNT-LAB) | `generic_arm_controller`, `generic_arm_interfaces`, `vision/handeye_ros2`, `grippers/qb_softhand/qb_softhand_ros2`, `grippers/qb_softhand/softhand_industry`* |
-| Own forks (LeoPits) | `vision/aruco_ros` (pal-robotics), `robots/ur/ur_msgs` (ros-industrial) |
+| Own forks (LeoPits) | `vision/aruco_ros` (pal-robotics) |
 | Upstream, don't modify | UR: `Universal_Robots_ROS2_Description`, `Universal_Robots_ROS2_GZ_Simulation`, `ur_robot_driver`* · Franka: `franka_description`, `franka_ros2`, `libfranka` · Grippers: `onrobot_description`, `onrobot_driver`, `ros2_robotiq_gripper`, `serial` · Vision: `realsense-ros` (pinned 4.58.2) · HRI: `hri_msgs`, `hri_rviz`, `std_skills`, `launch_pal`, `hri_actions_msgs`*, `human_description`* |
 
 `*` declared in `.gitmodules` but not checked out by default: `git submodule update --init <path>`.
