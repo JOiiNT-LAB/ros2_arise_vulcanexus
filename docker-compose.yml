@@ -11,7 +11,6 @@ services:
     privileged: true
     network_mode: host 
     ipc: host           # Risolve i crash Signal -6 di FastDDS
-    pid: host           # Permette una migliore gestione dei segnali tra i nodi
     
     # Configurazione Real-Time e Memoria
     # NOTA Franka Research 3 (FCI/libfranka): questi privilegi (privileged, network_mode: host,
@@ -30,9 +29,6 @@ services:
       - SYS_NICE        # Permette di cambiare la priorità dei processi
       - IPC_LOCK        # Permette di bloccare la memoria condivisa
     
-    security_opt:
-      - seccomp:unconfined # Evita restrizioni sulle chiamate di sistema real-time
-
     runtime: nvidia
     # environment:
     #   - DISPLAY=${DISPLAY}

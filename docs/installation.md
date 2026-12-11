@@ -101,9 +101,9 @@ that was moved): it forces the long C++ rebuild.
 
 | Setting | Why |
 |---|---|
-| `network_mode: host`, `ipc: host`, `pid: host`, `/dev/shm` mount | DDS discovery with other machines (real FR3) and FastDDS shared memory without crashes |
+| `network_mode: host`, `ipc: host`, `/dev/shm` mount | DDS discovery with other machines (real FR3) and FastDDS shared memory without crashes |
 | `privileged: true`, `/dev:/dev` mount | USB devices (RealSense, QB SoftHand, grippers) are visible without extra `--device` flags |
-| `ulimits` (`memlock`, `rtprio`), `cap_add: SYS_NICE, IPC_LOCK`, `seccomp:unconfined` | real-time scheduling for a Franka driven by `libfranka` on this machine (necessary, not sufficient: the host also needs PREEMPT_RT) |
+| `ulimits` (`memlock`, `rtprio`), `cap_add: SYS_NICE, IPC_LOCK` | real-time scheduling for a Franka driven by `libfranka` on this machine (necessary, not sufficient: the host also needs PREEMPT_RT) |
 | `ROS_DOMAIN_ID=30`, `RMW_IMPLEMENTATION=rmw_fastrtps_cpp` | must match any other machine in the ROS graph, e.g. the real FR3's RT PC |
 | `IGN_IP=127.0.0.1`, `GZ_IP=127.0.0.1` | without them the Gazebo GUI cannot find its server under host networking and stays empty |
 | `OGRE_RTT_MODE`, `MESA_GL*_OVERRIDE` | rendering for RViz/Gazebo in the container |
