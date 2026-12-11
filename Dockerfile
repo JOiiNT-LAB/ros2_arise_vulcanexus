@@ -19,7 +19,7 @@ RUN apt-get update && apt-get install -y \
     git python3-pip python3-colcon-common-extensions python3-rosdep python3-vcstool \
     python3-yaml python3-setuptools python3-pytest python3-requests iputils-ping x11-apps mesa-utils \
     terminator curl ca-certificates portaudio19-dev wget dbus-x11 libpoco-dev \
-    libyaml-cpp-dev zstd liburdfdom-tools sudo build-essential libnet1-dev \
+    libyaml-cpp-dev zstd liburdfdom-tools build-essential libnet1-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # ============================================================
@@ -143,8 +143,8 @@ RUN echo "deb [arch=amd64] http://robotpkg.openrobots.org/packages/debian/pub $(
 # ============================================================
 # 👤 4. CONFIGURAZIONE UTENTE
 # ============================================================
+# No sudo: for root in the running container use `docker exec -u root -it <container> bash`.
 RUN useradd -ms /bin/bash rosuser && \
-    echo "rosuser ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers && \
     usermod -aG dialout,video,audio rosuser
 
 # Ollama keeps its models in ~/.ollama and docker-compose mounts a named volume there. A new
