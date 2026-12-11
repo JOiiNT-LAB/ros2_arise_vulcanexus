@@ -109,7 +109,7 @@ that was moved): it forces the long C++ rebuild.
 | `OGRE_RTT_MODE`, `MESA_GL*_OVERRIDE` | rendering for RViz/Gazebo in the container |
 | PulseAudio socket mounts | microphone for the voice interface |
 | `ollama_models` volume | LLM model cache, survives container re-creation and stays out of git |
-| `entrypoint.sh` | starts `ollama serve` (log in `/tmp/ollama.log`), pulls `mistral` if missing, sources ROS and the workspace, adds `ros2_ws/aruco_gazebo` to the Gazebo model path |
+| `entrypoint.sh` | starts `ollama serve` (log in `/tmp/ollama.log`), pulls `mistral` if missing, sources ROS and the workspace |
 
 ## Day-to-day container commands
 

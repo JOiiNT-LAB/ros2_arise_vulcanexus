@@ -21,7 +21,7 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # ============================================================
-# 🛠️ 2. DIPENDENZE GAZEBO SIM (Harmonic), ROS 2 CONTROL E ROSIDL
+# 🛠️ 2. DIPENDENZE GAZEBO (Ignition Fortress), ROS 2 CONTROL E ROSIDL
 # ============================================================
 RUN wget https://packages.osrfoundation.org/gazebo.gpg -O /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg && \
     echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] http://packages.osrfoundation.org/gazebo/ubuntu-stable $(lsb_release -cs) main" > /etc/apt/sources.list.d/gazebo-stable.list
@@ -144,8 +144,7 @@ RUN useradd -ms /bin/bash rosuser && \
 RUN mkdir -p /home/rosuser/.ollama && chown rosuser:rosuser /home/rosuser/.ollama
 
 # Configurazione ambiente per Gazebo Sim e ROS 2 (sia per root che per rosuser)
-RUN echo "export GZ_VERSION=harmonic" >> /etc/bash.bashrc && \
-    echo "export ROS_DOMAIN_ID=30" >> /etc/bash.bashrc && \
+RUN echo "export ROS_DOMAIN_ID=30" >> /etc/bash.bashrc && \
     echo "source /opt/ros/humble/setup.bash" >> /home/rosuser/.bashrc && \
     echo "source /opt/sunrise_ws/install/setup.bash" >> /home/rosuser/.bashrc
 

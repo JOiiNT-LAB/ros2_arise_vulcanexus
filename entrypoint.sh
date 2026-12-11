@@ -36,15 +36,10 @@ if [ -f "/home/rosuser/ros2_ws/install/setup.bash" ]; then
     source /home/rosuser/ros2_ws/install/setup.bash
 fi
 
-# Imposta percorsi Gazebo per i modelli ArUco
-export GAZEBO_MODEL_PATH=/home/rosuser/ros2_ws/aruco_gazebo:$GAZEBO_MODEL_PATH
-export GAZEBO_RESOURCE_PATH=/home/rosuser/ros2_ws/aruco_gazebo:$GAZEBO_RESOURCE_PATH
-
 # Imposta percorsi per Ignition Gazebo (model:// URI resolution)
 export IGN_GAZEBO_RESOURCE_PATH=/home/rosuser/ros2_ws/install/ur_description/share:/home/rosuser/ros2_ws/install/robotiq_description/share:$IGN_GAZEBO_RESOURCE_PATH
 
 echo "[ENTRYPOINT] ROS 2 environment attivo!"
-echo "[ENTRYPOINT] GAZEBO_MODEL_PATH impostato: $GAZEBO_MODEL_PATH"
 echo "----------------------------------------------"
 
 # docker compose up -d non passa comandi (CMD dell'immagine è vuoto): $# resta 0
