@@ -1,7 +1,9 @@
 # ============================================================
 # 🐳 BASE ROS2 HUMBLE DESKTOP (Vulcanexus)
 # ============================================================
-FROM eprosima/vulcanexus:humble-desktop
+# Pinned by digest (the tag moves): to upgrade, `docker buildx imagetools inspect
+# eprosima/vulcanexus:humble-desktop` and paste the new digest.
+FROM eprosima/vulcanexus:humble-desktop@sha256:c1a813dcfa2f55231574a8748c2bf446a0a57287d688239f1a3bde76a62af060
 
 ARG DEBIAN_FRONTEND=noninteractive
 
@@ -62,15 +64,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # ============================================================
 # 🧠 3. AI, AUDIO E TOOLCHAIN
 # ============================================================
-RUN curl -fsSL https://ollama.com/install.sh | sh
-# scipy>=1.13 esplicito: senza pin, pip trova già python3-scipy 1.8.0 installato
+# Pinned like the pip packages below: the versions in the image built on 2026-11-30.
+RUN curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.19 sh
+# scipy esplicito (serve >=1.13): senza pin, pip trova già python3-scipy 1.8.0 installato
 # via apt (compilato per numpy<1.25) e non lo reinstalla, mentre numpy viene
 # aggiornato a una 2.x qui sotto - risultato: ImportError ABI a runtime
 # ("numpy.dtype size changed") in qualsiasi nodo Python che importa scipy
 # (es. hand_eye_calibration_ros2, che usa scipy.spatial.transform.Rotation).
 # pin (Pinocchio for the Python nodes) is pinned like robotpkg's Pinocchio below, so a rebuild
 # doesn't change the IK library under generic_arm_controller.
-RUN pip install --no-cache-dir ollama pin==4.1.0 openai-whisper sounddevice pyaudio numpy "scipy>=1.13" librosa rpk setuptools==58.2.0
+RUN pip install --no-cache-dir ollama==0.6.3 pin==4.1.0 openai-whisper==20240930 torch==2.12.1 \
+    sounddevice==0.5.6 pyaudio==0.2.14 numpy==2.2.6 scipy==1.15.3 librosa==0.11.0 rpk==5.7.0 \
+    setuptools==58.2.0
 
 # Hand gesture control (hand_gestures package): MediaPipe with its pip OpenCV, plus a pip
 # matplotlib because mediapipe imports it at start-up and the apt one - like the apt cv2 and
@@ -102,7 +107,11 @@ RUN git clone https://github.com/TactigonTeam/Tactigon-Sunrise.git /opt/sunrise_
 # the simulated FR3 fell. robotpkg keeps old versions, so the pin keeps building. To upgrade:
 # change PINOCCHIO_VERSION, rebuild the image, then rebuild those two packages (see below).
 ARG PINOCCHIO_VERSION=4.1.0
-RUN curl -fsSL http://robotpkg.openrobots.org/packages/debian/robotpkg.key | apt-key add -
+# robotpkg serves no https: the key comes over http, so its fingerprint is checked first.
+RUN curl -fsSL -o /tmp/robotpkg.key http://robotpkg.openrobots.org/packages/debian/robotpkg.key && \
+    gpg --show-keys --with-colons /tmp/robotpkg.key \
+      | grep -q '^fpr:::::::::F6F93D4D425860C0B0FBE848ADD535E05E56C3FD:' && \
+    apt-key add /tmp/robotpkg.key && rm /tmp/robotpkg.key
 RUN echo "deb [arch=amd64] http://robotpkg.openrobots.org/packages/debian/pub $(lsb_release -cs) robotpkg" \
     > /etc/apt/sources.list.d/robotpkg.list && \
     apt-get update && apt-get install -y --no-install-recommends \
