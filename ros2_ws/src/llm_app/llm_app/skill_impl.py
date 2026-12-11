@@ -57,6 +57,7 @@ class LlmAppSkillImpl(Node):
         self._diag_pub    = None
         self._diag_timer  = None
         self._nb_requests = 0
+        self._pending = None  # (LLM intent, time) waiting for "conferma"
 
         # ReentrantCallbackGroup shared by all clients and the action server.
         # Needed so _wait_future() can work without deadlocking inside a
@@ -110,6 +111,13 @@ class LlmAppSkillImpl(Node):
 
     def run_skill(self, skill_data: str, goal_handle=None):
         self.get_logger().info(f"Executing skill with input: {skill_data}")
+        pending, self._pending = self._pending, None
+        confirmed = intent_classifier.take_pending(skill_data, pending, time.monotonic())
+        if confirmed:
+            return self._dispatch(confirmed, goal_handle)
+        if intent_classifier.is_confirmation(skill_data):
+            return "Nothing to confirm (or more than 15 s passed): give the command again."
+
         json_data = intent_classifier.parse_structured_intent(skill_data)
         if json_data:
             self.get_logger().info(f"Structured intent received: {json_data}")
@@ -117,7 +125,10 @@ class LlmAppSkillImpl(Node):
             json_data = intent_classifier.parse_intent_rule_based(skill_data)
             if json_data:
                 self.get_logger().info(f"Intent resolved without the LLM (rules): {json_data}")
-        if not json_data:
+        from_llm = not json_data
+        if from_llm:
+            if intent_classifier.is_negated(skill_data):
+                return intent_classifier._NEGATION_MESSAGE
             self._publish_feedback(goal_handle, "🤔 Interpreting command via Ollama (mistral)...")
             json_data = ollama_client.ask_ollama(skill_data, logger=self.get_logger())
         if not json_data:
@@ -125,6 +136,12 @@ class LlmAppSkillImpl(Node):
         if isinstance(json_data, dict) and json_data.get("intent") == "none":
             # Refused by the rules (negated command): no service call, no feedback.
             return json_data.get("message", "Command not executed.")
+        if from_llm and intent_classifier.needs_confirmation(json_data):
+            self._pending = (json_data, time.monotonic())
+            return intent_classifier.confirmation_request(json_data)
+        return self._dispatch(json_data, goal_handle)
+
+    def _dispatch(self, json_data, goal_handle):
         self._publish_feedback(goal_handle, intent_classifier.describe_intent(json_data))
         self._nb_requests += 1
         result_msg = self._dispatcher.dispatch(json_data)

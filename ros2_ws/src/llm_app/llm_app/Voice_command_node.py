@@ -15,6 +15,7 @@ from rclpy.executors import MultiThreadedExecutor
 
 from llm_app_skill_msgs.action import LlmApp
 from llm_app.service_dispatch import EXECUTE_TASKS_TIMEOUT_S
+from llm_app.intent_classifier import is_confirmation
 
 import numpy as np
 import threading
@@ -305,6 +306,9 @@ class VoiceCommandNode(Node):
                 f"Transcription discarded (noise/hallucination): '{text}'"
             )
             return False
+
+        if is_confirmation(clean):
+            return True  # one word, but it answers the skill's "reply conferma"
 
         # Discard if fewer than 2 real words (len > 1 char)
         words = [w for w in clean.split() if len(w) > 1]

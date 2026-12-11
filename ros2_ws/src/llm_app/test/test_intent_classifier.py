@@ -192,3 +192,43 @@ def test_structured_intent(text, expected):
 ])
 def test_not_a_structured_intent(text):
     assert ic.parse_structured_intent(text) is None
+
+
+@pytest.mark.parametrize('text, expected', [
+    ('conferma', True), ('Confermo!', True), (' confirm. ', True),
+    ('conferma la sequenza', False), ('no', False), ('', False),
+])
+def test_is_confirmation(text, expected):
+    assert ic.is_confirmation(text) is expected
+
+
+EXECUTE = {'intent': 'execute_tasks'}
+
+
+@pytest.mark.parametrize('text, pending, now, expected', [
+    ('conferma', (EXECUTE, 100.0), 110.0, EXECUTE),        # confirmed in time
+    ('conferma', (EXECUTE, 100.0), 100.0 + ic.CONFIRM_WINDOW_S + 0.1, None),  # too late
+    ('apri la pinza', (EXECUTE, 100.0), 101.0, None),      # anything else drops it
+    ('conferma', None, 0.0, None),                         # nothing held
+])
+def test_take_pending(text, pending, now, expected):
+    assert ic.take_pending(text, pending, now) == expected
+
+
+@pytest.mark.parametrize('intent, needed', [
+    ('execute_tasks', True), ('clear_poses', True), ('teach_mode', True),
+    ('gripper', False), ('save_pose', False), ('system_status', False),
+])
+def test_destructive_llm_intents_need_confirmation(intent, needed):
+    assert ic.needs_confirmation({'intent': intent}) is needed
+    if needed:
+        assert 'conferma' in ic.confirmation_request({'intent': intent, 'enable': True})
+
+
+@pytest.mark.parametrize('text, negated', [
+    ("don't move the gripper to half", True),   # would otherwise reach the LLM
+    ('non spostare la pinza a metà', True),
+    ('move the gripper to half', False),
+])
+def test_is_negated(text, negated):
+    assert ic.is_negated(text) is negated

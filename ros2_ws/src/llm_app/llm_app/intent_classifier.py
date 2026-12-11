@@ -128,6 +128,48 @@ def _looks_like_typo_of(text: str, roots, min_ratio: float = 0.6) -> bool:
     return False
 
 
+# ---------------------------------------------------------------------------
+# Confirmation of LLM-resolved intents. The rules are exact; the LLM is not (a misheard or
+# hallucinated phrase is forced into some intent by `format: json`). Anything that moves the
+# arm on its own or deletes data then waits for an explicit "conferma", like the gestures'
+# arm-and-confirm. Structured intents (gestures) were already confirmed by the commander.
+# ---------------------------------------------------------------------------
+CONFIRM_INTENTS = ("execute_tasks", "clear_poses", "teach_mode")
+CONFIRM_WINDOW_S = 15.0
+_CONFIRM_RE = re.compile(r"^\s*(confirm|confirmed|conferma|confermo)\s*[.!]*\s*$")
+
+
+def is_confirmation(text: str) -> bool:
+    return bool(_CONFIRM_RE.match(text.lower()))
+
+
+def is_negated(text: str) -> bool:
+    """A phrase the rules did not resolve but that negates: never let the LLM guess it."""
+    return _has_any(text.lower(), _NEGATION_WORDS)
+
+
+def needs_confirmation(intent_json) -> bool:
+    return intent_json.get("intent") in CONFIRM_INTENTS
+
+
+def confirmation_request(intent_json) -> str:
+    return (f"Understood: {describe_intent(intent_json).rstrip('.')}. Not done yet: reply "
+            f"\"conferma\" within {CONFIRM_WINDOW_S:.0f} s to proceed.")
+
+
+def take_pending(text: str, pending, now: float):
+    """
+    Return the held intent if `text` confirms it in time, else None.
+
+    pending is (intent_json, held_at) or None. Any message consumes it: only the very next
+    one can confirm.
+    """
+    if pending is None or not is_confirmation(text):
+        return None
+    intent_json, held_at = pending
+    return intent_json if now - held_at <= CONFIRM_WINDOW_S else None
+
+
 def parse_structured_intent(text: str):
     """
     Return the intent dict if `text` is already a JSON intent, else None.

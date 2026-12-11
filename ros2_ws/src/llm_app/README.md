@@ -33,6 +33,12 @@ It transforms natural language commands into **8 ROS2 intents**:
 | **relock_marker** | Re-lock the ArUco marker pose (object was moved during teaching) | "Re-lock the marker" |
 | **teach_mode** | Hand-guiding on/off (robots whose profile has a `teach_mode_controller`: `fr3_real`) | "Enable teach mode", "disattiva la guida manuale" |
 
+**Confirmation for LLM guesses:** phrases the deterministic rules resolve run at once. When the
+LLM resolved the phrase instead, `execute_tasks`, `clear_poses` and `teach_mode` are only
+announced (`Understood: ... Not done yet: reply "conferma" within 15 s`); the next message must be
+`conferma` (or `confermo`, `confirm`), anything else drops it. A negated phrase the rules do not
+resolve is refused instead of being sent to the LLM. The voice node lets a lone `conferma` through.
+
 Non-language front-ends send the intent itself instead of a sentence: `skill_data` holding a JSON
 object with a string `"intent"` (e.g. `{"intent": "save_pose", "save_mode": 0}`) skips the rules
 and the LLM and goes straight to the dispatcher, which validates it like any other intent. The
