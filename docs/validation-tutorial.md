@@ -14,7 +14,9 @@ ros2 run generic_arm_controller validate_pipeline \
   --base-frame fr3_link0 --pose1 0.3,0.0,0.5 --pose2 0.3,0.0,0.3          # FR3 simulation
 ```
 
-For another robot pass its `base_frame` and two poses it can reach. The rest of this page is
+For another robot pass its `base_frame` and two poses it can reach. The saved sequence must be
+empty, or the replay would run your steps too and the cleanup would clear them: the tool refuses
+to start otherwise (`/clear_saved_poses` empties it and keeps a backup). The rest of this page is
 the same test by hand, to see what each call does.
 
 ## 0. Start the stack (simulation)
