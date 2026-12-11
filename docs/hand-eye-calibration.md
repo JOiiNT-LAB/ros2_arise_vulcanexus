@@ -51,8 +51,10 @@ ros2 service call /calibration_take_pose std_srvs/srv/Empty {}
 ros2 service call /calibrate std_srvs/srv/Empty {}
 ```
 
-The node refuses captures taken while the arm is moving or with a stale marker detection, keeps
-captured poses across `/calibrate` calls, and loses them on restart. Parameters and details:
+The node refuses captures taken while the arm is moving or with a stale marker detection, refuses
+to solve when the rotations are almost all about one axis (turning only joint 7 leaves the
+camera offset along it unmeasurable: tilt the wrist too), keeps captured poses across
+`/calibrate` calls, and loses them on restart. Parameters and details:
 [`handeye_ros2` README](../ros2_ws/src/vision/handeye_ros2/README.md).
 
 ### 2. Check it (recommended)
