@@ -39,9 +39,14 @@ _EXEC_WORDS    = (r'\bexecut\w*', r'\beseg\w*', r'\brun\b')
 _SAVE_WORDS    = (r'\bsav\w*', r'\bsalv\w*', r'\brecord\w*', r'\bregistr\w*')
 _GRIPPER_WORDS = (r'\bgripper\w*', r'\bhand\b', r'\bpinz\w*', r'\bmano\b')
 _OPEN_WORDS    = (r'\bopen\w*', r'\bapr\w*')
-_CLOSE_WORDS   = (r'\bclos\w*', r'\bchiud\w*', r'\bchius\w*')
+# Whole words, and not "close to": "move closer", "bring the hand close to the box" are motion.
+_CLOSE_WORDS   = (r'\bclos(e|ed|ing)\b(?!\s+to\b)', r'\bchiud\w*', r'\bchius\w*')
 _CAMERA_WORDS  = (r'\bcamera\w*', r'\btelecamer\w*')
 _MARKER_WORDS  = (r'\bmarker\w*', r'\baruco\w*', r'\bmarkator\w*')
+# What clear/execute act on. Without one of these, "all clear, you can go" or "I need to
+# run" would delete the poses or move the arm; a lone verb ("clear", "run") still counts.
+_SEQUENCE_WORDS = (r'\bpos[ea]\b', r'\bposes\b', r'\bposition\w*', r'\bposizion\w*',
+                   r'\bsequen\w*', r'\btask\w*', r'\beverything\b', r'\btutt[oaie]\b')
 _STATUS_WORDS  = (r'\bstatus\w*', r'\bstato\w*', r'\bconnect\w*',
                    r'\bcolleg\w*', r'\bconness\w*')
 # Ri-aggancio della posa del marker (/relock_marker). Richiede SEMPRE anche una
@@ -52,7 +57,8 @@ _RELOCK_WORDS  = (r'\brelock\w*', r'\block\w*', r'\baggancia\w*',
 # Teach mode (hand-guiding: /set_teach_mode). The direction must be explicit:
 # "teach mode" alone is ambiguous and is left to the LLM. Leading \b only, so
 # "deactivate"/"disattiva"/"disabilita" never match the enable words.
-_TEACH_WORDS = (r'\bteach\w*', r'\binsegn\w*', r'\bhand[- ]?guid\w*',
+# "teach"/"insegna" need "mode"/"modalità": "we start the teach demo" is not a command.
+_TEACH_WORDS = (r'\bteach\w* mode\b', r'\bmodalit\w* (di )?insegn\w*', r'\bhand[- ]?guid\w*',
                 r'\bguida manuale\b', r'\bfree[- ]?driv\w*')
 _ENABLE_WORDS = (r'\benabl\w*', r'\bactivat\w*', r'\bon\b', r'\bstart\w*',
                  r'\benter\w*', r'\battiv\w*', r'\babilit\w*', r'\bentra\w*')
@@ -156,9 +162,10 @@ def parse_intent_rule_based(text: str):
     """
     t = text.lower().strip()
     intent_json = _match_intent(t)
-    if (intent_json is not None
-            and intent_json["intent"] != "system_status"
-            and _has_any(t, _NEGATION_WORDS)):
+    # A bare execute/clear verb counts too ("don't execute" has no object): never ask the LLM.
+    acts = (intent_json is not None and intent_json["intent"] != "system_status") \
+        or _has_any(t, _EXEC_WORDS + _CLEAR_WORDS)
+    if acts and _has_any(t, _NEGATION_WORDS):
         return {"intent": "none", "message": _NEGATION_MESSAGE}
     return intent_json
 
@@ -179,10 +186,15 @@ def _match_intent(t: str):
             return None  # no direction, or both: let the LLM decide
         return {"intent": "teach_mode", "enable": enable}
 
-    if _has_any(t, _CLEAR_WORDS):
+    names_target = _has_any(t, _SEQUENCE_WORDS) or len(t.split()) == 1
+    is_exec = _has_any(t, _EXEC_WORDS) and names_target
+    if is_exec and is_save:
+        return None  # "save this pose and run it": two actions, let the LLM decide
+
+    if _has_any(t, _CLEAR_WORDS) and names_target:
         return {"intent": "clear_poses"}
 
-    if _has_any(t, _EXEC_WORDS):
+    if is_exec:
         return {"intent": "execute_tasks"}
 
     if _has_any(t, _STATUS_WORDS):

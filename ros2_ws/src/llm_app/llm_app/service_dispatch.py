@@ -50,6 +50,9 @@ class ServiceDispatcher:
 
         raw_pos = json_data.get("position", None)
         if raw_pos is None:
+            if command not in ("open", "close"):
+                # was 0.0 = fully closed: an LLM "move" without a position must not grasp
+                return None, f"Error: gripper '{command}' needs a position between 0 and 1."
             position = 1.0 if command == "open" else 0.0
         else:
             try:

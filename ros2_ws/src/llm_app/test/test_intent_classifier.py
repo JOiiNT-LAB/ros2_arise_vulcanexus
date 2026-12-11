@@ -67,6 +67,9 @@ def test_save_gripper(text, command):
     ('execute tasks', 'execute_tasks'),
     ('run', 'execute_tasks'),
     ('esegui i task', 'execute_tasks'),
+    ('esegui la sequenza', 'execute_tasks'),
+    ('cancella le pose salvate', 'clear_poses'),
+    ('clear everything', 'clear_poses'),
     ('clear', 'clear_poses'),
     ('pulisci le pose', 'clear_poses'),
     ('is everything connected?', 'system_status'),
@@ -111,10 +114,22 @@ def test_negated_status_query_is_not_refused():
     assert result == {'intent': 'system_status'}
 
 
-@pytest.mark.parametrize('text', ['runway', 'running late', 'reset'])
+@pytest.mark.parametrize('text', [
+    'runway', 'running late', 'reset',
+    'all clear, you can go',
+    'is the camera clear and connected?',
+    'I need to run to a meeting',
+    'save this pose and then run it',
+    'move the hand closer to the marker',
+    'bring the hand close to the box',
+    'we start the teach demo now',
+])
 def test_no_destructive_false_positive(text):
+    # ordinary speech near the microphone must never move the arm, close the gripper,
+    # delete the poses or switch teach mode
     result = ic.parse_intent_rule_based(text)
-    assert result is None or result['intent'] not in ('execute_tasks', 'clear_poses')
+    assert result is None or result['intent'] not in (
+        'execute_tasks', 'clear_poses', 'gripper', 'teach_mode')
 
 
 @pytest.mark.parametrize('intent_json, fragment', [

@@ -144,6 +144,8 @@ def test_system_status_does_not_call_a_service():
     {'intent': 'gripper', 'command': 'open', 'position': 2.0},
     {'intent': 'gripper', 'command': 'open', 'position': float('nan')},
     {'intent': 'gripper', 'command': ['open']},
+    {'intent': 'gripper', 'command': 'move'},  # no position: must not default to closed
+    {'intent': 'save_gripper', 'command': 'move'},
     {'intent': 'save_gripper', 'command': 'open', 'position': -0.1},
     {'intent': 'gripper', 'command': 'open', 'gripper_type': 7},
     {'intent': 'teach_mode'},
