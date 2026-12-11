@@ -121,6 +121,31 @@ screen.
 Tested on 2026-11-25: cube moved to (0.55, −0.15) and rotated −20°; replay `9 OK, 0 failed`,
 cube dropped 1.5 cm from the zone centre (zone 14 × 14 cm).
 
+## The same demo in Isaac Sim
+
+The FR3 can also run in Isaac Sim (`../isaac_robot_sim`, scenario `fr3_pick`): same table, cube
+with marker 26 and green zone, same camera calibration, same topics. Only terminal 1 changes:
+
+```bash
+# host, in isaac_robot_sim (the camera at 30 Hz; without --headless the Isaac window opens)
+./start_isaac.sh run --scenario fr3_pick --render-hz 30
+# terminal 1, after "[ros2] fr3: active ..." in the Isaac log
+ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3 simulator:=isaac \
+  marker_id:=26 marker_size:=0.05 enable_llm:=true enable_gestures:=true publish_debug_image:=true
+```
+
+Differences from Gazebo:
+- **The grasp is real**: the fingers close on the cube and friction carries it (20 N), no
+  `sim_grasp` and no attach. Closing on the cube ends as `stalled: true`, which counts as success.
+- The gripper starts **open** (step 2 still works, it just records the opening).
+- `goto_cube` and `--move-cube` work unchanged: Isaac publishes `/sim/model_poses` and moves
+  the cube through `/sim/set_model_poses`.
+- Start only one bringup: two copies send every trajectory twice and the second cancels the first
+  (`Trajectory failed — status=5`).
+
+Tested on 2026-12-11: approach, marker detection, grasp and lift. The teach & replay sequence
+was not run in Isaac yet.
+
 ## Troubleshooting
 
 - **`goto_cube`: "No grasp_cube on /sim/model_poses"**: the world isn't `pick_demo.sdf`.

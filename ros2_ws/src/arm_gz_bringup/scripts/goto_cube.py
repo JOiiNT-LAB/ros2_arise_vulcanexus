@@ -22,6 +22,7 @@ import argparse
 import math
 import subprocess
 import sys
+import time
 
 import rclpy
 from geometry_msgs.msg import PoseStamped
@@ -37,7 +38,8 @@ DROP_ZONE_XY = (0.45, 0.25)     # centre of the drop zone drawn on the table (pi
 DOWN_Q = (0.9238795, -0.3826834, 0.0, 0.0)   # x, y, z, w
 WORLD = 'pick_demo'
 CUBE = 'grasp_cube'
-MODEL_POSES_TOPIC = '/sim/model_poses'   # world dynamic poses, bridged by fr3.launch.py
+MODEL_POSES_TOPIC = '/sim/model_poses'   # world dynamic poses, bridged by fr3.launch.py (or Isaac Sim)
+SET_MODEL_POSES_TOPIC = '/sim/set_model_poses'  # Isaac Sim (isaac_robot_sim): teleports named objects
 
 
 def _yaw_of(q):
@@ -101,9 +103,37 @@ class GotoCube(Node):
         return True
 
 
+def _move_cube_isaac(x, y, yaw):
+    """Teleport the cube through Isaac Sim's /sim/set_model_poses; False if nobody listens (Gazebo)."""
+    from geometry_msgs.msg import TransformStamped
+    rclpy.init()
+    node = rclpy.create_node('goto_cube_move')
+    try:
+        pub = node.create_publisher(TFMessage, SET_MODEL_POSES_TOPIC, 10)
+        end = time.monotonic() + 2.0
+        while pub.get_subscription_count() == 0 and time.monotonic() < end:
+            rclpy.spin_once(node, timeout_sec=0.1)
+        if pub.get_subscription_count() == 0:
+            return False
+        t = TransformStamped()
+        t.header.frame_id, t.child_frame_id = 'world', CUBE
+        t.transform.translation.x, t.transform.translation.y = float(x), float(y)
+        t.transform.translation.z = TABLE_CUBE_Z
+        t.transform.rotation.z, t.transform.rotation.w = math.sin(yaw / 2), math.cos(yaw / 2)
+        pub.publish(TFMessage(transforms=[t]))
+        time.sleep(0.5)  # let it go out before the node is destroyed
+        return True
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
+
+
 def move_cube(x, y, yaw_deg):
-    """Teleport the cube onto the table through Gazebo's set_pose service."""
+    """Teleport the cube onto the table: Isaac Sim's topic if it is there, else Gazebo's set_pose service."""
     yaw = math.radians(yaw_deg)
+    if _move_cube_isaac(x, y, yaw):
+        print(f'Cube moved to x={x} y={y} yaw={yaw_deg} deg (Isaac Sim)')
+        return True
     req = (f'name: "{CUBE}", position: {{x: {x}, y: {y}, z: {TABLE_CUBE_Z}}}, '
            f'orientation: {{z: {math.sin(yaw / 2)}, w: {math.cos(yaw / 2)}}}')
     cmd = ['ign', 'service', '-s', f'/world/{WORLD}/set_pose',

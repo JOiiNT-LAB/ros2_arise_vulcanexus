@@ -6,7 +6,7 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, \
     RegisterEventHandler
-from launch.conditions import IfCondition
+from launch.conditions import IfCondition, LaunchConfigurationEquals
 from launch.event_handlers import OnProcessExit
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
@@ -102,17 +102,26 @@ def generate_launch_description():
 
     # Same resource path franka_gazebo_bringup sets, so package://franka_description resolves,
     # plus our models (model://grasp_cube).
+    simulator_arg = DeclareLaunchArgument(
+        'simulator', default_value='gazebo', choices=['gazebo', 'isaac'],
+        description='gazebo: start Gazebo here. isaac: the FR3 runs in Isaac Sim '
+                    '(../isaac_robot_sim, scenario fr3_pick), which serves ros2_control, /clock, '
+                    'the gripper action and the camera itself: only the ROS-side nodes start here')
+    # Gazebo-only actions: Isaac Sim provides their counterparts (isaac_robot_sim robotsim/controllers/ros2.py)
+    gazebo_only = LaunchConfigurationEquals('simulator', 'gazebo')
+
     os.environ['GZ_SIM_RESOURCE_PATH'] = os.pathsep.join([
         os.path.dirname(get_package_share_directory('franka_description')),
         get_package_share_directory('franka_gazebo_bringup'),
         os.path.join(get_package_share_directory('arm_gz_bringup'), 'models'),
     ])
-    gazebo = OpaqueFunction(function=_gazebo)
+    gazebo = OpaqueFunction(function=_gazebo, condition=gazebo_only)
 
     spawn = Node(
         package='ros_gz_sim', executable='create',
         arguments=['-topic', '/robot_description'],
         output='screen',
+        condition=gazebo_only,
     )
 
     joint_state_broadcaster = Node(
@@ -160,6 +169,7 @@ def generate_launch_description():
             ('/camera_sensor/camera_info', '/camera/camera/color/camera_info'),
         ],
         output='screen',
+        condition=gazebo_only,
     )
 
     # Sim time: the camera images carry Gazebo's clock, and marker_lock rejects detections older
@@ -179,6 +189,7 @@ def generate_launch_description():
         ],
         remappings=[('/world/pick_demo/dynamic_pose/info', '/sim/model_poses')],
         output='screen',
+        condition=gazebo_only,
     )
 
     # Second finger mirror (Fortress ignores the URDF mimic, see fr3_camera.gazebo.xacro) and
@@ -188,6 +199,7 @@ def generate_launch_description():
         package='arm_gz_bringup', executable='sim_grasp',
         parameters=[{'use_sim_time': True}],
         output='screen',
+        condition=gazebo_only,
     )
 
     # The real robot calls its base panda_link0 (legacy naming), poses saved there reference it.
@@ -211,13 +223,14 @@ def generate_launch_description():
         gz_gui_arg,
         rviz_arg,
         world_arg,
+        simulator_arg,
         gazebo,
         OpaqueFunction(function=_robot_state_publisher),
         spawn,
         RegisterEventHandler(OnProcessExit(
             target_action=spawn,
             on_exit=[joint_state_broadcaster, joint_trajectory_controller,
-                     franka_gripper_controller])),
+                     franka_gripper_controller]), condition=gazebo_only),
         camera_bridge,
         sim_bridge,
         sim_grasp,

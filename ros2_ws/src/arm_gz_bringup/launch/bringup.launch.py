@@ -62,6 +62,10 @@ def generate_launch_description():
         ),
     )
 
+    simulator_arg = DeclareLaunchArgument(
+        'simulator', default_value='gazebo',
+        description='fr3 only: gazebo, or isaac (the FR3 runs in ../isaac_robot_sim, scenario fr3_pick)')
+
     robot = LaunchConfiguration('robot')
 
     sim_bringup = IncludeLaunchDescription(
@@ -71,6 +75,7 @@ def generate_launch_description():
         launch_arguments={
             'rviz': LaunchConfiguration('rviz'),
             'world': LaunchConfiguration('world'),
+            'simulator': LaunchConfiguration('simulator'),
         }.items(),
     )
 
@@ -118,6 +123,7 @@ def generate_launch_description():
         open_chat_arg,
         rviz_arg,
         world_arg,
+        simulator_arg,
         sim_bringup,
         controller_bringup,
         chat_window,
