@@ -50,7 +50,7 @@ class LlmChatClient(Node):
         """Prints live the progress messages published by skill_impl.py
         (describe_intent()/_publish_feedback()) while the action is running -
         e.g. "Executing saved task sequence..." before the final result
-        arrives, which for execute_tasks can take up to 60s."""
+        arrives, which for execute_tasks can take up to 10 minutes."""
         text = feedback_msg.feedback.feedback.data_str
         if text:
             print(f"{Colors.YELLOW}   → {text}{Colors.ENDC}")

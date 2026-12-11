@@ -68,7 +68,7 @@ class GestureCommander(Node):
         self.declare_parameter('release_time_s', 0.3)
         self.declare_parameter('cooldown_s', 1.0)
         self.declare_parameter('stale_after_s', 0.3)
-        self.declare_parameter('busy_timeout_s', 90.0)
+        self.declare_parameter('busy_timeout_s', 660.0)  # > execute_tasks' 600 s
         self.declare_parameter('dry_run', False)
 
         mapping_file = self.get_parameter('mapping_file').value

@@ -91,7 +91,7 @@ class LlmAppSkillImpl(Node):
     # about to be executed on the LlmApp action's feedback channel
     # (previously unused), so the chat (chatlive.py) can show it while
     # waiting for the final result (especially useful for execute_tasks,
-    # which can take up to 60s).
+    # which can take up to 10 minutes).
     # ------------------------------------------------------------------
     def _publish_feedback(self, goal_handle, text: str):
         self.get_logger().info(f"[feedback] {text}")

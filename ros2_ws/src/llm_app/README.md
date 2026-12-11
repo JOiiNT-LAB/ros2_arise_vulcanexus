@@ -172,7 +172,7 @@ Prompt >>> Execute tasks
 **Live feedback:** before dispatching the ROS2 service call, `skill_impl.py` publishes a
 human-readable description of the resolved intent through the action's `feedback` channel (until
 now unused), and `chatlive` prints it as soon as it arrives — so you see *what* is being executed,
-not just the final result. This is especially useful for `execute_tasks`, which can take up to 60s
+not just the final result. This is especially useful for `execute_tasks`, which can take up to 10 minutes
 with otherwise no feedback:
 ```
 Prompt >>> Execute tasks

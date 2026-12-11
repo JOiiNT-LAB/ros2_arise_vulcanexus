@@ -16,4 +16,4 @@ gesture_commander:
     release_time_s: 0.3        # shorter interruptions don't count as a release
     cooldown_s: 1.0            # minimum time between two commands
     stale_after_s: 0.3         # no gesture message for this long = hand gone
-    busy_timeout_s: 90.0       # give up waiting for the skill after this long
+    busy_timeout_s: 660.0      # give up waiting for the skill after this long (> execute_tasks' 600 s)

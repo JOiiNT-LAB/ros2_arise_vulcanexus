@@ -91,7 +91,7 @@ latched on `/teach_mode`.
 | `skill_action` | `/skill/llm_app` | |
 | `hold_time_s`, `release_time_s`, `cooldown_s` | `0.6`, `0.3`, `1.0` | debounce |
 | `stale_after_s` | `0.3` | |
-| `busy_timeout_s` | `90.0` | |
+| `busy_timeout_s` | `660.0` | longer than `llm_app`'s `execute_tasks` timeout (600 s) |
 | `dry_run` | `false` | |
 
 ## Mapping file

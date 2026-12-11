@@ -235,7 +235,7 @@ def _match_intent(t: str):
 # Action feedback: human-readable description of what is about to be
 # executed, published BEFORE the service call so the chat (chatlive.py) can
 # show it while waiting for the final result (especially useful for
-# execute_tasks, which can take up to 60s).
+# execute_tasks, which can take up to 10 minutes).
 # ---------------------------------------------------------------------------
 _SAVE_MODE_NAMES = {0: "absolute (base frame)", 1: "marker-relative"}
 

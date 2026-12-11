@@ -14,6 +14,7 @@ from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 
 from llm_app_skill_msgs.action import LlmApp
+from llm_app.service_dispatch import EXECUTE_TASKS_TIMEOUT_S
 
 import numpy as np
 import threading
@@ -338,7 +339,7 @@ class VoiceCommandNode(Node):
         start = time.time()
         while not result_future.done():
             time.sleep(0.01)
-            if time.time() - start > 60.0:
+            if time.time() - start > EXECUTE_TASKS_TIMEOUT_S + 60.0:  # + LLM time
                 self.get_logger().warn("Timeout waiting for llm_app result.")
                 return
 

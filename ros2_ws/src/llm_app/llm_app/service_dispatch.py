@@ -20,6 +20,10 @@ instead of reading them from `self`.
 from generic_arm_interfaces.srv import SavePose, GripperCommand
 from std_srvs.srv import SetBool, Trigger
 
+# A replay runs every saved step (up to 20 s per move, 10 s per gripper step, plus pauses):
+# answering "timeout" while the arm still moves made the front ends take new commands.
+EXECUTE_TASKS_TIMEOUT_S = 600.0
+
 
 class ServiceDispatcher:
 
@@ -118,10 +122,11 @@ class ServiceDispatcher:
         elif intent == "execute_tasks":
             res = self._wait_future(
                 self._execute_tasks_client.call_async(Trigger.Request()),
-                timeout=60.0,
+                timeout=EXECUTE_TASKS_TIMEOUT_S,
             )
             if res is None:
-                return "Error: Timeout during execute_tasks"
+                return (f"Error: Timeout during execute_tasks after "
+                        f"{EXECUTE_TASKS_TIMEOUT_S:.0f} s: the sequence may still be running.")
             return res.message if res.success else f"Error in execute_tasks: {res.message}"
 
         # ---- save_gripper ---------------------------------------------
