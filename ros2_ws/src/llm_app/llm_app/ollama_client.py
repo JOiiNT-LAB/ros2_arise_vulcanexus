@@ -137,22 +137,26 @@ def ask_ollama(text: str, logger=None):
             stream=True,
             timeout=60,
         )
+        if response.status_code != 200:
+            # e.g. 404 {"error": "model 'mistral' not found"}: say so, not "no JSON".
+            raise RuntimeError(f"HTTP {response.status_code}: {response.text[:200]}")
+        for line in response.iter_lines():
+            if not line:
+                continue
+            try:
+                data = json.loads(line.decode("utf-8"))
+            except ValueError as e:
+                if logger:
+                    logger.error(f"Chunk parsing error: {e}")
+                continue
+            if data.get("error"):
+                # Ollama reports a failure mid-stream as a chunk: the reply so far is cut.
+                raise RuntimeError(f"Ollama error: {data['error']}")
+            collected += data.get("response", "")
     except Exception as e:
         if logger:
             logger.error(f"LLM request error: {e}")
         return None
-
-    for line in response.iter_lines():
-        if not line:
-            continue
-
-        try:
-            decoded = line.decode("utf-8")
-            data = json.loads(decoded)
-            collected += data.get("response", "")
-        except Exception as e:
-            if logger:
-                logger.error(f"Chunk parsing error: {e}")
 
     start = collected.find("{")
     end = collected.rfind("}") + 1

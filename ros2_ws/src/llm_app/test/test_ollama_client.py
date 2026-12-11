@@ -19,8 +19,11 @@ from llm_app import ollama_client
 class _FakeResponse:
     """Streams the given text as Ollama-style JSON lines, one chunk each."""
 
-    def __init__(self, chunks):
-        self._lines = [json.dumps({'response': c}).encode('utf-8') for c in chunks]
+    def __init__(self, chunks, status_code=200, text=''):
+        self._lines = [json.dumps(c if isinstance(c, dict) else {'response': c}).encode('utf-8')
+                       for c in chunks]
+        self.status_code = status_code
+        self.text = text
 
     def iter_lines(self):
         return iter(self._lines)
@@ -90,3 +93,14 @@ def test_preload_and_unload_report_errors(call):
                            side_effect=ConnectionError('refused')):
         assert call(logger=logger) is False
     logger.warning.assert_called_once()
+
+
+@pytest.mark.parametrize('fake, shown', [
+    (_FakeResponse([], status_code=404, text='{"error":"model not found"}'), 'HTTP 404'),
+    (_FakeResponse(['{"intent": ', {'error': 'out of memory'}]), 'out of memory'),
+])
+def test_server_errors_are_logged_and_return_none(fake, shown):
+    logger = mock.Mock()
+    with mock.patch.object(ollama_client.requests, 'post', return_value=fake):
+        assert ollama_client.ask_ollama('anything', logger=logger) is None
+    assert shown in logger.error.call_args.args[0]
