@@ -75,9 +75,27 @@ submodule and on purpose, never on the whole tree (upstream drivers are pinned f
 ## Tests
 
 ```bash
-colcon test --packages-select generic_arm_controller && colcon test-result --verbose
-python3 -m pytest src/generic_arm_controller/test/test_ik_safety.py     # a single file
+colcon test --packages-select generic_arm_controller --pytest-args -p no:anyio && colcon test-result --verbose
+python3 -m pytest -p no:anyio src/generic_arm_controller/test/test_ik_safety.py     # a single file
 ```
+
+`-p no:anyio`: the pip `anyio` (pulled in by `httpx` for Ollama) ships a pytest plugin too new
+for Ubuntu's pytest 6.2, and without the flag pytest stops before running any test
+(`No module named '_pytest.scope'`).
+
+Whole workspace: the Franka C++ unit tests (vendored `franka_ros2`) link the C++ Pinocchio, so
+they get `/opt/openrobots/lib`, scoped to their own command as for the build:
+
+```bash
+colcon test --pytest-args -p no:anyio
+(export LD_LIBRARY_PATH=/opt/openrobots/lib:$LD_LIBRARY_PATH
+ colcon test --packages-select franka_hardware franka_semantic_components franka_mobile \
+   franka_robot_state_broadcaster franka_example_controllers)
+colcon test-result --verbose
+```
+
+The `franka_bringup`, `franka_gripper` and `franka_gazebo_bringup` launch tests need a real
+robot or a running Gazebo and fail otherwise.
 
 Besides the ament linters (flake8, pep257, copyright), unit tests cover the pure-logic modules:
 `generic_arm_controller` (`test_ik_safety.py`, `test_hand_eye.py`, `test_teach_mode.py`),
