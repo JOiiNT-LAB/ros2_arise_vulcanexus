@@ -107,7 +107,8 @@ def generate_launch_description():
         description='gazebo: start Gazebo here. isaac: the FR3 runs in Isaac Sim '
                     '(../isaac_robot_sim, scenario fr3_pick), which serves ros2_control, /clock, '
                     'the gripper action and the camera itself: only the ROS-side nodes start here')
-    # Gazebo-only actions: Isaac Sim provides their counterparts (isaac_robot_sim robotsim/controllers/ros2.py)
+    # Gazebo-only actions: Isaac Sim provides their counterparts
+    # (isaac_robot_sim robotsim/controllers/ros2.py)
     gazebo_only = LaunchConfigurationEquals('simulator', 'gazebo')
 
     os.environ['GZ_SIM_RESOURCE_PATH'] = os.pathsep.join([

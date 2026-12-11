@@ -38,8 +38,10 @@ DROP_ZONE_XY = (0.45, 0.25)     # centre of the drop zone drawn on the table (pi
 DOWN_Q = (0.9238795, -0.3826834, 0.0, 0.0)   # x, y, z, w
 WORLD = 'pick_demo'
 CUBE = 'grasp_cube'
-MODEL_POSES_TOPIC = '/sim/model_poses'   # world dynamic poses, bridged by fr3.launch.py (or Isaac Sim)
-SET_MODEL_POSES_TOPIC = '/sim/set_model_poses'  # Isaac Sim (isaac_robot_sim): teleports named objects
+# world dynamic poses, bridged by fr3.launch.py (or published by Isaac Sim)
+MODEL_POSES_TOPIC = '/sim/model_poses'
+# Isaac Sim (isaac_robot_sim): teleports named objects
+SET_MODEL_POSES_TOPIC = '/sim/set_model_poses'
 
 
 def _yaw_of(q):
@@ -104,7 +106,7 @@ class GotoCube(Node):
 
 
 def _move_cube_isaac(x, y, yaw):
-    """Teleport the cube through Isaac Sim's /sim/set_model_poses; False if nobody listens (Gazebo)."""
+    """Teleport the cube via Isaac Sim's /sim/set_model_poses; False if nobody listens."""
     from geometry_msgs.msg import TransformStamped
     rclpy.init()
     node = rclpy.create_node('goto_cube_move')
@@ -129,7 +131,7 @@ def _move_cube_isaac(x, y, yaw):
 
 
 def move_cube(x, y, yaw_deg):
-    """Teleport the cube onto the table: Isaac Sim's topic if it is there, else Gazebo's set_pose service."""
+    """Teleport the cube onto the table: Isaac Sim's topic if present, else Gazebo's set_pose."""
     yaw = math.radians(yaw_deg)
     if _move_cube_isaac(x, y, yaw):
         print(f'Cube moved to x={x} y={y} yaw={yaw_deg} deg (Isaac Sim)')
