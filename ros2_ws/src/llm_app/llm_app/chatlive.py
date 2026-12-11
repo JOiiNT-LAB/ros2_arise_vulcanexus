@@ -10,9 +10,10 @@ import sys
 import time
 import requests
 
-# Kept in sync with OLLAMA_MODEL in skill_impl.py
+from llm_app.ollama_client import OLLAMA_MODEL  # the model the skill asks
+
 OLLAMA_BASE_URL = "http://localhost:11434"
-OLLAMA_MODEL = "mistral"
+
 
 # Terminal colors for professional look
 class Colors:

@@ -10,7 +10,6 @@ import threading
 import time
 
 from rclpy.lifecycle import Node, State, TransitionCallbackReturn
-from rcl_interfaces.msg import ParameterDescriptor
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.action import ActionServer, GoalResponse
 
@@ -47,13 +46,7 @@ class LlmAppSkillImpl(Node):
     def __init__(self) -> None:
         super().__init__('skill_llm_app')
 
-        self.declare_parameter(
-            'parameter_name', 'parameter_value',
-            ParameterDescriptor(description='A parameter for the skill')
-        )
-
         self.get_logger().info("Initialising...")
-        self._timer       = None
         self._diag_pub    = None
         self._diag_timer  = None
         self._nb_requests = 0
@@ -287,12 +280,10 @@ class LlmAppSkillImpl(Node):
                 "LLM preload failed: the first phrase the rules don't resolve may be slow.")
 
     def on_activate(self, state: State) -> TransitionCallbackReturn:
-        self._timer = self.create_timer(1, self.run)
         self.get_logger().info("Skill llm_app active.")
         return super().on_activate(state)
 
     def on_deactivate(self, state: State) -> TransitionCallbackReturn:
-        self.destroy_timer(self._timer)
         self.get_logger().info("Skill llm_app inactive.")
         return super().on_deactivate(state)
 
@@ -322,10 +313,3 @@ class LlmAppSkillImpl(Node):
         arr.header.stamp = self.get_clock().now().to_msg()
         arr.status = [msg]
         self._diag_pub.publish(arr)
-
-    # ------------------------------------------------------------------
-    # Background task
-    # ------------------------------------------------------------------
-
-    def run(self) -> None:
-        self.get_logger().info("skill llm_app: performing background task...")
