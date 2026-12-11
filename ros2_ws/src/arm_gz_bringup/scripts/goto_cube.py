@@ -60,8 +60,11 @@ def _mul(a, b):
 
 
 def flange_target(cube_pos, cube_q, height, dx=0.0, dy=0.0, table=False, zone=False):
-    """Flange position and orientation that put the TCP `height` above the cube centre
-    (or above where the cube centre would be on the table / in the drop zone)."""
+    """
+    Flange position and orientation that put the TCP `height` above the cube centre.
+
+    Or above where the cube centre would be on the table / in the drop zone.
+    """
     x, y, z = cube_pos
     if zone:
         x, y = DROP_ZONE_XY

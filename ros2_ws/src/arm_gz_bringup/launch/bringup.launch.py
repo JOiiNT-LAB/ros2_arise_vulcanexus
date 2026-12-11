@@ -8,9 +8,10 @@ from launch_ros.substitutions import FindPackageShare
 
 def generate_launch_description():
     """
-    Un solo comando per accendere un braccio: sim/controller Gazebo (questo
-    package) + IK/FK/gripper/task (generic_arm_controller), selezionati
-    entrambi dallo stesso argomento robot:=.
+    Un solo comando per accendere un braccio.
+
+    Sim/controller Gazebo (questo package) + IK/FK/gripper/task
+    (generic_arm_controller), selezionati entrambi dallo stesso argomento robot:=.
 
     Richiede che esistano, con lo stesso nome robot:
       - arm_gz_bringup/launch/<robot>.launch.py      (bringup Gazebo)
