@@ -1,0 +1,9 @@
+# Only ros2_ws/ (sources) and entrypoint.sh are copied into the image. Build outputs are
+# regenerated inside it and the workspace is bind-mounted at run time anyway.
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+**/__pycache__/
+.git/
+documents/
+images/
