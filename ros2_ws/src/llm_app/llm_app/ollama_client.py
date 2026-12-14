@@ -62,13 +62,15 @@ STRICT RULES FOR SAVE_MODE & REFERENCE_FRAME (Only applicable when intent is "sa
 - save_mode = 0 (Absolute / Base): Triggered when the user wants to save the position globally relative to the robot base (e.g., "save position", "record pose", "save home") WITHOUT specifying any external object or marker.
   * reference_frame MUST be exactly ""
 - save_mode = 1 (Marker Relative): Triggered ONLY if the user explicitly mentions the marker or object (e.g., "relative to the marker", "above the marker", "with respect to the marker").
-  * reference_frame MUST be exactly "aruco_marker"
+  * reference_frame MUST be exactly "aruco_marker", or "aruco_marker_<N>" when the user names
+    the marker's number N (e.g. "relative to marker 31" -> "aruco_marker_31")
 - There is NO camera-relative mode. If the user asks to save relative to the camera, output
   {"intent": "none", "message": "Saving relative to the camera is not supported: save relative to the robot base or to the marker."}
 
 CRITICAL DISTINCTIONS & EXAMPLES:
 - User: "save current position" -> {"intent": "save_pose", "save_mode": 0, "reference_frame": ""}
 - User: "save position with respect to the marker" -> {"intent": "save_pose", "save_mode": 1, "reference_frame": "aruco_marker"}
+- User: "salva la posa rispetto al marker 31" -> {"intent": "save_pose", "save_mode": 1, "reference_frame": "aruco_marker_31"}
 - User: "save pose relative to the camera" -> {"intent": "none", "message": "Saving relative to the camera is not supported: save relative to the robot base or to the marker."}
 
 RULES FOR SAVING GRIPPER STATES (Applicable when intent is "save_gripper"):

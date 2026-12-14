@@ -146,6 +146,108 @@ Differences from Gazebo:
 Tested on 2026-12-11: approach, marker detection, grasp and lift. The teach & replay sequence
 was not run in Isaac yet.
 
+### Electrical panel in Isaac Sim
+
+Scenario `fr3_panel`: a panel lying on the table with DIN rails and pockets (slots A1..A4,
+B1..B2), an ArUco on the plate (36h12 id 26, 5 cm, the cube's), and six modules beside it
+(`mcb_1`, `mcb_2`, `mcb_3`, `mcb_2p_1`, `mcb_2p_2`, `rcd_4p`). **The camera finds the panel**:
+the moves over the panel are saved relative to the marker, the picks relative to the base
+(the modules are where the scenario puts them, as in a fixed tray). Move the panel, replay, and
+the module goes into the slot where the panel is now.
+
+Isaac publishes the modules, the `panel` and its slots (`slot_A1`, ...: where a seated module's
+grip point is, turned with the panel) on `/sim/model_poses`, in the robot base frame (`fr3_link0`), so `goto_cube --object/--to` stands in
+for hand-guiding while teaching. The replay never reads them: it uses the camera only. A module
+is gripped by its 45 mm front bezel, fingers along x (`--height 0` = mid-bezel).
+
+```bash
+./start_isaac.sh run --scenario fr3_panel --render-hz 30          # host, in isaac_robot_sim
+ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3 simulator:=isaac marker_id:=26 marker_size:=0.05
+ros2 run rqt_image_view rqt_image_view /aruco_single/result &     # aruco_single works only while watched
+```
+
+Teach (`goto_cube` = `ros2 run arm_gz_bringup goto_cube`; the gripper as in the cube demo, ✌️/✊
+or chat):
+
+| # | Move | Save |
+|---|---|---|
+| 1 | `goto_cube --object panel --to panel --height 0.45 --dx -0.08` (viewing pose, marker in view) | `salva la posa`, then `salva la posa rispetto al marker` (locks the marker here, in the replay too) |
+| 2 | — | open the gripper (✌️) |
+| 3 | `goto_cube --object mcb_1` | `salva la posa` |
+| 4 | `goto_cube --object mcb_1 --height 0` | `salva la posa` |
+| 5 | — | close (✊) |
+| 6 | `goto_cube --object mcb_1 --height 0.15` | `salva la posa` |
+| 7 | `goto_cube --object mcb_1 --to slot_A1 --height 0.15` | `salva la posa rispetto al marker` |
+| 8 | `goto_cube --object mcb_1 --to slot_A1 --height 0.005` | `salva la posa rispetto al marker` |
+| 9 | — | open (✌️): the module drops 5 mm into its pocket |
+| 10 | `goto_cube --object mcb_1 --to slot_A1 --height 0.15` | `salva la posa rispetto al marker` |
+
+Replay on a moved panel:
+
+```bash
+goto_cube --object mcb_1 --move-cube 0.40 -0.32           # the module back in its place
+goto_cube --object panel --move-cube 0.52 0.03 --yaw 8    # the panel elsewhere (empty: seated modules stay behind)
+```
+
+then `esegui la sequenza` (or `/execute_saved_tasks`). The slot must take the module's size:
+A1..A3 and the `mcb_*` are 1p, A4/B2 2p, B1 the 4p `rcd_4p`. Keep the panel clear of the modules
+beside it (they lie at y ±0.32).
+
+**The real cabinet, `fr3_cabinet`**: the same, with Schneider parts from TraceParts (cabinet NSYCRN66250
+lying open, NSYSDR60A rails, devices iC60 3P `ic60_1`/`ic60_2`, iDPN Vigi `idpn_1`/`idpn_2`, 30 W supply
+`psu_1`; slots A1..A3, B1..B2, each sized for its device). The robot stands on a 25 cm pedestal; the
+cabinet walls reach 0.46 m, so lift and approach at `--height 0.3`, not 0.15. There are no pockets: a
+device set down on the rail (`--to slot_X --height 0.003`, then open) and left still clips onto it
+(Isaac log `[din] ... clipped on rail A`). Tested on 2026-12-14 with `goto_cube` and the gripper
+action: ic60_1 clipped on rail A 1.8 mm / 0.1 deg from the seat, 4.3 mm along the rail from the A1
+centre. Teach & replay with the marker not run on the cabinet yet.
+
+**Pick bench with one marker per device** (`fr3_cabinet`, 2026-12-14): the five devices wait on a bench
+beside the table (`pick_bench`, y −0.62..−0.32), each in a nest with its own ArUco beside it on the robot's
+side: 31 `ic60_1`, 32 `idpn_1`, 33 `psu_1`, 34 `idpn_2`, 35 `ic60_2`; the panel keeps 26. All 5 cm, 36h12.
+Detect them all with `marker_ids`: one TF frame each, `aruco_marker_<id>` (`aruco_marker` stays = `marker_id`):
+
+```bash
+ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3 simulator:=isaac \
+  marker_id:=26 marker_size:=0.05 marker_ids:=26,31,32,33,34,35
+ros2 run rqt_image_view rqt_image_view /aruco_markers/result &
+```
+
+Save relative to a numbered marker with `salva la posa rispetto al marker 31` (chat/voice, or
+`/save_pose` with `reference_frame: aruco_marker_31`). A numbered marker is locked at the first save
+relative to it, from where the arm is then: so at each viewing pose save twice, `salva la posa` and
+`salva la posa rispetto al marker N`. The replay locks it at the same step, from the same pose. Teach:
+
+| # | Move | Save |
+|---|---|---|
+| 1 | `goto_cube --object ic60_1 --height 0.3` (over the bench: markers 31..35 in view) | `salva la posa`, `... rispetto al marker 31` |
+| 2 | — | open (✌️) |
+| 3 | `goto_cube --object ic60_1 --height 0.1`, then `--height 0` | `... rispetto al marker 31` each |
+| 4 | — | close (✊) |
+| 5 | `goto_cube --object ic60_1 --height 0.3` | `... rispetto al marker 31` |
+| 6 | `goto_cube --object panel --to panel --height 0.45 --dx -0.08` | `salva la posa`, `... rispetto al marker 26` |
+| 7 | `goto_cube --object ic60_1 --to slot_A1 --height 0.3`, then `--height 0.05` (approach), then `--height 0` | `... rispetto al marker 26` each |
+| 8 | — | open (✌️) |
+| 9 | `goto_cube --object ic60_1 --to slot_A1 --height 0.05`, then `--height 0.3` | `... rispetto al marker 26` each |
+
+Move the bench (`goto_cube --object pick_bench --move-cube 0.38 -0.45 --yaw 6`: the devices still in
+their nest go with it) and/or the panel, then `esegui la sequenza`.
+
+The 5 cm approach matters: one IK goal is one joint-space move, straight at its ends but bowed in
+between; from 30 cm straight down to the slot the device swung ~4 cm sideways into the duct and was
+clipped tilted 18 deg. On the way back up too (step 9 after `--height 0.05`).
+Tested on 2026-12-14 through the services, fresh Isaac, teach then two replays: bench (0.38, -0.45) 6 deg +
+panel (0.52, 0.03) 5 deg: 15/15 steps, ic60_1 clipped flat 0.3 mm from the moved slot; bench (0.34, -0.49)
+-5 deg + panel (0.49, 0.05) -4 deg: 15/15, clipped flat, 6 mm along the rail. Needs the rubber finger pads
+of the Isaac FR3 (`robots/fr3/robot.yaml` `gripper.pad_friction`, `pad_torsion_radius`): without them the
+device swung 4-6 deg in the grip and slid 5-8 mm. After hours of runs in one Isaac session the arm stopped
+tracking (joint 2 ~3 deg behind, grasp 1 cm off): restart Isaac.
+
+Tested on 2026-12-14 through the services (`/save_pose`, `/save_gripper_action`,
+`/execute_saved_tasks`, gripper action called directly): panel moved by (+2, +3) cm and 8 deg,
+replay `11 OK, 0 failed`, mcb_1 seated in A1 1.4 mm / 0.5 mm off the slot centre, 8.3 deg yaw
+(slot 8 deg). Not tested: chat, gestures, the other modules, a 2p/4p into A4/B1/B2.
+
 ## Troubleshooting
 
 - **`goto_cube`: "No grasp_cube on /sim/model_poses"**: the world isn't `pick_demo.sdf`.

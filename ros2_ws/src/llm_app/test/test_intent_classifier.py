@@ -21,6 +21,12 @@ from llm_app import intent_classifier as ic
      {'save_mode': 1, 'reference_frame': 'aruco_marker'}),
     ('salva la posizione rispetto al marker',
      {'save_mode': 1, 'reference_frame': 'aruco_marker'}),
+    ('salva la posa rispetto al marker 31',
+     {'save_mode': 1, 'reference_frame': 'aruco_marker_31'}),
+    ('salva la posa rispetto al marker numero 26',
+     {'save_mode': 1, 'reference_frame': 'aruco_marker_26'}),
+    ('save the pose relative to aruco id 33',
+     {'save_mode': 1, 'reference_frame': 'aruco_marker_33'}),
 ])
 def test_save_pose(text, expected):
     result = ic.parse_intent_rule_based(text)
@@ -134,6 +140,7 @@ def test_no_destructive_false_positive(text):
 
 @pytest.mark.parametrize('intent_json, fragment', [
     ({'intent': 'save_pose', 'save_mode': 1}, 'marker-relative'),
+    ({'intent': 'save_pose', 'save_mode': 1, 'reference_frame': 'aruco_marker_31'}, 'marker 31'),
     ({'intent': 'save_pose', 'save_mode': 7}, 'mode 7'),
     ({'intent': 'gripper', 'command': 'open', 'gripper_type': 'robotiq'}, 'robotiq'),
     ({'intent': 'save_gripper', 'command': 'close'}, 'close'),

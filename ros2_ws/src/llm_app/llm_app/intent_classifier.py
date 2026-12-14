@@ -43,6 +43,8 @@ _OPEN_WORDS    = (r'\bopen\w*', r'\bapr\w*')
 _CLOSE_WORDS   = (r'\bclos(e|ed|ing)\b(?!\s+to\b)', r'\bchiud\w*', r'\bchius\w*')
 _CAMERA_WORDS  = (r'\bcamera\w*', r'\btelecamer\w*')
 _MARKER_WORDS  = (r'\bmarker\w*', r'\baruco\w*', r'\bmarkator\w*')
+# "marker 31", "marker numero 31", "marker n. 31", "aruco id 31": the frame aruco_marker_31.
+_MARKER_NUMBER = re.compile(r'\b(?:marker|aruco|markator)\w*\s+(?:(?:numero|number|num|nr|n|id)\.?\s*)?(\d+)\b')
 # What clear/execute act on. Without one of these, "all clear, you can go" or "I need to
 # run" would delete the poses or move the arm; a lone verb ("clear", "run") still counts.
 _SEQUENCE_WORDS = (r'\bpos[ea]\b', r'\bposes\b', r'\bposition\w*', r'\bposizion\w*',
@@ -253,7 +255,9 @@ def _match_intent(t: str):
 
     if is_save and not is_gripper:
         if _has_any(t, _MARKER_WORDS):
-            save_mode, reference_frame = 1, "aruco_marker"
+            number = _MARKER_NUMBER.search(t)
+            save_mode = 1
+            reference_frame = f"aruco_marker_{number.group(1)}" if number else "aruco_marker"
         elif _has_any(t, _CAMERA_WORDS):
             # No camera-relative mode: refuse explicitly instead of saving w.r.t. the base.
             return {"intent": "none", "message": _CAMERA_MESSAGE}
@@ -287,6 +291,9 @@ def describe_intent(json_data) -> str:
     if intent == "save_pose":
         mode = json_data.get("save_mode", 0)
         mode_name = _SAVE_MODE_NAMES.get(mode, f"mode {mode}")
+        frame = json_data.get("reference_frame") or ""
+        if mode == 1 and frame.startswith("aruco_marker_"):
+            mode_name += f", marker {frame.rsplit('_', 1)[1]}"
         return f"💾 Saving current arm position ({mode_name})..."
     if intent == "gripper":
         cmd = json_data.get("command", "?")
