@@ -21,3 +21,6 @@ documents/
 # Claude Code skills and project instructions used locally - not published
 .claude/skills/
 CLAUDE.md
+
+# Runtime pose files written by the task nodes (backups on every save)
+ros2_ws/src/task_result/

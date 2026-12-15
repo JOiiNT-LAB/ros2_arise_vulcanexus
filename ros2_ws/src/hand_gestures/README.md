@@ -72,7 +72,7 @@ last outcome (`done: ...`, `FAILED: ...`, `Cancelled: ...`, `Not confirmed in ti
    are ignored). At least `cooldown_s` between two events. No gesture message for
    `stale_after_s` counts as no hand.
 2. **Mapping** (`command_mapping.py`): the gesture's intents are sent in order, each as a JSON
-   goal (`{"intent": "save_pose", ...}`, `meta.caller = "gesture_commander"`); the sequence stops
+   goal (`{"intent": "save_pose", ...}`, `meta.caller` = the node name (`gesture_commander`, or `sunrise_commander` under `sunrise_commander.launch.py`)); the sequence stops
    at the first failure (the skill's `error_code` is not `ROS_ENOERR`).
 3. **Arm and confirm**: a gesture with `confirm: true` only arms its command, which runs if
    `confirm_gesture` follows within `confirm_window_s`. `cancel_gesture`, any other gesture or
@@ -126,7 +126,7 @@ subscribes directly to what Sunrise (ARISE FSTP experiment) publishes and maps i
 `config/sunrise_mapping.yaml`: see the interoperability demo in
 [demos/sunrise_interop](../../../demos/sunrise_interop/README.md). `sunrise_msgs` is built from
 the Sunrise repository in the image (`/opt/sunrise_ws`); without it the package still works,
-only the Sunrise input is unavailable.
+only the Sunrise input is unavailable. Launch arguments: `gesture_topic`, `speech_topic`, `mapping_file`, `dry_run`.
 
 ## Structure and tests
 
@@ -148,3 +148,37 @@ python3 -m pytest -p no:anyio src/hand_gestures/test/
 
 The pure modules need no ROS; `test_gesture_labels` also checks the constants against
 `hri_msgs` when it is installed.
+
+## Interface
+
+- Executables (`setup.py:entry_points`): `hand_gesture_detector` (`detector_node.py:main`) and `gesture_commander` (`commander_node.py:main`).
+- Launch files: `launch/hand_gestures.launch.py` (optional `v4l2_camera` + detector + commander) and `launch/sunrise_commander.launch.py` (a commander named `sunrise_commander`, Sunrise input only).
+- Published: `/humans/bodies/<body_id>/gesture` (`hri_msgs/Gesture`), `/humans/bodies/tracked` (`hri_msgs/IdsList`), `~/debug_image` when `publish_debug_image` is set [`detector_node.py:HandGestureDetector`]; `~/state` (`std_msgs/String`, transient local) [`commander_node.py:GestureCommander`].
+- Subscribed: `image_topic` (`sensor_msgs/Image`, `rgb8`/`bgr8`), `gesture_topic`, `/teach_mode` (`std_msgs/Bool`, transient local), optional `sunrise_gesture_topic` / `sunrise_speech_topic`.
+- Action client: `skill_action` (default `/skill/llm_app`, type `llm_app_skill_msgs/action/LlmApp`) [`commander_node.py:GestureCommander._send_next`].
+- Pure modules (no ROS): `gesture_filter.GestureFilter`, `command_mapping.{load_mapping, parse_mapping, resolve_intent, CommandMapper}`, `gesture_labels`, `image_conversion.image_to_rgb`, `sunrise_events.{gesture_event, speech_event}`.
+- Config: `config/hand_gestures.yaml`, `gesture_mapping.yaml`, `demo_mapping.yaml`, `sunrise_mapping.yaml`.
+- Depends on the [`llm_app_skill_msgs`](../llm_app_skill_msgs/README.md) action definition.
+
+## Invariants
+
+- The mapping is validated at load: unknown keys or intents (`KNOWN_INTENTS`), empty intent lists, `execute_tasks` / `clear_poses` / `teach_mode` without `confirm: true` (`REQUIRES_CONFIRM`), a confirm or cancel gesture that also runs a command, equal confirm and cancel gestures, and `teach_mode` without `enable` of `true`, `false` or `toggle` all raise `ValueError` [`command_mapping.py:parse_mapping`]. Gesture names are not validated: a typo such as `THUMB_UPP` loads silently and never fires.
+- A gesture fires once per deliberate hold: `hold_time_s`, release after `release_time_s`, and at least `cooldown_s` between events [`gesture_filter.py:GestureFilter.update`].
+- Arming lasts until the next gesture or `confirm_window_s`; any gesture other than confirm drops what was armed [`command_mapping.py:CommandMapper.on_gesture`, `tick`].
+- One command at a time: gestures arriving while busy are ignored; the sequence stops at the first intent whose `error_code` is not `ROS_ENOERR` [`commander_node.py:_handle_event`, `_on_result`].
+- The detector only reports gestures, it never sends commands. Detections below `min_score` become `OTHER` [`gesture_labels.py:from_mediapipe`].
+- Images are decoded without `cv_bridge`; only `rgb8` and `bgr8` are accepted [`image_conversion.py:SUPPORTED_ENCODINGS`].
+- `gesture_labels.HRI_GESTURES` duplicates the `hri_msgs/Gesture` constants and must stay in sync (checked by `test/test_gesture_labels.py`).
+
+## Side Effects
+
+- Reads the MediaPipe model at `model_path`; the detector raises `FileNotFoundError` if it is missing [`detector_node.py:HandGestureDetector.__init__`].
+- Reads the mapping YAML at start-up [`command_mapping.py:load_mapping`].
+- Sends JSON goals to the `llm_app` skill, which drives the arm and gripper; `dry_run` only logs them [`commander_node.py:_send_next`].
+- The commander raises `RuntimeError` at start-up if a Sunrise topic is set and `sunrise_msgs` is not installed [`commander_node.py:GestureCommander.__init__`].
+- `hand_gestures.launch.py` can start `v4l2_camera_node` on `video_device`.
+
+## Verification
+
+- Run: `colcon test --packages-select hand_gestures && colcon test-result --verbose`
+- Run: `python3 -m pytest -p no:anyio src/hand_gestures/test/`

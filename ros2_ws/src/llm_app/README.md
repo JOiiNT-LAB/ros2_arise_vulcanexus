@@ -29,6 +29,7 @@ It transforms natural language commands into **8 ROS2 intents**:
 | **gripper** | Move gripper NOW (no save) | "Open hand" |
 | **clear_poses** | Delete all saved poses | "Clear everything" |
 | **execute_tasks** | Execute saved sequence | "Execute tasks" |
+| **stop** | Stop the running sequence and cancel the trajectory (`/stop_sequence`) | "Stop", "ferma tutto" |
 | **system_status** | Report whether arm/gripper/camera are connected | "Is everything connected?" |
 | **relock_marker** | Re-lock the ArUco marker pose (object was moved during teaching) | "Re-lock the marker" |
 | **teach_mode** | Hand-guiding on/off (robots whose profile has a `teach_mode_controller`: `fr3_real`) | "Enable teach mode", "disattiva la guida manuale" |
@@ -120,6 +121,8 @@ class LlmAppSkillImpl(Node):
         self._publish_feedback(goal_handle, intent_classifier.describe_intent(json_data))
         return self._dispatcher.dispatch(json_data)
 ```
+
+Real order: pending confirmation, structured JSON intent, rule-based parser, negation check, then Ollama (see [llm_app/README.md](./llm_app/README.md#invariants)).
 
 #### Complete Flow
 
@@ -239,7 +242,7 @@ ros2 run llm_app Voice_command_node --ros-args \
   -p device_index:=0 -p sample_rate:=44100 -p whisper_model:=base -p language:=en
 ```
 **How it works:** records the microphone continuously, uses an RMS-threshold voice activity
-detector (`rms_threshold`, `silence_sec`, `min_speech_sec` parameters) to isolate one spoken phrase
+detector (`silence_sec`, `min_speech_sec`; the speech threshold is calibrated at startup from `calibrate_sec` seconds of background noise — stay silent — as `noise_factor` × noise, at least `rms_floor`; `calibrate_sec:=0` uses the fixed `rms_threshold`) to isolate one spoken phrase
 at a time, resamples it to 16kHz and transcribes it with local [Whisper](https://github.com/openai/whisper)
 (`whisper_model`, default `base`). Transcriptions that are too short or match known
 noise/hallucination phrases (`"you"`, `"thanks"`, `"hmm"`, ...) are discarded before being sent to
@@ -276,7 +279,7 @@ for a robot arm and a gripper.
 Output JSON with:
 {
   "intent": "save_pose" | "save_gripper" | "gripper" | "clear_poses" | "execute_tasks"
-            | "system_status" | "relock_marker" | "teach_mode" | "none",
+            | "system_status" | "relock_marker" | "teach_mode" | "stop" | "none",
   "save_mode": 0 | 1,
   "task_name": "<string>",
   "reference_frame": "<string or empty>",
@@ -578,19 +581,19 @@ Prompt >>> Execute tasks
 
 ### LLM Model
 
-```python
-# ollama_client.py
-OLLAMA_MODEL = "mistral"
-OLLAMA_URL   = "http://localhost:11434/api/generate"
-```
+Set by environment variables, read when `ollama_client.py` is imported:
+
+| Variable | Default | Meaning |
+|----------|---------|---------|
+| `LLM_APP_MODEL` | `mistral` | Ollama model used for the fallback classification |
+| `OLLAMA_HOST` | `localhost:11434` | Ollama server (`host`, `host:port` or `http://host:port`) |
 
 To change model:
 ```bash
 ollama pull llama2  # download
-# then modify OLLAMA_MODEL = "llama2"
+LLM_APP_MODEL=llama2 ros2 launch ...
 ```
-`chatlive.py` has its own `OLLAMA_MODEL` copy (used only by the startup health check): change it too,
-or the `Model '...'` check keeps looking for `mistral`.
+`chatlive.py` imports the model and the server URL from `llm_app/ollama_client.py`, so there is no separate copy to change.
 
 ### Required ROS2 Services
 
@@ -620,7 +623,7 @@ or the `Model '...'` check keeps looking for `mistral`.
 | `No valid JSON obtained from the model` | Prompt misinterpreted by the local model | Improve instructions in `ollama_client.ask_ollama()`, or try a larger model |
 | `Waiting for service /save_pose...` (llm_app log, repeats) | `generic_arm_controller` not active | Launch main system (`bringup.launch.py`) |
 | `Error: /relock_marker non disponibile...` | `task_saving_node_complete` doesn't expose `/relock_marker` yet | Update/rebuild `generic_arm_controller` |
-| `Voice_command_node` logs an error right after startup and never listens | `pyaudio` or `openai-whisper` not installed, or no supported microphone sample rate | `pip install pyaudio openai-whisper`; run `ros2 run llm_app audio_diagnostic` to find a working `device_index`/`sample_rate` |
+| `Voice_command_node` exits right after startup with an error | `pyaudio` or `openai-whisper` not installed, no supported microphone sample rate, or the microphone cannot be opened | `pip install pyaudio openai-whisper`; run `ros2 run llm_app audio_diagnostic` to find a working `device_index`/`sample_rate` |
 
 ---
 
@@ -631,6 +634,39 @@ cd ~/ros2_ws
 colcon build --packages-select llm_app
 source install/setup.bash
 ```
+
+---
+
+## 📐 Contract
+
+### Interface
+- Action server `/skill/llm_app` (`llm_app_skill_msgs/action/LlmApp`), served by the lifecycle
+  node `LlmAppSkillImpl` [llm_app/skill_impl.py:LlmAppSkillImpl].
+- Console scripts `start_skill`, `chatlive`, `Voice_command_node`, `audio_diagnostic` [setup.py:entry_points].
+- Parameters `joint_states_topic`, `camera_image_topic` [defaults in llm_app/skill_impl.py: `/joint_states` and the camera topic; config/00-defaults.yml sets none, keys commented out].
+- Subdirectories: [`./llm_app/README.md`](llm_app/README.md) (Python sources),
+  [`./launch/README.md`](launch/README.md) (launch description).
+- Marker numbering: a phrase naming a marker number (e.g. "relative to marker 2") makes
+  `save_pose` use `reference_frame: "aruco_marker_<N>"` instead of `"aruco_marker"`
+  [llm_app/intent_classifier.py:_MARKER_NUMBER].
+
+### Invariants
+- Failures are strings starting with `Error` (or `No valid JSON obtained from the model`) and set
+  `error_code = ROS_EOTHER` [llm_app/skill_impl.py:_is_failure].
+- LLM-resolved `execute_tasks`, `clear_poses`, `teach_mode` need a `conferma` within 15 s
+  [llm_app/intent_classifier.py:CONFIRM_INTENTS, CONFIRM_WINDOW_S].
+- Spoken `execute_tasks` and `clear_poses` need a `conferma` even when the rules resolve them
+  [llm_app/intent_classifier.py:VOICE_CONFIRM_INTENTS].
+- module/llm_app_module.yaml is the skill module descriptor.
+- Full list: [`llm_app/README.md`](llm_app/README.md#invariants).
+
+### Side Effects
+- Calls the `generic_arm_controller` services (moving the arm/gripper, editing the saved sequence)
+  and talks to Ollama on `localhost:11434` (preload on configure, unload on exit)
+  [llm_app/service_dispatch.py:dispatch, llm_app/ollama_client.py].
+
+### Verification
+- Run (not run here): `colcon test --packages-select llm_app`
 
 ---
 

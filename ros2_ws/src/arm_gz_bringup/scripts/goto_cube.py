@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Move the simulated FR3 relative to grasp_cube (pick demo) or a DIN module (Isaac fr3_panel).
+Move the simulated FR3 relative to grasp_cube (pick demo) or a DIN device (Isaac fr3_cabinet).
 
 In the real cell the operator guides the arm by hand; in simulation this command takes its
 place. It reads the cube pose from Gazebo, publishes one flange pose on /target_cartesian_pose
@@ -14,11 +14,11 @@ Then save the pose as usual: chat, voice or gestures.
   goto_cube --dy 0.2 --height 0 --table   # place 20 cm to the left, on the table
   goto_cube --move-cube 0.45 -0.15 [--yaw 30]   # move the cube itself (versatility scene)
 
-Electrical panel (Isaac Sim scenario fr3_panel): any object or slot named on /sim/model_poses.
-  goto_cube --object mcb_1                  # 15 cm above the module
-  goto_cube --object mcb_1 --height 0       # grasp: the 45 mm front bezel, fingers closing along x
+Electrical cabinet (Isaac Sim scenario fr3_cabinet): any object or slot named on /sim/model_poses.
+  goto_cube --object ic60_1                 # 15 cm above the device
+  goto_cube --object ic60_1 --height 0      # grasp: the device's front bezel, fingers closing along x
   goto_cube --to slot_A1 --height 0.15      # above slot A1
-  goto_cube --to slot_A1 --height 0.005     # place: the held module 5 mm above its seat
+  goto_cube --to slot_A1 --height 0.005     # place: the held device 5 mm above its seat
   goto_cube --object panel --move-cube 0.52 0.05 --yaw 10   # move the panel (its slots follow)
 
 The target is the TCP (fr3_hand_tcp, between the fingertips); the flange pose sent to the IK
@@ -47,7 +47,7 @@ DROP_ZONE_XY = (0.45, 0.25)     # centre of the drop zone drawn on the table (pi
 DOWN_Q = (0.9238795, -0.3826834, 0.0, 0.0)   # x, y, z, w
 WORLD = 'pick_demo'
 CUBE = 'grasp_cube'
-# Any other object is a DIN module or device lying on its back (isaac_robot_sim fr3_panel, fr3_cabinet):
+# Any other object is a DIN module or device lying on its back (isaac_robot_sim fr3_cabinet):
 # fingers across its 45 mm bezel (along the module x). Isaac gives modules at their grip point (middle
 # of the bezel) and the slots (slot_A1, ...) where that point is once the module is seated.
 # world dynamic poses, bridged by fr3.launch.py (or published by Isaac Sim)

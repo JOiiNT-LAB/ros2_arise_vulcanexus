@@ -66,7 +66,7 @@ def generate_launch_description():
     simulator_arg = DeclareLaunchArgument(
         'simulator', default_value='gazebo',
         description='fr3 only: gazebo, or isaac '
-                    '(the FR3 runs in ../isaac_robot_sim, scenario fr3_pick)')
+                    '(the FR3 runs in ../isaac_robot_sim, scenario fr3_cabinet)')
 
     robot = LaunchConfiguration('robot')
 

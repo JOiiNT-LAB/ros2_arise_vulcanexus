@@ -105,7 +105,7 @@ def generate_launch_description():
     simulator_arg = DeclareLaunchArgument(
         'simulator', default_value='gazebo', choices=['gazebo', 'isaac'],
         description='gazebo: start Gazebo here. isaac: the FR3 runs in Isaac Sim '
-                    '(../isaac_robot_sim, scenario fr3_pick), which serves ros2_control, /clock, '
+                    '(../isaac_robot_sim, scenario fr3_cabinet), which serves ros2_control, /clock, '
                     'the gripper action and the camera itself: only the ROS-side nodes start here')
     # Gazebo-only actions: Isaac Sim provides their counterparts
     # (isaac_robot_sim robotsim/controllers/ros2.py)
