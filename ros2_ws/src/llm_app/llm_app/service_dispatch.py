@@ -29,7 +29,8 @@ class ServiceDispatcher:
 
     def __init__(self, *, save_pose_client, gripper_client, clear_poses_client,
                  execute_tasks_client, save_gripper_client, relock_marker_client,
-                 wait_future, status_checker, logger, teach_mode_client=None):
+                 wait_future, status_checker, logger, teach_mode_client=None,
+                 stop_sequence_client=None):
         self._save_pose_client = save_pose_client
         self._gripper_client = gripper_client
         self._clear_poses_client = clear_poses_client
@@ -37,6 +38,7 @@ class ServiceDispatcher:
         self._save_gripper_client = save_gripper_client
         self._relock_marker_client = relock_marker_client
         self._teach_mode_client = teach_mode_client
+        self._stop_sequence_client = stop_sequence_client
         self._wait_future = wait_future
         self._status_checker = status_checker
         self._logger = logger
@@ -177,6 +179,19 @@ class ServiceDispatcher:
             if res is None:
                 return "Error: Timeout during teach_mode"
             return res.message if res.success else f"Error in teach_mode: {res.message}"
+
+        # ---- stop -------------------------------------------------------
+        # Optional like /relock_marker: older controllers don't offer it.
+        elif intent == "stop":
+            if (self._stop_sequence_client is None
+                    or not self._stop_sequence_client.service_is_ready()):
+                return "Error: /stop_sequence not available."
+            res = self._wait_future(
+                self._stop_sequence_client.call_async(Trigger.Request())
+            )
+            if res is None:
+                return "Error: Timeout during stop"
+            return res.message if res.success else f"Error in stop: {res.message}"
 
         # ---- system_status ---------------------------------------------
         elif intent == "system_status":

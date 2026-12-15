@@ -69,6 +69,13 @@ _DISABLE_WORDS = (r'\bdisabl\w*', r'\bdeactivat\w*', r'\boff\b', r'\bstop\w*',
                   r'\bdisabilit\w*', r'\besc[ie]\b')
 
 
+# Emergency stop of the running sequence. Checked after teach mode: "stop teach mode" is
+# teach_mode enable=false (\bstop\w* is in _DISABLE_WORDS). Exempt from negation: when in
+# doubt ("non fermarti") stopping is the safe reading.
+_STOP_WORDS = (r'\bstop\b', r'\bferma\w*', r'\balt\b', r'\babort\w*',
+               r'\bemergency\b', r'\barresto\b')
+
+
 # A negated command ("don't execute", "non eseguire") must never trigger the
 # action it names. The apostrophe class also covers the typographic one that
 # speech-to-text and phone keyboards produce.
@@ -147,7 +154,8 @@ def is_confirmation(text: str) -> bool:
 
 def is_negated(text: str) -> bool:
     """A phrase the rules did not resolve but that negates: never let the LLM guess it."""
-    return _has_any(text.lower(), _NEGATION_WORDS)
+    t = text.lower()
+    return _has_any(t, _NEGATION_WORDS) and not _has_any(t, _STOP_WORDS)
 
 
 def needs_confirmation(intent_json) -> bool:
@@ -206,6 +214,8 @@ def parse_intent_rule_based(text: str):
     """
     t = text.lower().strip()
     intent_json = _match_intent(t)
+    if intent_json == {"intent": "stop"}:
+        return intent_json
     # A bare execute/clear verb counts too ("don't execute" has no object): never ask the LLM.
     acts = (intent_json is not None and intent_json["intent"] != "system_status") \
         or _has_any(t, _EXEC_WORDS + _CLEAR_WORDS)
@@ -229,6 +239,9 @@ def _match_intent(t: str):
         if enable == disable:
             return None  # no direction, or both: let the LLM decide
         return {"intent": "teach_mode", "enable": enable}
+
+    if _has_any(t, _STOP_WORDS):
+        return {"intent": "stop"}
 
     names_target = _has_any(t, _SEQUENCE_WORDS) or len(t.split()) == 1
     is_exec = _has_any(t, _EXEC_WORDS) and names_target
@@ -306,6 +319,8 @@ def describe_intent(json_data) -> str:
         return "🗑️  Clearing all saved poses..."
     if intent == "execute_tasks":
         return "▶️  Executing saved task sequence (this can take a while)..."
+    if intent == "stop":
+        return "🛑 Stopping the running sequence..."
     if intent == "system_status":
         return "📡 Checking connected systems (arm / gripper / camera)..."
     if intent == "relock_marker":

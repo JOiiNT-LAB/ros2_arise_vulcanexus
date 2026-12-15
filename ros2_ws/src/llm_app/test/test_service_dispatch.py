@@ -43,12 +43,13 @@ class _Status:
         return 'status report'
 
 
-def _make(response=None, relock_ready=True, teach_ready=True):
+def _make(response=None, relock_ready=True, teach_ready=True, stop_ready=True):
     """Dispatcher whose wait_future returns `response` (None simulates a timeout)."""
     clients = {name: _FakeClient() for name in (
         'save_pose', 'gripper', 'clear_poses', 'execute_tasks', 'save_gripper')}
     clients['relock_marker'] = _FakeClient(ready=relock_ready)
     clients['teach_mode'] = _FakeClient(ready=teach_ready)
+    clients['stop_sequence'] = _FakeClient(ready=stop_ready)
     dispatcher = ServiceDispatcher(
         save_pose_client=clients['save_pose'],
         gripper_client=clients['gripper'],
@@ -57,6 +58,7 @@ def _make(response=None, relock_ready=True, teach_ready=True):
         save_gripper_client=clients['save_gripper'],
         relock_marker_client=clients['relock_marker'],
         teach_mode_client=clients['teach_mode'],
+        stop_sequence_client=clients['stop_sequence'],
         wait_future=lambda future, timeout=None: response,
         status_checker=_Status(),
         logger=_Logger())
@@ -75,6 +77,7 @@ def _no_requests(clients):
     ('clear_poses', 'clear_poses'),
     ('execute_tasks', 'execute_tasks'),
     ('relock_marker', 'relock_marker'),
+    ('stop', 'stop_sequence'),
 ])
 def test_trigger_intents_call_their_service(intent, client):
     dispatcher, clients = _make(_ok('all good'))
@@ -116,6 +119,12 @@ def test_service_failure_is_reported():
     dispatcher, _ = _make(SimpleNamespace(success=False, message='boom'))
     result = dispatcher.dispatch({'intent': 'clear_poses'})
     assert 'Error' in result and 'boom' in result
+
+
+def test_stop_when_service_missing():
+    dispatcher, clients = _make(_ok(), stop_ready=False)
+    assert dispatcher.dispatch({'intent': 'stop'}) == 'Error: /stop_sequence not available.'
+    assert not clients['stop_sequence'].requests
 
 
 def test_relock_when_service_missing():

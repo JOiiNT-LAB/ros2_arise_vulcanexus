@@ -80,6 +80,12 @@ def test_save_gripper(text, command):
     ('pulisci le pose', 'clear_poses'),
     ('is everything connected?', 'system_status'),
     ('re-lock the marker', 'relock_marker'),
+    ('stop', 'stop'),
+    ('ferma tutto', 'stop'),
+    ('fermati', 'stop'),
+    ('emergency stop', 'stop'),
+    ('abort', 'stop'),
+    ("don't stop", 'stop'),  # exempt from negation: stopping is the safe reading
 ])
 def test_other_intents(text, intent):
     assert ic.parse_intent_rule_based(text) == {'intent': intent}
@@ -90,7 +96,6 @@ def test_other_intents(text, intent):
     'save gripper at 50%',               # needs the LLM
     'handle the box',                    # "hand" must not match inside "handle"
     'unlock the door',                   # lock words need a marker word too
-    'stop',
     '',
     '   ',
 ])
@@ -175,6 +180,11 @@ def test_teach_mode(text, enable):
 @pytest.mark.parametrize('text', ['teach mode', 'turn teach mode on and off'])
 def test_teach_mode_without_a_clear_direction_is_left_to_the_llm(text):
     assert ic.parse_intent_rule_based(text) is None
+
+
+def test_stop_teach_mode_stays_teach_mode():
+    result = ic.parse_intent_rule_based('stop teach mode')
+    assert result == {'intent': 'teach_mode', 'enable': False}
 
 
 def test_negated_teach_mode_is_refused():

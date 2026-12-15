@@ -11,7 +11,7 @@ import time
 
 from rclpy.lifecycle import Node, State, TransitionCallbackReturn
 from rclpy.callback_groups import ReentrantCallbackGroup
-from rclpy.action import ActionServer, GoalResponse
+from rclpy.action import ActionServer, CancelResponse, GoalResponse
 
 from llm_app_skill_msgs.action import LlmApp
 from std_skills.msg import Result as SkillResult
@@ -51,6 +51,8 @@ class LlmAppSkillImpl(Node):
         self._diag_timer  = None
         self._nb_requests = 0
         self._pending = None  # (LLM intent, time) waiting for "conferma"
+        # Set when a goal is canceled: ends the wait on a service reply.
+        self._cancel_event = threading.Event()
 
         # ReentrantCallbackGroup shared by all clients and the action server.
         # Needed so _wait_future() can work without deadlocking inside a
@@ -73,6 +75,8 @@ class LlmAppSkillImpl(Node):
         start = time.time()
         while not future.done():
             time.sleep(0.01)
+            if self._cancel_event.is_set():
+                return None
             if time.time() - start > timeout:
                 self.get_logger().warn(
                     f"Timeout ({timeout:.1f}s) waiting for service response."
@@ -148,13 +152,25 @@ class LlmAppSkillImpl(Node):
         self.get_logger().info("Accepted a new goal")
         return GoalResponse.ACCEPT
 
+    def on_cancel(self, goal_handle):
+        # Cancel = stop the robot too, not only stop waiting for it.
+        self.get_logger().warn("Goal cancel requested: stopping the sequence.")
+        self._cancel_event.set()
+        if self.stop_sequence_client.service_is_ready():
+            self.stop_sequence_client.call_async(Trigger.Request())
+        return CancelResponse.ACCEPT
+
     def on_request_exec(self, goal_handle):
+        self._cancel_event.clear()
         caller = goal_handle.request.meta.caller or "unknown"
         self.get_logger().info(
             f"Executing skill with data: {goal_handle.request.skill_data} (caller: {caller})"
         )
         result_msg = self.run_skill(goal_handle.request.skill_data, goal_handle)
-        goal_handle.succeed()
+        if goal_handle.is_cancel_requested:
+            goal_handle.canceled()
+        else:
+            goal_handle.succeed()
         result = LlmApp.Result(value=result_msg)
         # Mirror failures in the std_skills error code, so programmatic callers
         # (e.g. the gesture commander) don't have to parse the text.
@@ -210,6 +226,11 @@ class LlmAppSkillImpl(Node):
             SetBool, '/set_teach_mode', callback_group=self._cb_group
         )
 
+        # /stop_sequence (task_executor_node_complete.py): no blocking wait, same reason.
+        self.stop_sequence_client = self.create_client(
+            Trigger, '/stop_sequence', callback_group=self._cb_group
+        )
+
         self.gripper_client = self.create_client(
             GripperCommand, '/gripper/command', callback_group=self._cb_group
         )
@@ -244,6 +265,7 @@ class LlmAppSkillImpl(Node):
             save_gripper_client=self.save_gripper_client,
             relock_marker_client=self.relock_marker_client,
             teach_mode_client=self.teach_mode_client,
+            stop_sequence_client=self.stop_sequence_client,
             wait_future=self._wait_future,
             status_checker=self._status_checker,
             logger=self.get_logger(),
@@ -255,6 +277,7 @@ class LlmAppSkillImpl(Node):
             "/skill/llm_app",
             goal_callback=self.on_request_goal,
             execute_callback=self.on_request_exec,
+            cancel_callback=self.on_cancel,
             callback_group=self._cb_group,
         )
 
