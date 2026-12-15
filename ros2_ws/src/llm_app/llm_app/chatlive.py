@@ -3,6 +3,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.action import ActionClient
 from llm_app_skill_msgs.action import LlmApp
+from std_skills.msg import Meta
 from generic_arm_interfaces.srv import SavePose, GripperCommand
 from std_srvs.srv import Trigger
 import threading
@@ -63,6 +64,7 @@ class LlmChatClient(Node):
 
         goal_msg = LlmApp.Goal()
         goal_msg.skill_data = text
+        goal_msg.meta = Meta(caller="chat", priority=Meta.NORMAL_PRIORITY)
 
         print(f"{Colors.YELLOW}⚙️  Processing command...{Colors.ENDC}")
         self._action_client.send_goal_async(
@@ -81,6 +83,7 @@ class LlmChatClient(Node):
 
         goal_msg = LlmApp.Goal()
         goal_msg.skill_data = text
+        goal_msg.meta = Meta(caller="chat", priority=Meta.NORMAL_PRIORITY)
         send_future = self._action_client.send_goal_async(
             goal_msg, feedback_callback=self._on_feedback
         )

@@ -121,6 +121,7 @@ class LlmAppSkillImpl(Node):
             return "Nothing to confirm (or more than 15 s passed): give the command again."
 
         json_data = intent_classifier.parse_structured_intent(skill_data)
+        structured = bool(json_data)
         if json_data:
             self.get_logger().info(f"Structured intent received: {json_data}")
         else:
@@ -138,7 +139,9 @@ class LlmAppSkillImpl(Node):
         if isinstance(json_data, dict) and json_data.get("intent") == "none":
             # Refused by the rules (negated command): no service call, no feedback.
             return json_data.get("message", "Command not executed.")
-        if from_llm and intent_classifier.needs_confirmation(json_data):
+        from_voice_rules = (caller == intent_classifier.VOICE_CALLER and not structured
+                            and json_data.get("intent") in intent_classifier.VOICE_CONFIRM_INTENTS)
+        if (from_llm and intent_classifier.needs_confirmation(json_data)) or from_voice_rules:
             with self._lock:
                 self._pending[caller] = (json_data, time.monotonic())
             return intent_classifier.confirmation_request(json_data)

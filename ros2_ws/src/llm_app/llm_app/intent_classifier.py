@@ -144,6 +144,10 @@ def _looks_like_typo_of(text: str, roots, min_ratio: float = 0.6) -> bool:
 # arm-and-confirm. Structured intents (gestures) were already confirmed by the commander.
 # ---------------------------------------------------------------------------
 CONFIRM_INTENTS = ("execute_tasks", "clear_poses", "teach_mode")
+# Spoken commands are the most error-prone input (misheard words), so even a rule match of
+# these needs "conferma" when the goal comes from the voice node.
+VOICE_CALLER = "voice"
+VOICE_CONFIRM_INTENTS = ("execute_tasks", "clear_poses")
 CONFIRM_WINDOW_S = 15.0
 _CONFIRM_RE = re.compile(r"^\s*(confirm|confirmed|conferma|confermo)\s*[.!]*\s*$")
 

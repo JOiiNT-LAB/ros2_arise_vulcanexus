@@ -14,8 +14,9 @@ from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 
 from llm_app_skill_msgs.action import LlmApp
+from std_skills.msg import Meta
 from llm_app.service_dispatch import EXECUTE_TASKS_TIMEOUT_S
-from llm_app.intent_classifier import is_confirmation
+from llm_app.intent_classifier import VOICE_CALLER, is_confirmation
 
 import numpy as np
 import threading
@@ -323,6 +324,7 @@ class VoiceCommandNode(Node):
     def _send_to_llm(self, text: str):
         goal            = LlmApp.Goal()
         goal.skill_data = text
+        goal.meta = Meta(caller=VOICE_CALLER, priority=Meta.NORMAL_PRIORITY)
 
         self.get_logger().info(f"Sending to llm_app: '{text}'")
 
