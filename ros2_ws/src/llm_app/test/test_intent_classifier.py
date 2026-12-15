@@ -253,7 +253,9 @@ def test_take_pending(text, pending, now, expected):
 def test_destructive_llm_intents_need_confirmation(intent, needed):
     assert ic.needs_confirmation({'intent': intent}) is needed
     if needed:
-        assert 'conferma' in ic.confirmation_request({'intent': intent, 'enable': True})
+        request = ic.confirmation_request({'intent': intent, 'enable': True})
+        assert request.startswith(f"Not done yet. I understood '{intent}' (enable=True)")
+        assert 'conferma' in request
 
 
 @pytest.mark.parametrize('text, negated', [

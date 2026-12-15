@@ -36,7 +36,7 @@ It transforms natural language commands into **8 ROS2 intents**:
 
 **Confirmation for LLM guesses:** phrases the deterministic rules resolve run at once. When the
 LLM resolved the phrase instead, `execute_tasks`, `clear_poses` and `teach_mode` are only
-announced (`Understood: ... Not done yet: reply "conferma" within 15 s`); the next message must be
+announced (`Not done yet. I understood ...: reply "conferma" within 15 s to do it.`); the next message must be
 `conferma` (or `confermo`, `confirm`), anything else drops it. A negated phrase the rules do not
 resolve is refused instead of being sent to the LLM. The voice node lets a lone `conferma` through.
 

@@ -172,8 +172,8 @@ def needs_confirmation(intent_json) -> bool:
 
 
 def confirmation_request(intent_json) -> str:
-    return (f"Understood: {describe_intent(intent_json).rstrip('.')}. Not done yet: reply "
-            f"\"conferma\" within {CONFIRM_WINDOW_S:.0f} s to proceed.")
+    return (f"Not done yet. I understood {_intent_and_fields(intent_json)}: reply "
+            f"\"conferma\" within {CONFIRM_WINDOW_S:.0f} s to do it.")
 
 
 def take_pending(text: str, pending, now: float):
@@ -308,6 +308,11 @@ def _match_intent(t: str):
 _SAVE_MODE_NAMES = {0: "absolute (base frame)", 1: "marker-relative"}
 
 
+def _intent_and_fields(json_data) -> str:
+    fields = ", ".join(f"{k}={v}" for k, v in json_data.items() if k != "intent")
+    return f"'{json_data.get('intent')}'" + (f" ({fields})" if fields else "")
+
+
 def describe_intent(json_data) -> str:
     intent = json_data.get("intent")
     if intent == "save_pose":
@@ -334,5 +339,4 @@ def describe_intent(json_data) -> str:
         if json_data.get("enable") is True:
             return "🖐️  Enabling teach mode (the arm can be guided by hand)..."
         return "🔒 Disabling teach mode (trajectory controller back on)..."
-    fields = ", ".join(f"{k}={v}" for k, v in json_data.items() if k != "intent")
-    return f"⚙️  Processing intent '{intent}'" + (f" ({fields})" if fields else "") + "..."
+    return f"⚙️  Processing intent {_intent_and_fields(json_data)}..."
