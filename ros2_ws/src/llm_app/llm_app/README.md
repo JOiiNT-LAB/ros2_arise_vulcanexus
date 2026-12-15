@@ -18,17 +18,16 @@ Package-level usage, command examples and troubleshooting are in [`../README.md`
   `/camera/camera/color/image_raw`).
 - `[intent_classifier.py]` `parse_structured_intent`, `parse_intent_rule_based`, `describe_intent`,
   `is_confirmation`, `is_negated`, `needs_confirmation`, `confirmation_request`, `take_pending`;
-  constants `CONFIRM_INTENTS = ("clear_poses", "teach_mode")`,
+  constants `CONFIRM_INTENTS = ("teach_mode",)`,
   `CONFIRM_WINDOW_S = 15.0`.
 - `[ollama_client.py]` `ask_ollama(text, logger=None)`, `preload_model`, `unload_model`;
   `OLLAMA_MODEL` (env `LLM_APP_MODEL`, default `mistral`), `OLLAMA_URL` (from env `OLLAMA_HOST`,
   default `localhost:11434`),
   `KEEP_ALIVE = -1`, `PRELOAD_TIMEOUT_S = 180`.
 - `[service_dispatch.py:ServiceDispatcher]` `dispatch(json_data) -> str`, one branch per intent:
-  `clear_poses`, `save_gripper`, `relock_marker`,
-  `teach_mode`, `stop`, `system_status`, plus the declared skills, with their `timeout_s`.
+  `save_gripper`, `teach_mode`, `stop`, `system_status`, plus the declared skills, with their `timeout_s`.
 - `[skills.py]` `load_skills(logger)`: the services declared as skills in the installed packages'
-  `package.xml`; `read_fields`, `prompt_rules`. The `gripper`, `save_pose` and `execute_tasks` intents come from here, see
+  `package.xml`; `read_fields`, `prompt_rules`. The `gripper`, `save_pose`, `execute_tasks`, `clear_poses` and `relock_marker` intents come from here, see
   [Adding a robot skill](../README.md#adding-a-robot-skill).
 - `[system_status.py:SystemStatusChecker]` `check() -> str`; `STALE_AFTER_SEC = 5.0`.
 - `[chatlive.py]` `LlmChatClient`, `check_ollama`, `run_health_check`, `main`.
@@ -55,9 +54,8 @@ Package-level usage, command examples and troubleshooting are in [`../README.md`
 - `save_pose` is checked against its declaration: `save_mode` must be `0` or `1`, a marker frame is
   needed with 1 and refused with 0 [skills.py:read_fields]. Gripper `position` must be in `[0, 1]` and a
   `move` without a position is an error [service_dispatch.py:dispatch, _gripper_fields].
-- `/clear_saved_poses` blocks
-  `on_configure()` until available, and it fails after 60 s; `/relock_marker`, `/set_teach_mode`,
-  `/stop_sequence` and `/save_gripper_action` do not [skill_impl.py:on_configure]. A goal is rejected unless the node is `active`
+- No service is required at startup: a missing one is reported when it is used
+  [service_dispatch.py:dispatch]. A goal is rejected unless the node is `active`
   [skill_impl.py:on_request_goal].
 - `Voice_command_node` forwards a lone confirmation word even though it has fewer than 2 words
   [Voice_command_node.py:_is_valid_command].

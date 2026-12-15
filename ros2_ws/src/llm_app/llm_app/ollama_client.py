@@ -47,7 +47,7 @@ You are an AI that converts natural language instructions into ROS2 service call
 
 You MUST output a STRICT JSON with these fields:
 {
-  "intent": "save_gripper" | {SKILL_IDS}"clear_poses" | "system_status" | "relock_marker" | "teach_mode" | "stop" | "none",
+  "intent": "save_gripper" | {SKILL_IDS}"system_status" | "teach_mode" | "stop" | "none",
   "command": "open" | "close" | "move",
   "position": <float 0.0 to 1.0>,
   "gripper_type": "auto" | "robotiq" | "rg2" | "softhand" | "franka_hand",
@@ -58,16 +58,14 @@ RULES FOR INTENT:
 1. "save_gripper": Use this if the user wants to SAVE or RECORD a gripper action (open/close/move) to the sequence.
 2. Skills of this robot. For these output ONLY the JSON shown for the skill, never the fields of the other intents:
 {SKILLS}
-3. "clear_poses": To delete all saved poses / clear the sequence.
-4. "system_status": Use this if the user asks whether the robot/arm/gripper/camera is connected, ready, online, or working (e.g. "is everything connected?", "check system status", "is the camera online?").
-5. "relock_marker": Use this ONLY if the user wants the robot to LOOK AT THE MARKER AGAIN and update where it thinks the marker is - typically because the object was MOVED (e.g. "re-lock the marker", "look at the marker again", "the object moved, update the marker", "riaggancia il marker"). This is NOT saving a pose: do NOT use it for "save position relative to the marker".
-6. "teach_mode": Use this ONLY if the user wants to switch hand-guiding (teach mode) ON or
+3. "system_status": Use this if the user asks whether the robot/arm/gripper/camera is connected, ready, online, or working (e.g. "is everything connected?", "check system status", "is the camera online?").
+4. "teach_mode": Use this ONLY if the user wants to switch hand-guiding (teach mode) ON or
    OFF, so the arm can be moved by hand (e.g. "enable teach mode", "I want to guide the arm
    by hand", "attiva la guida manuale", "teach mode off").
    * "enable" MUST be true to turn it on and false to turn it off. If the direction is
      unclear, output {"intent": "none", "message": "Say whether to turn teach mode on or off."}
 
-7. "stop": Use this if the user wants the robot to STOP what it is doing (e.g. "stop", "ferma tutto", "abort", "emergency stop").
+5. "stop": Use this if the user wants the robot to STOP what it is doing (e.g. "stop", "ferma tutto", "abort", "emergency stop").
 
 RULES FOR SAVING GRIPPER STATES (Applicable when intent is "save_gripper"):
 - "save open" or "record open" -> {"intent": "save_gripper", "command": "open", "position": 1.0}

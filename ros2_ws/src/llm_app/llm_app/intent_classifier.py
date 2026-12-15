@@ -90,6 +90,14 @@ _NEGATION_WORDS = (r"\bnot\b", r"\bnever\b", r"\bwithout\b",
 
 _CAMERA_MESSAGE = ("Saving relative to the camera is not supported: the camera moves with "
                    "the arm. Save relative to the robot base or to the marker instead.")
+# "cancella l'ultima posa", "delete pose 3": the controller can only clear the whole sequence.
+# Refused here and not in the LLM prompt, where it changed Mistral's answer to other phrases.
+_DELETE_WORDS = _CLEAR_WORDS + (r"\bdelet\w*", r"\bremov\w*", r"\belimin\w*", r"\btogli\w*")
+_POINT_WORDS = _SEQUENCE_WORDS + (r"\bpoints?\b", r"\bpunt[oi]\b")
+_SINGLE_POSE_WORDS = (r"\blast\b", r"ultim[aoei]\b", r"\d",
+                      r"\b(?:first|prim[ao])\s+(?:pos|point|punt|step|task)")
+_SINGLE_POSE_MESSAGE = ("Deleting a single pose is not supported, nothing was deleted: "
+                        "only the whole sequence can be cleared.")
 _NEGATION_MESSAGE = ("Negated command, nothing was done. "
                      "Please rephrase it without the negation.")
 
@@ -148,7 +156,7 @@ def _looks_like_typo_of(text: str, roots, min_ratio: float = 0.6) -> bool:
 # arm on its own or deletes data then waits for an explicit "conferma", like the gestures'
 # arm-and-confirm. Structured intents (gestures) were already confirmed by the commander.
 # ---------------------------------------------------------------------------
-CONFIRM_INTENTS = ("clear_poses", "teach_mode")  # the declared skills say it themselves
+CONFIRM_INTENTS = ("teach_mode",)  # the declared skills say it themselves
 # Spoken commands are the most error-prone input (misheard words), so even a rule match of
 # these needs "conferma" when the goal comes from the voice node.
 VOICE_CALLER = "voice"
@@ -256,6 +264,9 @@ def _match_intent(t: str):
     is_exec = _has_any(t, _EXEC_WORDS) and names_target
     if is_exec and is_save:
         return None  # "save this pose and run it": two actions, let the LLM decide
+
+    if all(_has_any(t, w) for w in (_DELETE_WORDS, _POINT_WORDS, _SINGLE_POSE_WORDS)):
+        return {"intent": "none", "message": _SINGLE_POSE_MESSAGE}
 
     if _has_any(t, _CLEAR_WORDS) and names_target:
         return {"intent": "clear_poses"}

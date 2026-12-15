@@ -278,15 +278,15 @@ for a robot arm and a gripper.
 
 Output JSON with:
 {
-  "intent": "save_gripper" | "execute_tasks" | "gripper" | "save_pose" | "clear_poses"
-            | "system_status" | "relock_marker" | "teach_mode" | "stop" | "none",
+  "intent": "save_gripper" | "clear_poses" | "execute_tasks" | "gripper" | "relock_marker"
+            | "save_pose" | "system_status" | "teach_mode" | "stop" | "none",
   "command": "open" | "close" | "move",
   "position": <float 0.0 to 1.0>,
   "gripper_type": "auto" | "robotiq" | "rg2" | "softhand" | "franka_hand",
   "enable": true | false
 }
 
-Skills of this robot (from their declarations: "execute_tasks", "gripper", "save_pose"):
+Skills of this robot (from their declarations: "clear_poses", "execute_tasks", "gripper", ...):
    * "save_pose": Save, record or remember where the ARM is now ...
      JSON: {"intent": "save_pose", "save_mode": <0 | 1>, "reference_frame": <string>, "task_name": <string>}
 
@@ -590,18 +590,16 @@ LLM_APP_MODEL=llama2 ros2 launch ...
 
 ### Required ROS2 Services
 
-`service_dispatch.py` (via `skill_impl.py`'s `on_configure()`) expects these services from
-`generic_arm_controller`:
+`service_dispatch.py` (via `skill_impl.py`'s `on_configure()`) uses these services of
+`generic_arm_controller`; none is required at startup, a missing one is reported when it is used:
 
-- `/save_pose` (generic_arm_interfaces/SavePose) — declared as a skill, not required at startup
+- `/save_pose` (generic_arm_interfaces/SavePose) — declared as a skill
 - `/save_gripper_action` (generic_arm_interfaces/GripperCommand)
-- `/gripper/command` (generic_arm_interfaces/GripperCommand) — declared as a skill, not required at startup
-- `/clear_saved_poses` (std_srvs/Trigger)
-- `/execute_saved_tasks` (std_srvs/Trigger) — declared as a skill, not required at startup
-- `/relock_marker` (std_srvs/Trigger) — optional, checked at call time rather than blocking
-  `on_configure()`; only needed for the `relock_marker` intent, and only present on a recent enough
-  `task_saving_node_complete`
-- `/set_teach_mode` (std_srvs/SetBool) — optional in the same way; only for the `teach_mode` intent
+- `/gripper/command` (generic_arm_interfaces/GripperCommand) — declared as a skill
+- `/clear_saved_poses` (std_srvs/Trigger) — declared as a skill
+- `/execute_saved_tasks` (std_srvs/Trigger) — declared as a skill
+- `/relock_marker` (std_srvs/Trigger) — declared as a skill
+- `/set_teach_mode` (std_srvs/SetBool) — optional; only for the `teach_mode` intent
 
 ---
 
@@ -614,8 +612,7 @@ LLM_APP_MODEL=llama2 ros2 launch ...
 | `LLM skill server is not available` | llm_app not launched, or still in its 3s startup delay | `ros2 launch arm_gz_bringup bringup.launch.py robot:=<ur10e\|fr3>`, wait a few seconds |
 | `Ollama connection refused` | Ollama not running/reachable in the container | check `curl http://localhost:11434/api/version`; `ollama serve` if needed |
 | `No valid JSON obtained from the model` | Prompt misinterpreted by the local model | Improve instructions in `ollama_client.ask_ollama()`, or try a larger model |
-| `Waiting for service /clear_saved_poses...` (llm_app log, repeats) | `generic_arm_controller` not active | Launch main system (`bringup.launch.py`) |
-| `Error: /relock_marker non disponibile...` | `task_saving_node_complete` doesn't expose `/relock_marker` yet | Update/rebuild `generic_arm_controller` |
+| `Error: /<service> not available.` | `generic_arm_controller` not active, or too old to offer it | Launch main system (`bringup.launch.py`) |
 | `Voice_command_node` exits right after startup with an error | `pyaudio` or `openai-whisper` not installed, no supported microphone sample rate, or the microphone cannot be opened | `pip install pyaudio openai-whisper`; run `ros2 run llm_app audio_diagnostic` to find a working `device_index`/`sample_rate` |
 
 ---
@@ -632,7 +629,7 @@ source install/setup.bash
 
 ## Adding a robot skill
 
-The gripper, "save pose" and "execute" are not written in `llm_app`: they are declared by the robot's packages, in the
+The gripper, "save pose", "execute", "clear" and "re-lock the marker" are not written in `llm_app`: they are declared by the robot's packages, in the
 [ROS4HRI skill format](https://ros4hri.github.io/skills/index.html), and read at startup.
 
 1. In the `package.xml` of the package that defines the service, add a `<skill>`

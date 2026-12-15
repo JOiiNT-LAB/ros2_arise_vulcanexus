@@ -68,7 +68,8 @@ def skill(monkeypatch):
     s.get_logger = lambda: _Logger()
     s._pending = {}
     s._skills = {'lamp': {'id': 'lamp', 'parameters': {'in': [
-        {'name': 'on', 'type': 'bool', 'required': True}]}}}
+        {'name': 'on', 'type': 'bool', 'required': True}]}},
+        'clear_poses': {'id': 'clear_poses', 'confirm': True}}
     s._lock = threading.Lock()
     s._nb_requests = 0
     s._cancel_event = threading.Event()

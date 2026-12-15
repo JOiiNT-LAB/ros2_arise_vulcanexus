@@ -25,8 +25,6 @@ from llm_app.service_dispatch import ServiceDispatcher
 from llm_app.skills import load_skills, read_fields
 
 _NO_JSON_MESSAGE = "No valid JSON obtained from the model"
-# Overall time on_configure waits for the controller services before failing.
-CONFIGURE_TIMEOUT_S = 60.0
 
 
 def _is_failure(result_msg: str) -> bool:
@@ -225,23 +223,8 @@ class LlmAppSkillImpl(Node):
             self._nb_requests = 0
 
         # All clients use _cb_group to allow the non-blocking wait
-        self.clear_poses_client = self.create_client(
-            Trigger, '/clear_saved_poses', callback_group=self._cb_group
-        )
-
-        # /relock_marker: rilascia e ri-acquisisce l'aggancio della posa del
-        # marker (task_saving_node_complete.py). Volutamente SENZA il
-        # wait_for_service bloccante usato per gli altri: e' un servizio
-        # aggiunto di recente, e un bring-up con una versione precedente del
-        # nodo di salvataggio lascerebbe l'intero llm_app bloccato in
-        # on_configure. Se manca, il dispatcher lo segnala e basta.
-        self.relock_marker_client = self.create_client(
-            Trigger, '/relock_marker', callback_group=self._cb_group
-        )
-
-        # /set_teach_mode (task_executor_node_complete.py): no blocking wait,
-        # same reason as /relock_marker - robots without teach mode and older
-        # controllers don't offer it.
+        # /set_teach_mode (task_executor_node_complete.py): no blocking wait:
+        # robots without teach mode and older controllers don't offer it.
         self.teach_mode_client = self.create_client(
             SetBool, '/set_teach_mode', callback_group=self._cb_group
         )
@@ -263,19 +246,6 @@ class LlmAppSkillImpl(Node):
             GripperCommand, '/save_gripper_action', callback_group=self._cb_group
         )
 
-        # The services the skill cannot work without: one overall deadline, then a visible
-        # failure of the transition instead of waiting forever.
-        required = {'/clear_saved_poses': self.clear_poses_client}
-        deadline = time.monotonic() + CONFIGURE_TIMEOUT_S
-        for name, client in required.items():
-            while not client.wait_for_service(timeout_sec=1.0):
-                if time.monotonic() > deadline:
-                    self.get_logger().error(
-                        f"Service {name} not available after {CONFIGURE_TIMEOUT_S:.0f} s: "
-                        "is generic_arm_controller running? Configuration failed.")
-                    return TransitionCallbackReturn.FAILURE
-                self.get_logger().info(f"Waiting for service {name}...")
-
         # "system_status" check: arm detected via freshness of /joint_states
         # (no dedicated FollowJointTrajectory action server: the name
         # changes between robot profiles, while /joint_states is common to
@@ -292,9 +262,7 @@ class LlmAppSkillImpl(Node):
 
         self._dispatcher = ServiceDispatcher(
             skills=self._skills,
-            clear_poses_client=self.clear_poses_client,
             save_gripper_client=self.save_gripper_client,
-            relock_marker_client=self.relock_marker_client,
             teach_mode_client=self.teach_mode_client,
             stop_sequence_client=self.stop_sequence_client,
             wait_future=self._wait_future,
@@ -315,8 +283,8 @@ class LlmAppSkillImpl(Node):
         self._diag_pub   = self.create_publisher(DiagnosticArray, '/diagnostics', 1)
         self._diag_timer = self.create_timer(1., self.publish_diagnostics)
 
-        # Load the LLM only now that the services are up (a failed configure must not leave a
-        # model loading), so the first phrase the rules don't resolve doesn't wait for it.
+        # Load the LLM last (a failed configure must not leave a model loading), so the
+        # first phrase the rules don't resolve doesn't wait for it.
         threading.Thread(target=self._preload_llm, daemon=True).start()
 
         self.get_logger().info("Skill llm_app configured.")
@@ -346,7 +314,7 @@ class LlmAppSkillImpl(Node):
         return super().on_deactivate(state)
 
     def on_shutdown(self, state: State) -> TransitionCallbackReturn:
-        # A configure that failed (services missing) leaves these unset.
+        # A configure that failed leaves these unset.
         if self._diag_timer is not None:
             self.skill_server.destroy()
             self.destroy_timer(self._diag_timer)

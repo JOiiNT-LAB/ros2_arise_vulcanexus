@@ -28,7 +28,8 @@ class _Logger:
 
 # The real declarations, from the installed generic_arm_interfaces and generic_arm_controller
 SKILLS = load_skills(_Logger())
-if not {'gripper', 'save_pose', 'execute_tasks'} <= set(SKILLS):
+DECLARED = ('gripper', 'save_pose', 'execute_tasks', 'clear_poses', 'relock_marker')
+if not set(DECLARED) <= set(SKILLS):
     pytest.skip('generic_arm_controller is not installed', allow_module_level=True)
 
 
@@ -63,10 +64,8 @@ def _make(response=None, relock_ready=True, teach_ready=True, stop_ready=True,
     clients['stop_sequence'] = _FakeClient(ready=stop_ready)
     dispatcher = ServiceDispatcher(
         skills={name: {**SKILLS[name], 'client': clients[name]}
-                for name in ('gripper', 'save_pose', 'execute_tasks')},
-        clear_poses_client=clients['clear_poses'],
+                for name in DECLARED},
         save_gripper_client=clients['save_gripper'],
-        relock_marker_client=clients['relock_marker'],
         teach_mode_client=clients['teach_mode'],
         stop_sequence_client=clients['stop_sequence'],
         wait_future=lambda future, timeout=None: response,
@@ -158,6 +157,11 @@ def test_execute_waits_for_the_whole_sequence_and_asks_confirmation():
     assert waited == [600.0] and SKILLS['execute_tasks']['confirm'] is True
 
 
+def test_clear_asks_confirmation_and_relock_does_not():
+    assert SKILLS['clear_poses']['confirm'] is True
+    assert SKILLS['relock_marker']['confirm'] is False
+
+
 def test_skill_when_service_missing():
     dispatcher, clients = _make(_ok(), gripper_ready=False)
     assert dispatcher.dispatch({'intent': 'gripper', 'command': 'open'}) == \
@@ -195,7 +199,8 @@ def test_stop_when_service_missing():
 
 def test_relock_when_service_missing():
     dispatcher, clients = _make(_ok(), relock_ready=False)
-    assert dispatcher.dispatch({'intent': 'relock_marker'}).startswith('Error')
+    assert dispatcher.dispatch({'intent': 'relock_marker'}) == \
+        'Error: /relock_marker not available.'
     assert not clients['relock_marker'].requests
 
 

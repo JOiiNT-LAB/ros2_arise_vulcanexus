@@ -78,6 +78,7 @@ def test_save_gripper(text, command):
     ('clear everything', 'clear_poses'),
     ('clear', 'clear_poses'),
     ('pulisci le pose', 'clear_poses'),
+    ('prima cancella le pose', 'clear_poses'),
     ('is everything connected?', 'system_status'),
     ('re-lock the marker', 'relock_marker'),
     ('stop', 'stop'),
@@ -155,6 +156,17 @@ def test_no_destructive_false_positive(text):
     result = ic.parse_intent_rule_based(text)
     assert result is None or result['intent'] not in (
         'execute_tasks', 'clear_poses', 'gripper', 'teach_mode')
+
+
+@pytest.mark.parametrize('text', [
+    "cancella l'ultima posa", 'cancella le ultime due pose', 'cancella la prima posa',
+    'cancella la posa 3', 'clear the last pose',
+    'delete the last pose', 'delete pose 3',
+    "togli l'ultimo punto", "elimina l'ultima posa", 'remove the last point', 'cancella tutte le pose tranne la penultima',
+])
+def test_a_single_pose_does_not_clear_the_sequence(text):
+    result = ic.parse_intent_rule_based(text)
+    assert result == {'intent': 'none', 'message': ic._SINGLE_POSE_MESSAGE}
 
 
 @pytest.mark.parametrize('intent_json, fragment', [
@@ -247,7 +259,7 @@ def test_take_pending(text, pending, now, expected):
 
 
 @pytest.mark.parametrize('intent, needed', [
-    ('clear_poses', True), ('teach_mode', True),
+    ('teach_mode', True),
     ('gripper', False), ('save_pose', False), ('system_status', False),
 ])
 def test_destructive_llm_intents_need_confirmation(intent, needed):

@@ -25,14 +25,11 @@ from llm_app.skills import read_fields
 
 class ServiceDispatcher:
 
-    def __init__(self, *, skills, clear_poses_client,
-                 save_gripper_client, relock_marker_client,
+    def __init__(self, *, skills, save_gripper_client,
                  wait_future, status_checker, logger, teach_mode_client=None,
                  stop_sequence_client=None):
         self._skills = skills
-        self._clear_poses_client = clear_poses_client
         self._save_gripper_client = save_gripper_client
-        self._relock_marker_client = relock_marker_client
         self._teach_mode_client = teach_mode_client
         self._stop_sequence_client = stop_sequence_client
         self._wait_future = wait_future
@@ -74,17 +71,8 @@ class ServiceDispatcher:
             return "Error: invalid command format."
         intent = json_data.get("intent")
 
-        # ---- clear_poses ----------------------------------------------
-        if intent == "clear_poses":
-            res = self._wait_future(
-                self._clear_poses_client.call_async(Trigger.Request())
-            )
-            if res is None:
-                return "Error: Timeout during clear_poses"
-            return res.message if res.success else f"Error in clear_poses: {res.message}"
-
         # ---- save_gripper ---------------------------------------------
-        elif intent == "save_gripper":
+        if intent == "save_gripper":
             fields, error = self._gripper_fields(json_data)
             if error:
                 return error
@@ -99,23 +87,9 @@ class ServiceDispatcher:
                 return "Error: Timeout during save_gripper"
             return res.message if res.success else f"Error: {res.message}"
 
-        # ---- relock_marker ---------------------------------------------
-        # Serve solo quando l'oggetto viene spostato durante una sessione di
-        # insegnamento: l'aggancio iniziale e' automatico, questo lo rifa'.
-        elif intent == "relock_marker":
-            if not self._relock_marker_client.service_is_ready():
-                return ("Error: /relock_marker non disponibile "
-                        "(nodo di salvataggio non avviato o versione precedente).")
-            res = self._wait_future(
-                self._relock_marker_client.call_async(Trigger.Request())
-            )
-            if res is None:
-                return "Error: Timeout during relock_marker"
-            return res.message if res.success else f"Error in relock_marker: {res.message}"
-
         # ---- teach_mode ------------------------------------------------
         # Hand-guiding on/off (/set_teach_mode in task_executor_node_complete).
-        # Like /relock_marker the service may be missing (robot without teach
+        # The service may be missing (robot without teach
         # mode, older controller): report it instead of waiting.
         elif intent == "teach_mode":
             enable = json_data.get("enable")
@@ -133,7 +107,7 @@ class ServiceDispatcher:
             return res.message if res.success else f"Error in teach_mode: {res.message}"
 
         # ---- stop -------------------------------------------------------
-        # Optional like /relock_marker: older controllers don't offer it.
+        # Optional: older controllers don't offer it.
         elif intent == "stop":
             if (self._stop_sequence_client is None
                     or not self._stop_sequence_client.service_is_ready()):
