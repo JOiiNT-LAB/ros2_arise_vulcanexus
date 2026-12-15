@@ -167,14 +167,17 @@ class LlmAppSkillImpl(Node):
             f"Executing skill with data: {goal_handle.request.skill_data} (caller: {caller})"
         )
         result_msg = self.run_skill(goal_handle.request.skill_data, goal_handle)
+        failed = _is_failure(result_msg)
         if goal_handle.is_cancel_requested:
             goal_handle.canceled()
+        elif failed:
+            goal_handle.abort()
         else:
             goal_handle.succeed()
         result = LlmApp.Result(value=result_msg)
         # Mirror failures in the std_skills error code, so programmatic callers
         # (e.g. the gesture commander) don't have to parse the text.
-        if _is_failure(result_msg):
+        if failed:
             result.result.error_code = SkillResult.ROS_EOTHER
             result.result.error_msg = result_msg
         return result
