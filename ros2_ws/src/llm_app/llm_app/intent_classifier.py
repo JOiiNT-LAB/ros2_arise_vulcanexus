@@ -148,7 +148,7 @@ def _looks_like_typo_of(text: str, roots, min_ratio: float = 0.6) -> bool:
 # arm on its own or deletes data then waits for an explicit "conferma", like the gestures'
 # arm-and-confirm. Structured intents (gestures) were already confirmed by the commander.
 # ---------------------------------------------------------------------------
-CONFIRM_INTENTS = ("execute_tasks", "clear_poses", "teach_mode")
+CONFIRM_INTENTS = ("clear_poses", "teach_mode")  # the declared skills say it themselves
 # Spoken commands are the most error-prone input (misheard words), so even a rule match of
 # these needs "conferma" when the goal comes from the voice node.
 VOICE_CALLER = "voice"

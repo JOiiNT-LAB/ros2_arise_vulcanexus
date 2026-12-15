@@ -15,17 +15,21 @@ import pytest
 pytest.importorskip('generic_arm_interfaces')
 pytest.importorskip('std_srvs')
 
-from generic_arm_interfaces.srv import GripperCommand  # noqa: E402
 from llm_app.service_dispatch import ServiceDispatcher  # noqa: E402
+from llm_app.skills import load_skills  # noqa: E402
 
-# As declared in generic_arm_interfaces/package.xml
-GRIPPER = {
-    'id': 'gripper', 'description': '', 'default_interface_path': '/gripper/command',
-    'srv': GripperCommand, 'parameters': {'in': [
-        {'name': 'command', 'type': 'string', 'required': True,
-         'values': ['open', 'close', 'move']},
-        {'name': 'position', 'type': 'float', 'range': [0.0, 1.0],
-         'required_if': {'command': 'move'}}]}}
+
+class _Logger:
+    def info(self, _msg):
+        pass
+
+    error = info
+
+
+# The real declarations, from the installed generic_arm_interfaces and generic_arm_controller
+SKILLS = load_skills(_Logger())
+if not {'gripper', 'save_pose', 'execute_tasks'} <= set(SKILLS):
+    pytest.skip('generic_arm_controller is not installed', allow_module_level=True)
 
 
 class _FakeClient:
@@ -43,11 +47,6 @@ class _FakeClient:
         return self._ready
 
 
-class _Logger:
-    def info(self, _msg):
-        pass
-
-
 class _Status:
     def check(self):
         return 'status report'
@@ -63,10 +62,9 @@ def _make(response=None, relock_ready=True, teach_ready=True, stop_ready=True,
     clients['teach_mode'] = _FakeClient(ready=teach_ready)
     clients['stop_sequence'] = _FakeClient(ready=stop_ready)
     dispatcher = ServiceDispatcher(
-        save_pose_client=clients['save_pose'],
-        skills={'gripper': {**GRIPPER, 'client': clients['gripper']}},
+        skills={name: {**SKILLS[name], 'client': clients[name]}
+                for name in ('gripper', 'save_pose', 'execute_tasks')},
         clear_poses_client=clients['clear_poses'],
-        execute_tasks_client=clients['execute_tasks'],
         save_gripper_client=clients['save_gripper'],
         relock_marker_client=clients['relock_marker'],
         teach_mode_client=clients['teach_mode'],
@@ -108,7 +106,10 @@ def test_save_pose_fills_the_request():
 @pytest.mark.parametrize('payload', [
     {'save_mode': 1, 'reference_frame': 'base_link'},
     {'save_mode': 1, 'reference_frame': 'aruco_marker_x'},
+    {'save_mode': 1, 'reference_frame': 'aruco_marker_31\n'},
     {'save_mode': 1, 'reference_frame': ''},
+    {'save_mode': 1},
+    {'reference_frame': 'aruco_marker'},
     {'save_mode': 0, 'reference_frame': 'aruco_marker'},
     {'save_mode': 1, 'reference_frame': 5},
 ])
@@ -121,10 +122,12 @@ def test_save_pose_rejects_invalid_or_incoherent_frame(payload):
 @pytest.mark.parametrize('name, expected', [
     ('pick_1', 'pick_1'), ('Pick Up', 'voice_saved_pose'), ('a' * 41, 'voice_saved_pose'),
     ('', 'voice_saved_pose'), ('../x', 'voice_saved_pose'), (7, 'voice_saved_pose'),
+    (None, 'voice_saved_pose'),
 ])
 def test_save_pose_task_name_is_sanitised(name, expected):
     dispatcher, clients = _make(_ok())
-    dispatcher.dispatch({'intent': 'save_pose', 'task_name': name})
+    dispatcher.dispatch({'intent': 'save_pose', 'save_mode': 0, 'reference_frame': '',
+                         'task_name': name})
     assert clients['save_pose'].requests[0].task_name == expected
 
 
@@ -147,6 +150,14 @@ def test_gripper_skill_fills_the_request(payload, sent):
     assert (req.command, req.position) == sent
 
 
+def test_execute_waits_for_the_whole_sequence_and_asks_confirmation():
+    dispatcher, _ = _make()
+    waited = []
+    dispatcher._wait_future = lambda future, timeout: waited.append(timeout)
+    assert 'may still be running' in dispatcher.dispatch({'intent': 'execute_tasks'})
+    assert waited == [600.0] and SKILLS['execute_tasks']['confirm'] is True
+
+
 def test_skill_when_service_missing():
     dispatcher, clients = _make(_ok(), gripper_ready=False)
     assert dispatcher.dispatch({'intent': 'gripper', 'command': 'open'}) == \
@@ -167,7 +178,7 @@ def test_save_gripper_uses_its_own_client():
 def test_timeout_is_reported(intent):
     dispatcher, _ = _make(response=None)
     assert dispatcher.dispatch(
-        {'intent': intent, 'command': 'open'}).startswith('Error: Timeout')
+        {'intent': intent, 'command': 'open', 'save_mode': 0}).startswith('Error: Timeout')
 
 
 def test_service_failure_is_reported():
@@ -200,6 +211,7 @@ def test_system_status_does_not_call_a_service():
     None,
     {'intent': 'launch_missiles'},
     {},
+    {'intent': 'save_pose'},  # no mode: must not default to the robot base
     {'intent': 'save_pose', 'save_mode': '1'},
     {'intent': 'save_pose', 'save_mode': 2},
     {'intent': 'save_pose', 'save_mode': 5},
@@ -209,6 +221,7 @@ def test_system_status_does_not_call_a_service():
     {'intent': 'gripper', 'command': 'open', 'position': float('nan')},
     {'intent': 'gripper', 'command': ['open']},
     {'intent': 'gripper', 'command': 'move'},  # no position: must not default to closed
+    {'intent': 'save_gripper'},  # no command: must not default to open
     {'intent': 'save_gripper', 'command': 'move'},
     {'intent': 'save_gripper', 'command': 'open', 'position': -0.1},
     {'intent': 'gripper'},

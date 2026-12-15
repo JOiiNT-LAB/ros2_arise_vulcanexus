@@ -198,14 +198,15 @@ the model when it is configured (log: `LLM mistral loaded in ... s.`), every req
 loaded with no expiry (`keep_alive: -1`), and the skill unloads it when it exits. If the skill
 was killed instead, `ollama stop mistral` frees the GPU memory.
 
-**Startup health check:** before showing the prompt, `chatlive` now checks Ollama (server reachable + `mistral` model pulled) and the ROS side (`/skill/llm_app` action server, `/save_pose`, `/execute_saved_tasks`), printing `[OK]`/`[FAIL]` for each:
+**Startup health check:** before showing the prompt, `chatlive` now checks Ollama (server reachable + `mistral` model pulled) and the ROS side (`/skill/llm_app` action server, the services of the declared skills), printing `[OK]`/`[FAIL]` for each:
 ```
 🩺 Health check...
   [OK]   Ollama server
   [OK]   Model 'mistral'
   [OK]   /skill/llm_app (action server)
-  [FAIL] /save_pose - not found within the timeout
-  [OK]   /execute_saved_tasks
+  [FAIL] /execute_saved_tasks - not found within the timeout
+  [OK]   /gripper/command
+  [OK]   /save_pose
 
 ⚠️  Some checks failed: the corresponding commands may not respond. Check that
 'bringup.launch.py' was launched with enable_llm:=true and that all nodes had time to start up.
@@ -277,27 +278,23 @@ for a robot arm and a gripper.
 
 Output JSON with:
 {
-  "intent": "save_pose" | "save_gripper" | "gripper" | "clear_poses" | "execute_tasks"
+  "intent": "save_gripper" | "execute_tasks" | "gripper" | "save_pose" | "clear_poses"
             | "system_status" | "relock_marker" | "teach_mode" | "stop" | "none",
-  "save_mode": 0 | 1,
-  "task_name": "<string>",
-  "reference_frame": "<string or empty>",
   "command": "open" | "close" | "move",
   "position": <float 0.0 to 1.0>,
   "gripper_type": "auto" | "robotiq" | "rg2" | "softhand" | "franka_hand",
   "enable": true | false
 }
 
-RULES FOR SAVE_MODE (only when intent is "save_pose"):
-- save_mode = 0: Absolute (relative to robot base) -> reference_frame = ""
-- save_mode = 1: Relative to ArUco marker -> reference_frame = "aruco_marker"
-- No camera-relative mode: "relative to the camera" -> {"intent": "none", "message": ...}
+Skills of this robot (from their declarations: "execute_tasks", "gripper", "save_pose"):
+   * "save_pose": Save, record or remember where the ARM is now ...
+     JSON: {"intent": "save_pose", "save_mode": <0 | 1>, "reference_frame": <string>, "task_name": <string>}
 
 User: "Save position relative to the marker"
 ONLY JSON.
 ```
-See [`ollama_client.py`](llm_app/ollama_client.py) for the exact prompt (per-intent rules,
-critical distinctions between similar phrasings, `task_name` generation rules).
+See [`ollama_client.py`](llm_app/ollama_client.py) for the exact prompt (per-intent rules)
+and the skills' `package.xml` for theirs.
 
 **Ollama Response:**
 ```json
@@ -305,10 +302,7 @@ critical distinctions between similar phrasings, `task_name` generation rules).
   "intent": "save_pose",
   "save_mode": 1,
   "task_name": "save_marker_relative",
-  "reference_frame": "aruco_marker",
-  "command": "",
-  "position": 0.0,
-  "gripper_type": "auto"
+  "reference_frame": "aruco_marker"
 }
 ```
 
@@ -599,11 +593,11 @@ LLM_APP_MODEL=llama2 ros2 launch ...
 `service_dispatch.py` (via `skill_impl.py`'s `on_configure()`) expects these services from
 `generic_arm_controller`:
 
-- `/save_pose` (generic_arm_interfaces/SavePose)
+- `/save_pose` (generic_arm_interfaces/SavePose) — declared as a skill, not required at startup
 - `/save_gripper_action` (generic_arm_interfaces/GripperCommand)
 - `/gripper/command` (generic_arm_interfaces/GripperCommand) — declared as a skill, not required at startup
 - `/clear_saved_poses` (std_srvs/Trigger)
-- `/execute_saved_tasks` (std_srvs/Trigger)
+- `/execute_saved_tasks` (std_srvs/Trigger) — declared as a skill, not required at startup
 - `/relock_marker` (std_srvs/Trigger) — optional, checked at call time rather than blocking
   `on_configure()`; only needed for the `relock_marker` intent, and only present on a recent enough
   `task_saving_node_complete`
@@ -620,7 +614,7 @@ LLM_APP_MODEL=llama2 ros2 launch ...
 | `LLM skill server is not available` | llm_app not launched, or still in its 3s startup delay | `ros2 launch arm_gz_bringup bringup.launch.py robot:=<ur10e\|fr3>`, wait a few seconds |
 | `Ollama connection refused` | Ollama not running/reachable in the container | check `curl http://localhost:11434/api/version`; `ollama serve` if needed |
 | `No valid JSON obtained from the model` | Prompt misinterpreted by the local model | Improve instructions in `ollama_client.ask_ollama()`, or try a larger model |
-| `Waiting for service /save_pose...` (llm_app log, repeats) | `generic_arm_controller` not active | Launch main system (`bringup.launch.py`) |
+| `Waiting for service /clear_saved_poses...` (llm_app log, repeats) | `generic_arm_controller` not active | Launch main system (`bringup.launch.py`) |
 | `Error: /relock_marker non disponibile...` | `task_saving_node_complete` doesn't expose `/relock_marker` yet | Update/rebuild `generic_arm_controller` |
 | `Voice_command_node` exits right after startup with an error | `pyaudio` or `openai-whisper` not installed, no supported microphone sample rate, or the microphone cannot be opened | `pip install pyaudio openai-whisper`; run `ros2 run llm_app audio_diagnostic` to find a working `device_index`/`sample_rate` |
 
@@ -638,7 +632,7 @@ source install/setup.bash
 
 ## Adding a robot skill
 
-The gripper is not written in `llm_app`: it is declared by the robot's packages, in the
+The gripper, "save pose" and "execute" are not written in `llm_app`: they are declared by the robot's packages, in the
 [ROS4HRI skill format](https://ros4hri.github.io/skills/index.html), and read at startup.
 
 1. In the `package.xml` of the package that defines the service, add a `<skill>`
@@ -648,13 +642,15 @@ The gripper is not written in `llm_app`: it is declared by the robot's packages,
 3. Build both, restart `llm_app` and check its log line `Robot skills: ...`; a definition that
    cannot be used is ignored, with the reason.
 
-Beyond the standard fields, `llm_app` reads: per parameter `required`, `required_if`, `values`,
-`range`; per skill `confirm` (if absent, a command understood by the LLM waits for "conferma"),
+Beyond the standard fields, `llm_app` reads: per parameter `required`, `required_if`, `only_if`
+(refused unless the other parameter has that value), `values`, `range`, `pattern` (regular expression
+for the whole string), `fallback` (used when the value is missing or invalid); per skill `confirm` (if absent, a command understood by the LLM waits for "conferma"),
 `timeout_s` (10 s) and `examples`. Give examples for both directions of an action (grab and
-release): with one only, Mistral tends to answer it for the other too.
+release): with one only, Mistral tends to answer it for the other too. A request to refuse goes in
+the examples, not in the description, where it makes Mistral refuse valid requests as well.
 
 Limits: services only (no actions yet), answering with `success` and `message`. The other intents
-are still written in `llm_app`.
+are still written in `llm_app`, and so are the keyword rules that answer before the LLM.
 
 ---
 
@@ -675,7 +671,7 @@ are still written in `llm_app`.
 - Failures are strings starting with `Error` (or `No valid JSON obtained from the model`) and set
   `error_code = ROS_EOTHER` [llm_app/skill_impl.py:_is_failure].
 - LLM-resolved `execute_tasks`, `clear_poses`, `teach_mode` need a `conferma` within 15 s
-  [llm_app/intent_classifier.py:CONFIRM_INTENTS, CONFIRM_WINDOW_S].
+  [llm_app/intent_classifier.py:CONFIRM_INTENTS, CONFIRM_WINDOW_S; `confirm` of the declared skills].
 - Spoken `execute_tasks` and `clear_poses` need a `conferma` even when the rules resolve them
   [llm_app/intent_classifier.py:VOICE_CONFIRM_INTENTS].
 - module/llm_app_module.yaml is the skill module descriptor.

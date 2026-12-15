@@ -247,7 +247,7 @@ def test_take_pending(text, pending, now, expected):
 
 
 @pytest.mark.parametrize('intent, needed', [
-    ('execute_tasks', True), ('clear_poses', True), ('teach_mode', True),
+    ('clear_poses', True), ('teach_mode', True),
     ('gripper', False), ('save_pose', False), ('system_status', False),
 ])
 def test_destructive_llm_intents_need_confirmation(intent, needed):

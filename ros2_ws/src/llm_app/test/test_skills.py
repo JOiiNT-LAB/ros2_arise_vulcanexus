@@ -80,6 +80,7 @@ def test_a_definition_nobody_implements_is_not_offered(declare):
     ('std_srvs/srv/SetBool', 'no_such_pkg/srv/Nope'),
     ('name: data', 'name: not_a_field'),
     ('type: bool', 'type: quaternion'),
+    ('type: bool', "type: bool, pattern: '('"),
     ('description: Turn the suction cup on or off.', ''),
     ('id: gripper', 'id: [gripper'),
 ])

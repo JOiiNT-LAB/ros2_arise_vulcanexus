@@ -4,14 +4,13 @@ from rclpy.node import Node
 from rclpy.action import ActionClient
 from llm_app_skill_msgs.action import LlmApp
 from std_skills.msg import Meta
-from generic_arm_interfaces.srv import SavePose
-from std_srvs.srv import Trigger
 import threading
 import sys
 import time
 import requests
 
 from llm_app.ollama_client import OLLAMA_BASE_URL, OLLAMA_MODEL  # what the skill uses
+from llm_app.skills import load_skills
 
 
 
@@ -29,20 +28,19 @@ class LlmChatClient(Node):
     def __init__(self):
         super().__init__('llm_chat_client')
         self._action_client = ActionClient(self, LlmApp, '/skill/llm_app')
-        # Only for the startup health-check: verify that the services
-        # skill_impl.py actually calls are registered, BEFORE the user
-        # discovers the problem by sending a command and seeing no response.
-        self._save_pose_client = self.create_client(SavePose, '/save_pose')
-        self._execute_client = self.create_client(Trigger, '/execute_saved_tasks')
+        # Only for the startup health-check: verify that the services of the
+        # robot's skills are registered, BEFORE the user discovers the
+        # problem by sending a command and seeing no response.
+        self._skill_clients = [self.create_client(s['srv'], s['default_interface_path'])
+                               for s in load_skills(self.get_logger()).values()]
 
     def check_ros_services(self, timeout_sec: float = 2.0):
-        """Returns [(name, ok), ...] for the action server and the services used by skill_impl.py."""
+        """Returns [(name, ok), ...] for the action server and the robot skills' services."""
         checks = [
             ('/skill/llm_app (action server)', lambda: self._action_client.wait_for_server(timeout_sec=timeout_sec)),
-            ('/save_pose', lambda: self._save_pose_client.wait_for_service(timeout_sec=timeout_sec)),
-            ('/execute_saved_tasks', lambda: self._execute_client.wait_for_service(timeout_sec=timeout_sec)),
         ]
-        return [(name, check()) for name, check in checks]
+        return [(name, check()) for name, check in checks] + [
+            (c.srv_name, c.wait_for_service(timeout_sec=timeout_sec)) for c in self._skill_clients]
 
     @staticmethod
     def _on_feedback(feedback_msg):

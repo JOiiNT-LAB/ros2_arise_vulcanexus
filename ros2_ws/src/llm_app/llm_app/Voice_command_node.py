@@ -15,7 +15,6 @@ from rclpy.executors import MultiThreadedExecutor
 
 from llm_app_skill_msgs.action import LlmApp
 from std_skills.msg import Meta
-from llm_app.service_dispatch import EXECUTE_TASKS_TIMEOUT_S
 from llm_app.intent_classifier import VOICE_CALLER, is_confirmation
 from llm_app.voice_calibration import threshold_from_noise
 
@@ -23,6 +22,9 @@ import numpy as np
 import sys
 import threading
 import time
+
+# Longer than the longest skill timeout (execute_tasks, 600 s) plus the LLM
+RESULT_TIMEOUT_S = 660.0
 
 try:
     import pyaudio
@@ -376,7 +378,7 @@ class VoiceCommandNode(Node):
         start = time.time()
         while not result_future.done():
             time.sleep(0.01)
-            if time.time() - start > EXECUTE_TASKS_TIMEOUT_S + 60.0:  # + LLM time
+            if time.time() - start > RESULT_TIMEOUT_S:
                 self.get_logger().warn("Timeout waiting for llm_app result.")
                 return
 

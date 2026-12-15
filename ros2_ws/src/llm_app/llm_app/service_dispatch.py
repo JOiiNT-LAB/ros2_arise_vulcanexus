@@ -17,32 +17,20 @@ in LlmAppSkillImpl.on_configure()), the non-blocking wait helper
 instead of reading them from `self`.
 """
 
-import re
-
-from generic_arm_interfaces.srv import SavePose, GripperCommand
+from generic_arm_interfaces.srv import GripperCommand
 from std_srvs.srv import SetBool, Trigger
 
 from llm_app.skills import read_fields
 
-# A replay runs every saved step (up to 20 s per move, 10 s per gripper step, plus pauses):
-# answering "timeout" while the arm still moves made the front ends take new commands.
-EXECUTE_TASKS_TIMEOUT_S = 600.0
-
-# What the LLM may put in save_pose: it ends up in a TF frame name and in the JSON file.
-_MARKER_FRAME_RE = re.compile(r'^aruco_marker(_\d+)?$')
-_TASK_NAME_RE = re.compile(r'^[a-z0-9_]{1,40}$')
-
 
 class ServiceDispatcher:
 
-    def __init__(self, *, save_pose_client, skills, clear_poses_client,
-                 execute_tasks_client, save_gripper_client, relock_marker_client,
+    def __init__(self, *, skills, clear_poses_client,
+                 save_gripper_client, relock_marker_client,
                  wait_future, status_checker, logger, teach_mode_client=None,
                  stop_sequence_client=None):
-        self._save_pose_client = save_pose_client
         self._skills = skills
         self._clear_poses_client = clear_poses_client
-        self._execute_tasks_client = execute_tasks_client
         self._save_gripper_client = save_gripper_client
         self._relock_marker_client = relock_marker_client
         self._teach_mode_client = teach_mode_client
@@ -58,7 +46,7 @@ class ServiceDispatcher:
 
         Return ((command, position, gripper_type), None) or (None, error_msg).
         """
-        command = json_data.get("command", "open")
+        command = json_data.get("command")
         if not isinstance(command, str):
             return None, "Error: invalid gripper command."
 
@@ -86,51 +74,14 @@ class ServiceDispatcher:
             return "Error: invalid command format."
         intent = json_data.get("intent")
 
-        # ---- save_pose ------------------------------------------------
-        if intent == "save_pose":
-            save_mode = json_data.get("save_mode", 0)
-            # bool is an int subclass: reject it explicitly.
-            if isinstance(save_mode, bool) or save_mode not in (0, 1):
-                return (f"Error: invalid save_mode {save_mode!r} "
-                        "(expected 0 = robot base or 1 = marker).")
-            frame = json_data.get("reference_frame", "")
-            if not isinstance(frame, str) or (frame and not _MARKER_FRAME_RE.match(frame)):
-                return (f"Error: invalid reference_frame {frame!r} "
-                        "(expected aruco_marker or aruco_marker_<N>).")
-            if (save_mode == 1) != bool(frame):
-                return ("Error: save_mode 1 needs a marker reference_frame, "
-                        "save_mode 0 needs none.")
-            task_name = json_data.get("task_name", "default_pose")
-            if not isinstance(task_name, str) or not _TASK_NAME_RE.match(task_name):
-                task_name = "voice_saved_pose"
-            req = SavePose.Request()
-            req.save_mode       = int(save_mode)
-            req.task_name       = task_name
-            req.reference_frame = frame
-            res = self._wait_future(self._save_pose_client.call_async(req))
-            if res is None:
-                return "Error: Timeout during save_pose"
-            return res.message if res.success else f"Error in save_pose: {res.message}"
-
         # ---- clear_poses ----------------------------------------------
-        elif intent == "clear_poses":
+        if intent == "clear_poses":
             res = self._wait_future(
                 self._clear_poses_client.call_async(Trigger.Request())
             )
             if res is None:
                 return "Error: Timeout during clear_poses"
             return res.message if res.success else f"Error in clear_poses: {res.message}"
-
-        # ---- execute_tasks --------------------------------------------
-        elif intent == "execute_tasks":
-            res = self._wait_future(
-                self._execute_tasks_client.call_async(Trigger.Request()),
-                timeout=EXECUTE_TASKS_TIMEOUT_S,
-            )
-            if res is None:
-                return (f"Error: Timeout during execute_tasks after "
-                        f"{EXECUTE_TASKS_TIMEOUT_S:.0f} s: the sequence may still be running.")
-            return res.message if res.success else f"Error in execute_tasks: {res.message}"
 
         # ---- save_gripper ---------------------------------------------
         elif intent == "save_gripper":
@@ -207,10 +158,12 @@ class ServiceDispatcher:
             if not skill['client'].service_is_ready():
                 return f"Error: {skill['default_interface_path']} not available."
             self._logger.info(f"{skill['default_interface_path']} ← {fields}")
+            timeout = skill.get('timeout_s', 10.0)
             res = self._wait_future(skill['client'].call_async(skill['srv'].Request(**fields)),
-                                    timeout=skill.get('timeout_s', 10.0))
+                                    timeout=timeout)
             if res is None:
-                return f"Error: Timeout during {intent}"
+                return (f"Error: Timeout during {intent} after {timeout:.0f} s: "
+                        "it may still be running.")
             return res.message if res.success else f"Error in {intent}: {res.message}"
 
         else:

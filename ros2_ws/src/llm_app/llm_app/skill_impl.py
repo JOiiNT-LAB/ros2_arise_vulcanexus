@@ -16,7 +16,7 @@ from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from llm_app_skill_msgs.action import LlmApp
 from std_skills.msg import Result as SkillResult
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
-from generic_arm_interfaces.srv import SavePose, GripperCommand
+from generic_arm_interfaces.srv import GripperCommand
 from std_srvs.srv import SetBool, Trigger
 
 from llm_app import intent_classifier, ollama_client
@@ -225,16 +225,8 @@ class LlmAppSkillImpl(Node):
             self._nb_requests = 0
 
         # All clients use _cb_group to allow the non-blocking wait
-        self.save_pose_client = self.create_client(
-            SavePose, '/save_pose', callback_group=self._cb_group
-        )
-
         self.clear_poses_client = self.create_client(
             Trigger, '/clear_saved_poses', callback_group=self._cb_group
-        )
-
-        self.execute_tasks_client = self.create_client(
-            Trigger, '/execute_saved_tasks', callback_group=self._cb_group
         )
 
         # /relock_marker: rilascia e ri-acquisisce l'aggancio della posa del
@@ -273,9 +265,7 @@ class LlmAppSkillImpl(Node):
 
         # The services the skill cannot work without: one overall deadline, then a visible
         # failure of the transition instead of waiting forever.
-        required = {'/save_pose': self.save_pose_client,
-                    '/clear_saved_poses': self.clear_poses_client,
-                    '/execute_saved_tasks': self.execute_tasks_client}
+        required = {'/clear_saved_poses': self.clear_poses_client}
         deadline = time.monotonic() + CONFIGURE_TIMEOUT_S
         for name, client in required.items():
             while not client.wait_for_service(timeout_sec=1.0):
@@ -301,10 +291,8 @@ class LlmAppSkillImpl(Node):
         )
 
         self._dispatcher = ServiceDispatcher(
-            save_pose_client=self.save_pose_client,
             skills=self._skills,
             clear_poses_client=self.clear_poses_client,
-            execute_tasks_client=self.execute_tasks_client,
             save_gripper_client=self.save_gripper_client,
             relock_marker_client=self.relock_marker_client,
             teach_mode_client=self.teach_mode_client,
