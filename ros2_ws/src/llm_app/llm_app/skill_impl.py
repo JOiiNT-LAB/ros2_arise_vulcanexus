@@ -24,6 +24,8 @@ from llm_app.system_status import SystemStatusChecker
 from llm_app.service_dispatch import ServiceDispatcher
 
 _NO_JSON_MESSAGE = "No valid JSON obtained from the model"
+# Overall time on_configure waits for the controller services before failing.
+CONFIGURE_TIMEOUT_S = 60.0
 
 
 def _is_failure(result_msg: str) -> bool:
@@ -200,28 +202,18 @@ class LlmAppSkillImpl(Node):
         with self._lock:
             self._nb_requests = 0
 
-        # Load the LLM while the controller services come up, so the first phrase that the
-        # rules don't resolve doesn't wait for (or time out on) the model loading.
-        threading.Thread(target=self._preload_llm, daemon=True).start()
-
         # All clients use _cb_group to allow the non-blocking wait
         self.save_pose_client = self.create_client(
             SavePose, '/save_pose', callback_group=self._cb_group
         )
-        while not self.save_pose_client.wait_for_service(timeout_sec=1.0):
-            self.get_logger().info("Waiting for service /save_pose...")
 
         self.clear_poses_client = self.create_client(
             Trigger, '/clear_saved_poses', callback_group=self._cb_group
         )
-        while not self.clear_poses_client.wait_for_service(timeout_sec=1.0):
-            self.get_logger().info("Waiting for service /clear_saved_poses...")
 
         self.execute_tasks_client = self.create_client(
             Trigger, '/execute_saved_tasks', callback_group=self._cb_group
         )
-        while not self.execute_tasks_client.wait_for_service(timeout_sec=1.0):
-            self.get_logger().info("Waiting for service /execute_saved_tasks...")
 
         # /relock_marker: rilascia e ri-acquisisce l'aggancio della posa del
         # marker (task_saving_node_complete.py). Volutamente SENZA il
@@ -254,8 +246,21 @@ class LlmAppSkillImpl(Node):
             GripperCommand, '/save_gripper_action', callback_group=self._cb_group
         )
 
-        while not self.gripper_client.wait_for_service(timeout_sec=1.0):
-            self.get_logger().info("Waiting for service /gripper/command...")
+        # The services the skill cannot work without: one overall deadline, then a visible
+        # failure of the transition instead of waiting forever.
+        required = {'/save_pose': self.save_pose_client,
+                    '/clear_saved_poses': self.clear_poses_client,
+                    '/execute_saved_tasks': self.execute_tasks_client,
+                    '/gripper/command': self.gripper_client}
+        deadline = time.monotonic() + CONFIGURE_TIMEOUT_S
+        for name, client in required.items():
+            while not client.wait_for_service(timeout_sec=1.0):
+                if time.monotonic() > deadline:
+                    self.get_logger().error(
+                        f"Service {name} not available after {CONFIGURE_TIMEOUT_S:.0f} s: "
+                        "is generic_arm_controller running? Configuration failed.")
+                    return TransitionCallbackReturn.FAILURE
+                self.get_logger().info(f"Waiting for service {name}...")
 
         # "system_status" check: arm detected via freshness of /joint_states
         # (no dedicated FollowJointTrajectory action server: the name
@@ -298,6 +303,10 @@ class LlmAppSkillImpl(Node):
         self._diag_pub   = self.create_publisher(DiagnosticArray, '/diagnostics', 1)
         self._diag_timer = self.create_timer(1., self.publish_diagnostics)
 
+        # Load the LLM only now that the services are up (a failed configure must not leave a
+        # model loading), so the first phrase the rules don't resolve doesn't wait for it.
+        threading.Thread(target=self._preload_llm, daemon=True).start()
+
         self.get_logger().info("Skill llm_app configured.")
         return TransitionCallbackReturn.SUCCESS
 
@@ -325,9 +334,11 @@ class LlmAppSkillImpl(Node):
         return super().on_deactivate(state)
 
     def on_shutdown(self, state: State) -> TransitionCallbackReturn:
-        self.skill_server.destroy()
-        self.destroy_timer(self._diag_timer)
-        self.destroy_publisher(self._diag_pub)
+        # A configure that failed (services missing) leaves these unset.
+        if self._diag_timer is not None:
+            self.skill_server.destroy()
+            self.destroy_timer(self._diag_timer)
+            self.destroy_publisher(self._diag_pub)
         self.get_logger().info("Skill llm_app finalized.")
         return TransitionCallbackReturn.SUCCESS
 
