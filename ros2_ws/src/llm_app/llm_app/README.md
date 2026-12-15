@@ -21,7 +21,7 @@ Package-level usage, command examples and troubleshooting are in [`../README.md`
   constants `CONFIRM_INTENTS = ("teach_mode",)`,
   `CONFIRM_WINDOW_S = 15.0`.
 - `[ollama_client.py]` `ask_ollama(text, logger=None)`, `preload_model`, `unload_model`;
-  `OLLAMA_MODEL` (env `LLM_APP_MODEL`, default `mistral`), `OLLAMA_URL` (from env `OLLAMA_HOST`,
+  `OLLAMA_MODEL` (env `LLM_APP_MODEL`, default `gemma4:12b`), `OLLAMA_URL` (from env `OLLAMA_HOST`,
   default `localhost:11434`),
   `KEEP_ALIVE = -1`, `PRELOAD_TIMEOUT_S = 180`.
 - `[service_dispatch.py:ServiceDispatcher]` `dispatch(json_data) -> str`, one branch per intent:

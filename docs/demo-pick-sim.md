@@ -75,7 +75,7 @@ gesture (`/hand_gesture_detector/debug_image`, see terminal 3), about 3-4 fps wi
 running.
 
 Wait for these log lines: three `Configured and activated`, `grasp_cube found: released from
-the hand, ready.` and `LLM mistral loaded`.
+the hand, ready.` and `LLM gemma4:12b loaded`.
 
 **Terminal 2: the chat.**
 
@@ -102,7 +102,7 @@ ros2 run llm_app Voice_command_node --ros-args -p language:=it
 - Whisper `base` mishears Italian. "Apri la pinza" became "apri la pinta" or "apri la pilienza",
   and Mistral still opened the gripper, about 5-7 s per command. A garbled sentence ("più di la
   piensa") is refused and nothing moves.
-- `whisper_model:=small` transcribes better, but on a 6 GB GPU it doesn't fit next to Mistral
+- `whisper_model:=small` transcribes better, but on a 6 GB GPU it doesn't fit even next to Mistral 7B
   and Gazebo (CUDA out of memory). On the CPU (`CUDA_VISIBLE_DEVICES=` in front) it is slower.
   The demo uses `base`.
 - Run only one voice node: two can't share the microphone.

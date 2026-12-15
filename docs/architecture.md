@@ -107,7 +107,7 @@ Voice_command_node ┼─► action /skill/llm_app ─► skill_impl (lifecycle 
   (Whisper STT)    │          │
 gesture_commander ─┘          ├─ JSON intent (gestures): used as is
   (hand_gestures)             ├─ intent_classifier: deterministic EN/IT keywords
-                              ├─ fallback: ollama_client → local Mistral (Ollama in the container)
+                              ├─ fallback: ollama_client → local Gemma 4 12B (Ollama)
                               └─ service_dispatch: JSON intent → controller service
 ```
 

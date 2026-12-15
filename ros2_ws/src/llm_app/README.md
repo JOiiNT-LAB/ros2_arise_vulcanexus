@@ -13,7 +13,7 @@ For where this fits in the whole system, see [Architecture](../../../docs/archit
 ```
 "Save home position"
       ↓
-   [LLM - Mistral]
+   [LLM - Gemma 4]
       ↓
 ROS2 Service Call
       ↓
@@ -76,7 +76,7 @@ implementing the logic itself:
 │     deterministic EN/IT keyword rules → JSON, or None            │
 │                       ↓ (None = not recognized)                  │
 │  2. ollama_client.ask_ollama(text)                                │
-│     text → Ollama/Mistral → JSON                                 │
+│     text → Ollama/Gemma 4 → JSON                                 │
 │                       ↓                                          │
 │  3. service_dispatch.ServiceDispatcher.dispatch(json_data)       │
 │     JSON → the matching generic_arm_controller ROS2 service      │
@@ -131,7 +131,7 @@ Input: "Save position relative to marker"
          ↓
 intent_classifier.parse_intent_rule_based()
   - keyword rules (EN/IT) match "save" + "marker" → JSON directly, no Ollama round-trip
-  (if no rule matches: ollama_client.ask_ollama() — prompt → Ollama/Mistral → JSON)
+  (if no rule matches: ollama_client.ask_ollama() — prompt → Ollama/Gemma 4 → JSON)
          ↓
 service_dispatch.ServiceDispatcher.dispatch(json_data)
   - intent: "save_pose"
@@ -190,19 +190,19 @@ Prompt >>> Execute tasks
 🤖 Robot Response: Executed 3 tasks: 3 OK, 0 failed.
 ```
 If the deterministic classifier can't resolve the phrase and falls back to Ollama, an extra
-feedback line appears first (`🤔 Interpreting command via Ollama (mistral)...`).
+feedback line appears first (`🤔 Interpreting command via Ollama (gemma4:12b)...`).
 
-**Model kept loaded:** Ollama unloads an idle model after 5 minutes, and reloading Mistral on a
+**Model kept loaded:** Ollama unloads an idle model after 5 minutes, and reloading Mistral 7B on a
 6 GB GPU takes 30-60 s, longer than the client's 60 s timeout allows for. So the skill preloads
-the model when it is configured (log: `LLM mistral loaded in ... s.`), every request keeps it
+the model when it is configured (log: `LLM gemma4:12b loaded in ... s.`), every request keeps it
 loaded with no expiry (`keep_alive: -1`), and the skill unloads it when it exits. If the skill
-was killed instead, `ollama stop mistral` frees the GPU memory.
+was killed instead, `ollama stop gemma4:12b` frees the GPU memory.
 
-**Startup health check:** before showing the prompt, `chatlive` now checks Ollama (server reachable + `mistral` model pulled) and the ROS side (`/skill/llm_app` action server, the services of the declared skills), printing `[OK]`/`[FAIL]` for each:
+**Startup health check:** before showing the prompt, `chatlive` now checks Ollama (server reachable + `gemma4:12b` model pulled) and the ROS side (`/skill/llm_app` action server, the services of the declared skills), printing `[OK]`/`[FAIL]` for each:
 ```
 🩺 Health check...
   [OK]   Ollama server
-  [OK]   Model 'mistral'
+  [OK]   Model 'gemma4:12b'
   [OK]   /skill/llm_app (action server)
   [FAIL] /execute_saved_tasks - not found within the timeout
   [OK]   /gripper/command
@@ -261,8 +261,8 @@ logs an error and stops initialising instead of crashing (the process keeps runn
 
 ### Model Used
 - **Provider:** Ollama (local) — started automatically by the container's `entrypoint.sh`
-  (`ollama serve`, log in `/tmp/ollama.log`), which also pulls `mistral` on first start
-- **Model:** Mistral 7B
+  (`ollama serve`, log in `/tmp/ollama.log`), which also pulls `gemma4:12b` on first start
+- **Model:** Gemma 4 12B, reasoning off (about 9 GB of GPU memory)
 - **URL:** `http://localhost:11434/api/generate`
 
 ### Intelligent Prompt
@@ -578,14 +578,19 @@ Set by environment variables, read when `ollama_client.py` is imported:
 
 | Variable | Default | Meaning |
 |----------|---------|---------|
-| `LLM_APP_MODEL` | `mistral` | Ollama model used for the fallback classification |
+| `LLM_APP_MODEL` | `gemma4:12b` | Ollama model used for the fallback classification |
 | `OLLAMA_HOST` | `localhost:11434` | Ollama server (`host`, `host:port` or `http://host:port`) |
 
 To change model:
 ```bash
-ollama pull llama2  # download
-LLM_APP_MODEL=llama2 ros2 launch ...
+ollama pull mistral  # download
+LLM_APP_MODEL=mistral ros2 launch ...
 ```
+On a GPU with less than about 12 GB use `mistral` (7B, about 7 GB). On 104 EN/IT phrases given
+straight to the LLM (2026-12-15) `gemma4:12b` got 103 right at 0.20 s each, `mistral` 96 at 0.13 s;
+Mistral mostly failed on requests the robot cannot do ("move the arm up" opened the gripper).
+
+If Ollama also runs on the host, it holds port 11434 and the container uses it: pull the model there.
 `chatlive.py` imports the model and the server URL from `llm_app/ollama_client.py`, so there is no separate copy to change.
 
 ### Required ROS2 Services

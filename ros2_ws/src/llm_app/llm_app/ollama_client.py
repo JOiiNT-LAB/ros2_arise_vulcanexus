@@ -7,7 +7,7 @@
 #
 #     http://www.apache.org/licenses/LICENSE-2.0
 
-"""LLM fallback (Ollama/Mistral): NL -> JSON intent when the rule-based
+"""LLM fallback (Ollama): NL -> JSON intent when the rule-based
 classifier (intent_classifier.py) doesn't recognize the phrase.
 
 Extracted from skill_impl.py for modularity - same prompt and behavior as
@@ -31,7 +31,7 @@ def _base_url(host: str) -> str:
     return host.replace("//0.0.0.0", "//localhost")  # a bind address is not a target
 
 
-OLLAMA_MODEL    = os.environ.get("LLM_APP_MODEL", "mistral")
+OLLAMA_MODEL    = os.environ.get("LLM_APP_MODEL", "gemma4:12b")
 OLLAMA_BASE_URL = _base_url(os.environ.get("OLLAMA_HOST") or "localhost:11434")
 OLLAMA_URL      = OLLAMA_BASE_URL + "/api/generate"
 
@@ -133,6 +133,8 @@ def ask_ollama(text: str, logger=None, skills=None):
                 # the same sentence must always map to the same intent.
                 "format": "json",
                 "options": {"temperature": 0},
+                # Gemma reasons by default: much slower, and not needed to pick a command.
+                "think": False,
                 "keep_alive": KEEP_ALIVE,
             },
             stream=True,

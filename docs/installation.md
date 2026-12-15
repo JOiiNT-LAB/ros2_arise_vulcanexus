@@ -33,7 +33,7 @@ docker compose up -d          # container ros2_humble_vulcanexus_v2
 docker exec -it ros2_humble_vulcanexus_v2 bash
 ```
 
-The first container start also downloads the `mistral` model for the LLM interface (several GB,
+The first container start also downloads the `gemma4:12b` model for the LLM interface (several GB,
 stored in the `ollama_models` Docker volume, so only once).
 
 Some submodules are declared in `.gitmodules` but deliberately not checked out:
@@ -109,7 +109,7 @@ that was moved): it forces the long C++ rebuild.
 | `OGRE_RTT_MODE`, `MESA_GL*_OVERRIDE` | rendering for RViz/Gazebo in the container |
 | PulseAudio socket mounts | microphone for the voice interface |
 | `ollama_models` volume | LLM model cache, survives container re-creation and stays out of git |
-| `entrypoint.sh` | starts `ollama serve` (log in `/tmp/ollama.log`), pulls `mistral` if missing, sources ROS and the workspace |
+| `entrypoint.sh` | starts `ollama serve` (log in `/tmp/ollama.log`), pulls `gemma4:12b` (or `LLM_APP_MODEL`) if missing, sources ROS and the workspace |
 
 ## Day-to-day container commands
 

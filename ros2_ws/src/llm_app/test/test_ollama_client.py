@@ -88,11 +88,12 @@ def test_base_url_from_ollama_host(host, expected):
     assert ollama_client._base_url(host) == expected
 
 
-def test_requests_keep_the_model_loaded():
+def test_requests_keep_the_model_loaded_and_do_not_reason():
     with mock.patch.object(ollama_client.requests, 'post',
                            return_value=_FakeResponse(['{}'])) as post:
         ollama_client.ask_ollama('anything')
     assert post.call_args.kwargs['json']['keep_alive'] == ollama_client.KEEP_ALIVE
+    assert post.call_args.kwargs['json']['think'] is False
 
 
 @pytest.mark.parametrize('call, keep_alive', [

@@ -20,12 +20,13 @@ else
     echo "[ENTRYPOINT] ⚠️ Ollama non risponde. Controlla /tmp/ollama.log"
 fi
 
-# Scarica modello Mistral se non esiste
-if ! ollama list | grep -q mistral; then
-    echo "[ENTRYPOINT] Scarico modello 'mistral'..."
-    ollama pull mistral || echo "[ENTRYPOINT] ⚠️ Impossibile scaricare Mistral"
+# Scarica il modello di llm_app se non esiste
+MODEL="${LLM_APP_MODEL:-gemma4:12b}"
+if ! ollama list | grep -qF "$MODEL"; then
+    echo "[ENTRYPOINT] Scarico modello '$MODEL'..."
+    ollama pull "$MODEL" || echo "[ENTRYPOINT] ⚠️ Impossibile scaricare $MODEL"
 else
-    echo "[ENTRYPOINT] Modello 'mistral' già presente ✅"
+    echo "[ENTRYPOINT] Modello '$MODEL' già presente ✅"
 fi
 
 # Source ROS 2
