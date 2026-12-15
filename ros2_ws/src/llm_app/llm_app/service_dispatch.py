@@ -17,12 +17,18 @@ in LlmAppSkillImpl.on_configure()), the non-blocking wait helper
 instead of reading them from `self`.
 """
 
+import re
+
 from generic_arm_interfaces.srv import SavePose, GripperCommand
 from std_srvs.srv import SetBool, Trigger
 
 # A replay runs every saved step (up to 20 s per move, 10 s per gripper step, plus pauses):
 # answering "timeout" while the arm still moves made the front ends take new commands.
 EXECUTE_TASKS_TIMEOUT_S = 600.0
+
+# What the LLM may put in save_pose: it ends up in a TF frame name and in the JSON file.
+_MARKER_FRAME_RE = re.compile(r'^aruco_marker(_\d+)?$')
+_TASK_NAME_RE = re.compile(r'^[a-z0-9_]{1,40}$')
 
 
 class ServiceDispatcher:
@@ -85,10 +91,20 @@ class ServiceDispatcher:
             if isinstance(save_mode, bool) or save_mode not in (0, 1):
                 return (f"Error: invalid save_mode {save_mode!r} "
                         "(expected 0 = robot base or 1 = marker).")
+            frame = json_data.get("reference_frame", "")
+            if not isinstance(frame, str) or (frame and not _MARKER_FRAME_RE.match(frame)):
+                return (f"Error: invalid reference_frame {frame!r} "
+                        "(expected aruco_marker or aruco_marker_<N>).")
+            if (save_mode == 1) != bool(frame):
+                return ("Error: save_mode 1 needs a marker reference_frame, "
+                        "save_mode 0 needs none.")
+            task_name = json_data.get("task_name", "default_pose")
+            if not isinstance(task_name, str) or not _TASK_NAME_RE.match(task_name):
+                task_name = "voice_saved_pose"
             req = SavePose.Request()
             req.save_mode       = int(save_mode)
-            req.task_name       = str(json_data.get("task_name", "default_pose"))
-            req.reference_frame = str(json_data.get("reference_frame", ""))
+            req.task_name       = task_name
+            req.reference_frame = frame
             res = self._wait_future(self._save_pose_client.call_async(req))
             if res is None:
                 return "Error: Timeout during save_pose"

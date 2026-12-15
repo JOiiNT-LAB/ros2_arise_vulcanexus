@@ -93,6 +93,36 @@ def test_save_pose_fills_the_request():
     assert (req.save_mode, req.task_name, req.reference_frame) == (1, 'pick', 'aruco_marker')
 
 
+@pytest.mark.parametrize('payload', [
+    {'save_mode': 1, 'reference_frame': 'base_link'},
+    {'save_mode': 1, 'reference_frame': 'aruco_marker_x'},
+    {'save_mode': 1, 'reference_frame': ''},
+    {'save_mode': 0, 'reference_frame': 'aruco_marker'},
+    {'save_mode': 1, 'reference_frame': 5},
+])
+def test_save_pose_rejects_invalid_or_incoherent_frame(payload):
+    dispatcher, clients = _make(_ok())
+    assert dispatcher.dispatch({'intent': 'save_pose', **payload}).startswith('Error')
+    assert not clients['save_pose'].requests
+
+
+@pytest.mark.parametrize('name, expected', [
+    ('pick_1', 'pick_1'), ('Pick Up', 'voice_saved_pose'), ('a' * 41, 'voice_saved_pose'),
+    ('', 'voice_saved_pose'), ('../x', 'voice_saved_pose'), (7, 'voice_saved_pose'),
+])
+def test_save_pose_task_name_is_sanitised(name, expected):
+    dispatcher, clients = _make(_ok())
+    dispatcher.dispatch({'intent': 'save_pose', 'task_name': name})
+    assert clients['save_pose'].requests[0].task_name == expected
+
+
+def test_save_pose_marker_number_frame_is_accepted():
+    dispatcher, clients = _make(_ok())
+    dispatcher.dispatch({'intent': 'save_pose', 'save_mode': 1,
+                         'reference_frame': 'aruco_marker_31'})
+    assert clients['save_pose'].requests[0].reference_frame == 'aruco_marker_31'
+
+
 def test_gripper_default_position_follows_command():
     dispatcher, clients = _make(_ok())
     dispatcher.dispatch({'intent': 'gripper', 'command': 'close'})
