@@ -4,7 +4,7 @@ from rclpy.node import Node
 from rclpy.action import ActionClient
 from llm_app_skill_msgs.action import LlmApp
 from std_skills.msg import Meta
-from generic_arm_interfaces.srv import SavePose, GripperCommand
+from generic_arm_interfaces.srv import SavePose
 from std_srvs.srv import Trigger
 import threading
 import sys
@@ -33,7 +33,6 @@ class LlmChatClient(Node):
         # skill_impl.py actually calls are registered, BEFORE the user
         # discovers the problem by sending a command and seeing no response.
         self._save_pose_client = self.create_client(SavePose, '/save_pose')
-        self._gripper_client = self.create_client(GripperCommand, '/gripper/command')
         self._execute_client = self.create_client(Trigger, '/execute_saved_tasks')
 
     def check_ros_services(self, timeout_sec: float = 2.0):
@@ -41,7 +40,6 @@ class LlmChatClient(Node):
         checks = [
             ('/skill/llm_app (action server)', lambda: self._action_client.wait_for_server(timeout_sec=timeout_sec)),
             ('/save_pose', lambda: self._save_pose_client.wait_for_service(timeout_sec=timeout_sec)),
-            ('/gripper/command', lambda: self._gripper_client.wait_for_service(timeout_sec=timeout_sec)),
             ('/execute_saved_tasks', lambda: self._execute_client.wait_for_service(timeout_sec=timeout_sec)),
         ]
         return [(name, check()) for name, check in checks]

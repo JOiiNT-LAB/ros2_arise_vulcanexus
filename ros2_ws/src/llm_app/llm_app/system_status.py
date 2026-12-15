@@ -51,11 +51,12 @@ class SystemStatusChecker:
             else f"no recent messages on {self._joint_states_topic}"
         )
 
-        gripper_ok = self._gripper_client.service_is_ready()
-        gripper_detail = (
-            "/gripper/command service ready" if gripper_ok
-            else "/gripper/command service not available"
-        )
+        if self._gripper_client is None:
+            gripper_ok, gripper_detail = False, "no gripper skill declared"
+        else:
+            gripper_ok = self._gripper_client.service_is_ready()
+            gripper_detail = (f"{self._gripper_client.srv_name} service "
+                              + ("ready" if gripper_ok else "not available"))
 
         camera_ok = self._node.count_publishers(self._camera_image_topic) > 0
         camera_detail = (

@@ -29,6 +29,8 @@
   <!-- The *depend tags are used to specify dependencies -->
   <!-- Dependencies can be catkin packages or system dependencies -->
   <depend>rclpy</depend>
+  <depend>ament_index_python</depend>
+  <depend>rosidl_runtime_py</depend>
   <depend>lifecycle_msgs</depend>
   <depend>sensor_msgs</depend>
   <depend>diagnostic_msgs</depend>
@@ -38,6 +40,7 @@
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>launch_pal</exec_depend>
   <exec_depend>python3-requests</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
 
   <exec_depend>llm_app_skill_msgs</exec_depend>
   <exec_depend>generic_arm_interfaces</exec_depend>

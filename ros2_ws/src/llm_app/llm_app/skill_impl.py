@@ -22,6 +22,7 @@ from std_srvs.srv import SetBool, Trigger
 from llm_app import intent_classifier, ollama_client
 from llm_app.system_status import SystemStatusChecker
 from llm_app.service_dispatch import ServiceDispatcher
+from llm_app.skills import load_skills, read_fields
 
 _NO_JSON_MESSAGE = "No valid JSON obtained from the model"
 # Overall time on_configure waits for the controller services before failing.
@@ -56,6 +57,7 @@ class LlmAppSkillImpl(Node):
         # from the source that gave the command. Goals run on parallel threads: _lock
         # guards _pending and _nb_requests.
         self._pending = {}
+        self._skills = {}
         self._lock = threading.Lock()
         # Set when a goal is canceled: ends the wait on a service reply.
         self._cancel_event = threading.Event()
@@ -128,6 +130,8 @@ class LlmAppSkillImpl(Node):
             self.get_logger().info(f"Structured intent received: {json_data}")
         else:
             json_data = intent_classifier.parse_intent_rule_based(skill_data)
+            if json_data and self._declared(json_data)[1]:
+                json_data = None  # the rules' fields don't fit this robot's skill: ask the LLM
             if json_data:
                 self.get_logger().info(f"Intent resolved without the LLM (rules): {json_data}")
         from_llm = not json_data
@@ -135,19 +139,37 @@ class LlmAppSkillImpl(Node):
             if intent_classifier.is_negated(skill_data):
                 return intent_classifier._NEGATION_MESSAGE
             self._publish_feedback(goal_handle, f"🤔 Interpreting command via Ollama ({ollama_client.OLLAMA_MODEL})...")
-            json_data = ollama_client.ask_ollama(skill_data, logger=self.get_logger())
+            json_data = ollama_client.ask_ollama(skill_data, logger=self.get_logger(),
+                                                 skills=self._skills)
         if not json_data:
             return _NO_JSON_MESSAGE
         if isinstance(json_data, dict) and json_data.get("intent") == "none":
             # Refused by the rules (negated command): no service call, no feedback.
             return json_data.get("message", "Command not executed.")
+        json_data, error = self._declared(json_data)
+        if error:
+            return error
         from_voice_rules = (caller == intent_classifier.VOICE_CALLER and not structured
                             and json_data.get("intent") in intent_classifier.VOICE_CONFIRM_INTENTS)
-        if (from_llm and intent_classifier.needs_confirmation(json_data)) or from_voice_rules:
+        if (from_llm and self._needs_confirmation(json_data)) or from_voice_rules:
             with self._lock:
                 self._pending[caller] = (json_data, time.monotonic())
             return intent_classifier.confirmation_request(json_data)
         return self._dispatch(json_data, goal_handle)
+
+    def _declared(self, json_data):
+        """Return (intent, error); a skill keeps only its declared fields."""
+        skill = self._skills.get(str(json_data.get("intent")))
+        if skill is None:
+            return json_data, None
+        fields, error = read_fields(skill, json_data)
+        return {"intent": skill["id"], **(fields or {})}, error
+
+    def _needs_confirmation(self, json_data):
+        skill = self._skills.get(str(json_data.get("intent")))
+        if skill is None:
+            return intent_classifier.needs_confirmation(json_data)
+        return skill.get("confirm", True) is not False  # undeclared risk: ask
 
     def _dispatch(self, json_data, goal_handle):
         self._publish_feedback(goal_handle, intent_classifier.describe_intent(json_data))
@@ -237,9 +259,12 @@ class LlmAppSkillImpl(Node):
             Trigger, '/stop_sequence', callback_group=self._cb_group
         )
 
-        self.gripper_client = self.create_client(
-            GripperCommand, '/gripper/command', callback_group=self._cb_group
-        )
+        # The robot's own skills; one whose service is missing is reported when it is used.
+        self._skills = load_skills(self.get_logger())
+        for skill in self._skills.values():
+            skill['client'] = self.create_client(
+                skill['srv'], skill['default_interface_path'], callback_group=self._cb_group)
+        self.get_logger().info(f"Robot skills: {', '.join(self._skills) or 'none'}")
 
         # Client to SAVE the gripper action
         self.save_gripper_client = self.create_client(
@@ -250,8 +275,7 @@ class LlmAppSkillImpl(Node):
         # failure of the transition instead of waiting forever.
         required = {'/save_pose': self.save_pose_client,
                     '/clear_saved_poses': self.clear_poses_client,
-                    '/execute_saved_tasks': self.execute_tasks_client,
-                    '/gripper/command': self.gripper_client}
+                    '/execute_saved_tasks': self.execute_tasks_client}
         deadline = time.monotonic() + CONFIGURE_TIMEOUT_S
         for name, client in required.items():
             while not client.wait_for_service(timeout_sec=1.0):
@@ -273,12 +297,12 @@ class LlmAppSkillImpl(Node):
         self.camera_image_topic = self.get_parameter('camera_image_topic').value
         self._status_checker = SystemStatusChecker(
             self, self.joint_states_topic, self.camera_image_topic,
-            self.gripper_client, self._cb_group,
+            self._skills.get('gripper', {}).get('client'), self._cb_group,
         )
 
         self._dispatcher = ServiceDispatcher(
             save_pose_client=self.save_pose_client,
-            gripper_client=self.gripper_client,
+            skills=self._skills,
             clear_poses_client=self.clear_poses_client,
             execute_tasks_client=self.execute_tasks_client,
             save_gripper_client=self.save_gripper_client,

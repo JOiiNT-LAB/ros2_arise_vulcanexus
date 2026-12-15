@@ -317,10 +317,6 @@ def describe_intent(json_data) -> str:
         if mode == 1 and frame.startswith("aruco_marker_"):
             mode_name += f", marker {frame.rsplit('_', 1)[1]}"
         return f"💾 Saving current arm position ({mode_name})..."
-    if intent == "gripper":
-        cmd = json_data.get("command", "?")
-        gtype = json_data.get("gripper_type", "auto")
-        return f"✋ Moving gripper: {cmd} (type={gtype})..."
     if intent == "save_gripper":
         cmd = json_data.get("command", "?")
         return f"💾 Saving gripper action to sequence: {cmd}..."
@@ -338,4 +334,5 @@ def describe_intent(json_data) -> str:
         if json_data.get("enable") is True:
             return "🖐️  Enabling teach mode (the arm can be guided by hand)..."
         return "🔒 Disabling teach mode (trajectory controller back on)..."
-    return f"⚙️  Processing intent '{intent}'..."
+    fields = ", ".join(f"{k}={v}" for k, v in json_data.items() if k != "intent")
+    return f"⚙️  Processing intent '{intent}'" + (f" ({fields})" if fields else "") + "..."

@@ -15,7 +15,17 @@ import pytest
 pytest.importorskip('generic_arm_interfaces')
 pytest.importorskip('std_srvs')
 
+from generic_arm_interfaces.srv import GripperCommand  # noqa: E402
 from llm_app.service_dispatch import ServiceDispatcher  # noqa: E402
+
+# As declared in generic_arm_interfaces/package.xml
+GRIPPER = {
+    'id': 'gripper', 'description': '', 'default_interface_path': '/gripper/command',
+    'srv': GripperCommand, 'parameters': {'in': [
+        {'name': 'command', 'type': 'string', 'required': True,
+         'values': ['open', 'close', 'move']},
+        {'name': 'position', 'type': 'float', 'range': [0.0, 1.0],
+         'required_if': {'command': 'move'}}]}}
 
 
 class _FakeClient:
@@ -43,16 +53,18 @@ class _Status:
         return 'status report'
 
 
-def _make(response=None, relock_ready=True, teach_ready=True, stop_ready=True):
+def _make(response=None, relock_ready=True, teach_ready=True, stop_ready=True,
+          gripper_ready=True):
     """Dispatcher whose wait_future returns `response` (None simulates a timeout)."""
     clients = {name: _FakeClient() for name in (
         'save_pose', 'gripper', 'clear_poses', 'execute_tasks', 'save_gripper')}
+    clients['gripper'] = _FakeClient(ready=gripper_ready)
     clients['relock_marker'] = _FakeClient(ready=relock_ready)
     clients['teach_mode'] = _FakeClient(ready=teach_ready)
     clients['stop_sequence'] = _FakeClient(ready=stop_ready)
     dispatcher = ServiceDispatcher(
         save_pose_client=clients['save_pose'],
-        gripper_client=clients['gripper'],
+        skills={'gripper': {**GRIPPER, 'client': clients['gripper']}},
         clear_poses_client=clients['clear_poses'],
         execute_tasks_client=clients['execute_tasks'],
         save_gripper_client=clients['save_gripper'],
@@ -123,11 +135,23 @@ def test_save_pose_marker_number_frame_is_accepted():
     assert clients['save_pose'].requests[0].reference_frame == 'aruco_marker_31'
 
 
-def test_gripper_default_position_follows_command():
+@pytest.mark.parametrize('payload, sent', [
+    ({'command': 'close'}, ('close', 0.0)),
+    ({'command': 'open', 'position': 1, 'gripper_type': 'auto'}, ('open', 1.0)),
+    ({'command': 'move', 'position': 0.5}, ('move', 0.5)),
+])
+def test_gripper_skill_fills_the_request(payload, sent):
     dispatcher, clients = _make(_ok())
-    dispatcher.dispatch({'intent': 'gripper', 'command': 'close'})
+    assert dispatcher.dispatch({'intent': 'gripper', **payload}) == 'done'
     req = clients['gripper'].requests[0]
-    assert (req.command, req.position, req.gripper_type) == ('close', 0.0, 'auto')
+    assert (req.command, req.position) == sent
+
+
+def test_skill_when_service_missing():
+    dispatcher, clients = _make(_ok(), gripper_ready=False)
+    assert dispatcher.dispatch({'intent': 'gripper', 'command': 'open'}) == \
+        'Error: /gripper/command not available.'
+    assert not clients['gripper'].requests
 
 
 def test_save_gripper_uses_its_own_client():
@@ -142,7 +166,8 @@ def test_save_gripper_uses_its_own_client():
 ])
 def test_timeout_is_reported(intent):
     dispatcher, _ = _make(response=None)
-    assert dispatcher.dispatch({'intent': intent}).startswith('Error: Timeout')
+    assert dispatcher.dispatch(
+        {'intent': intent, 'command': 'open'}).startswith('Error: Timeout')
 
 
 def test_service_failure_is_reported():
@@ -186,7 +211,9 @@ def test_system_status_does_not_call_a_service():
     {'intent': 'gripper', 'command': 'move'},  # no position: must not default to closed
     {'intent': 'save_gripper', 'command': 'move'},
     {'intent': 'save_gripper', 'command': 'open', 'position': -0.1},
-    {'intent': 'gripper', 'command': 'open', 'gripper_type': 7},
+    {'intent': 'gripper'},
+    {'intent': 'gripper', 'command': 'crush'},
+    {'intent': ['gripper']},
     {'intent': 'teach_mode'},
     {'intent': 'teach_mode', 'enable': 'true'},
     {'intent': 'teach_mode', 'enable': 1},

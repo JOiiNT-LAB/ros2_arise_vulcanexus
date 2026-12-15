@@ -25,8 +25,11 @@ Package-level usage, command examples and troubleshooting are in [`../README.md`
   default `localhost:11434`),
   `KEEP_ALIVE = -1`, `PRELOAD_TIMEOUT_S = 180`.
 - `[service_dispatch.py:ServiceDispatcher]` `dispatch(json_data) -> str`, one branch per intent:
-  `save_pose`, `gripper`, `clear_poses`, `execute_tasks`, `save_gripper`, `relock_marker`,
-  `teach_mode`, `stop`, `system_status`; `EXECUTE_TASKS_TIMEOUT_S = 600.0`.
+  `save_pose`, `clear_poses`, `execute_tasks`, `save_gripper`, `relock_marker`,
+  `teach_mode`, `stop`, `system_status`, plus the declared skills; `EXECUTE_TASKS_TIMEOUT_S = 600.0`.
+- `[skills.py]` `load_skills(logger)`: the services declared as skills in the installed packages'
+  `package.xml`; `read_fields`, `prompt_rules`. The `gripper` intent comes from here, see
+  [Adding a robot skill](../README.md#adding-a-robot-skill).
 - `[system_status.py:SystemStatusChecker]` `check() -> str`; `STALE_AFTER_SEC = 5.0`.
 - `[chatlive.py]` `LlmChatClient`, `check_ollama`, `run_health_check`, `main`.
 - `[Voice_command_node.py:VoiceCommandNode]` parameters `whisper_model`, `rms_threshold`,
@@ -51,7 +54,7 @@ Package-level usage, command examples and troubleshooting are in [`../README.md`
   saves are refused with `{"intent": "none"}` [intent_classifier.py:_CAMERA_MESSAGE].
 - `save_mode` must be `0` or `1` (bool rejected); gripper `position` must be in `[0, 1]` and a
   `move` without a position is an error [service_dispatch.py:dispatch, _gripper_fields].
-- `/save_pose`, `/clear_saved_poses`, `/execute_saved_tasks` and `/gripper/command` block
+- `/save_pose`, `/clear_saved_poses` and `/execute_saved_tasks` block
   `on_configure()` until available, and it fails after 60 s; `/relock_marker`, `/set_teach_mode`,
   `/stop_sequence` and `/save_gripper_action` do not [skill_impl.py:on_configure]. A goal is rejected unless the node is `active`
   [skill_impl.py:on_request_goal].

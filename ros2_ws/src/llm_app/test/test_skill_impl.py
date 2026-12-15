@@ -67,6 +67,8 @@ def skill(monkeypatch):
     s = object.__new__(LlmAppSkillImpl)
     s.get_logger = lambda: _Logger()
     s._pending = {}
+    s._skills = {'lamp': {'id': 'lamp', 'parameters': {'in': [
+        {'name': 'on', 'type': 'bool', 'required': True}]}}}
     s._lock = threading.Lock()
     s._nb_requests = 0
     s._cancel_event = threading.Event()
@@ -74,7 +76,7 @@ def skill(monkeypatch):
     s.stop_sequence_client = _StopClient()
     # The LLM resolves everything it is asked to as "clear the poses".
     monkeypatch.setattr(ollama_client, 'ask_ollama',
-                        lambda text, logger=None: {'intent': 'clear_poses'})
+                        lambda text, logger=None, skills=None: {'intent': 'clear_poses'})
     return s
 
 
@@ -83,6 +85,25 @@ def test_llm_destructive_intent_waits_for_confirmation(skill):
     assert 'conferma' in reply and not skill._dispatcher.calls
     assert skill.run_skill('conferma', caller='chat') == 'done'
     assert skill._dispatcher.calls == [{'intent': 'clear_poses'}]
+
+
+def test_llm_skill_without_declared_risk_waits_for_confirmation(skill, monkeypatch):
+    monkeypatch.setattr(ollama_client, 'ask_ollama', lambda text, logger=None, skills=None: {
+        'intent': 'lamp', 'on': True, 'task_name': 'noise'})
+    reply = skill.run_skill('let there be light', caller='chat')
+    assert 'on=True' in reply and 'noise' not in reply and not skill._dispatcher.calls
+    assert skill.run_skill('conferma', caller='chat') == 'done'
+    assert skill._dispatcher.calls == [{'intent': 'lamp', 'on': True}]
+    skill._skills['lamp']['confirm'] = False
+    assert skill.run_skill('let there be light', caller='chat') == 'done'
+
+
+def test_rules_that_do_not_fit_the_declared_skill_go_to_the_llm(skill, monkeypatch):
+    skill._skills = {'gripper': {**skill._skills['lamp'], 'id': 'gripper', 'confirm': False}}
+    monkeypatch.setattr(ollama_client, 'ask_ollama', lambda text, logger=None, skills=None: {
+        'intent': 'gripper', 'on': False})
+    assert skill.run_skill('open the gripper') == 'done'
+    assert skill._dispatcher.calls == [{'intent': 'gripper', 'on': False}]
 
 
 def test_confirmation_from_another_caller_does_not_count(skill):

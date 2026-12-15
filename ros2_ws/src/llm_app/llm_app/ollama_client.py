@@ -20,6 +20,8 @@ import os
 
 import requests
 
+from llm_app.skills import prompt_rules
+
 
 def _base_url(host: str) -> str:
     """OLLAMA_HOST as Ollama itself reads it ("host", "host:port", "http://host:port")."""
@@ -45,7 +47,7 @@ You are an AI that converts natural language instructions into ROS2 service call
 
 You MUST output a STRICT JSON with these fields:
 {
-  "intent": "save_pose" | "save_gripper" | "gripper" | "clear_poses" | "execute_tasks" | "system_status" | "relock_marker" | "teach_mode" | "stop" | "none",
+  "intent": "save_pose" | "save_gripper" | {SKILL_IDS}"clear_poses" | "execute_tasks" | "system_status" | "relock_marker" | "teach_mode" | "stop" | "none",
   "save_mode": 0 | 1,
   "task_name": "<string>",
   "reference_frame": "<string or empty>",
@@ -58,7 +60,8 @@ You MUST output a STRICT JSON with these fields:
 RULES FOR INTENT:
 1. "save_pose": Use this ONLY if the user wants to save the ARM position (coordinates).
 2. "save_gripper": Use this if the user wants to SAVE or RECORD a gripper action (open/close/move) to the sequence.
-3. "gripper": Use this ONLY if the user wants the gripper to move IMMEDIATELY (no "save" or "record" keywords).
+3. Skills of this robot. For these output ONLY the JSON shown for the skill, never the fields of the other intents:
+{SKILLS}
 4. "clear_poses": To delete all saved poses / clear the sequence.
 5. "execute_tasks": To run the saved sequence.
 6. "system_status": Use this if the user asks whether the robot/arm/gripper/camera is connected, ready, online, or working (e.g. "is everything connected?", "check system status", "is the camera online?").
@@ -134,11 +137,16 @@ def unload_model(logger=None):
     return _set_model_loaded(0, 10, logger)
 
 
-def ask_ollama(text: str, logger=None):
+def ask_ollama(text: str, logger=None, skills=None):
     """Returns the JSON dict extracted from Ollama's response, or None on a
     network/parsing error (logged to `logger` if provided, e.g.
-    node.get_logger())."""
-    prompt = _PROMPT_TEMPLATE.replace("{USER_COMMAND}", json.dumps(text))
+    node.get_logger()). `skills` (see skills.py) are offered to the LLM
+    besides the fixed intents."""
+    skills = skills or {}
+    prompt = _PROMPT_TEMPLATE.replace(
+        "{SKILL_IDS}", "".join(f'"{skill_id}" | ' for skill_id in skills))
+    prompt = prompt.replace("{SKILLS}", prompt_rules(skills) or "   (none)")
+    prompt = prompt.replace("{USER_COMMAND}", json.dumps(text))
     collected = ""
 
     try:

@@ -28,6 +28,8 @@ class _Node:
 
 
 class _Gripper:
+    srv_name = '/gripper/command'
+
     def __init__(self, ready=True):
         self._ready = ready
 
@@ -45,6 +47,11 @@ def test_everything_down():
     assert report.count('[FAIL]') == 3
     assert 'no recent messages on /joint_states' in report
     assert 'no publisher on /camera/image' in report
+
+
+def test_robot_without_a_gripper_skill():
+    checker = SystemStatusChecker(_Node(), '/joint_states', '/camera/image', None, None)
+    assert '[FAIL] Gripper — no gripper skill declared' in checker.check()
 
 
 def test_everything_up():

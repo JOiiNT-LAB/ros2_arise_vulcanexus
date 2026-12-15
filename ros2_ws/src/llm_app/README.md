@@ -198,14 +198,13 @@ the model when it is configured (log: `LLM mistral loaded in ... s.`), every req
 loaded with no expiry (`keep_alive: -1`), and the skill unloads it when it exits. If the skill
 was killed instead, `ollama stop mistral` frees the GPU memory.
 
-**Startup health check:** before showing the prompt, `chatlive` now checks Ollama (server reachable + `mistral` model pulled) and the ROS side (`/skill/llm_app` action server, `/save_pose`, `/gripper/command`, `/execute_saved_tasks`), printing `[OK]`/`[FAIL]` for each:
+**Startup health check:** before showing the prompt, `chatlive` now checks Ollama (server reachable + `mistral` model pulled) and the ROS side (`/skill/llm_app` action server, `/save_pose`, `/execute_saved_tasks`), printing `[OK]`/`[FAIL]` for each:
 ```
 🩺 Health check...
   [OK]   Ollama server
   [OK]   Model 'mistral'
   [OK]   /skill/llm_app (action server)
-  [OK]   /save_pose
-  [FAIL] /gripper/command - not found within the timeout
+  [FAIL] /save_pose - not found within the timeout
   [OK]   /execute_saved_tasks
 
 ⚠️  Some checks failed: the corresponding commands may not respond. Check that
@@ -602,7 +601,7 @@ LLM_APP_MODEL=llama2 ros2 launch ...
 
 - `/save_pose` (generic_arm_interfaces/SavePose)
 - `/save_gripper_action` (generic_arm_interfaces/GripperCommand)
-- `/gripper/command` (generic_arm_interfaces/GripperCommand)
+- `/gripper/command` (generic_arm_interfaces/GripperCommand) — declared as a skill, not required at startup
 - `/clear_saved_poses` (std_srvs/Trigger)
 - `/execute_saved_tasks` (std_srvs/Trigger)
 - `/relock_marker` (std_srvs/Trigger) — optional, checked at call time rather than blocking
@@ -634,6 +633,28 @@ cd ~/ros2_ws
 colcon build --packages-select llm_app
 source install/setup.bash
 ```
+
+---
+
+## Adding a robot skill
+
+The gripper is not written in `llm_app`: it is declared by the robot's packages, in the
+[ROS4HRI skill format](https://ros4hri.github.io/skills/index.html), and read at startup.
+
+1. In the `package.xml` of the package that defines the service, add a `<skill>`
+   (example: [`generic_arm_interfaces`](../generic_arm_interfaces/package.xml)).
+2. In the `package.xml` of the package that serves it, add
+   `<implements type="skill" package="<interface package>" id="<skill id>" />`.
+3. Build both, restart `llm_app` and check its log line `Robot skills: ...`; a definition that
+   cannot be used is ignored, with the reason.
+
+Beyond the standard fields, `llm_app` reads: per parameter `required`, `required_if`, `values`,
+`range`; per skill `confirm` (if absent, a command understood by the LLM waits for "conferma"),
+`timeout_s` (10 s) and `examples`. Give examples for both directions of an action (grab and
+release): with one only, Mistral tends to answer it for the other too.
+
+Limits: services only (no actions yet), answering with `success` and `message`. The other intents
+are still written in `llm_app`.
 
 ---
 

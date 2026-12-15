@@ -22,6 +22,8 @@ import re
 from generic_arm_interfaces.srv import SavePose, GripperCommand
 from std_srvs.srv import SetBool, Trigger
 
+from llm_app.skills import read_fields
+
 # A replay runs every saved step (up to 20 s per move, 10 s per gripper step, plus pauses):
 # answering "timeout" while the arm still moves made the front ends take new commands.
 EXECUTE_TASKS_TIMEOUT_S = 600.0
@@ -33,12 +35,12 @@ _TASK_NAME_RE = re.compile(r'^[a-z0-9_]{1,40}$')
 
 class ServiceDispatcher:
 
-    def __init__(self, *, save_pose_client, gripper_client, clear_poses_client,
+    def __init__(self, *, save_pose_client, skills, clear_poses_client,
                  execute_tasks_client, save_gripper_client, relock_marker_client,
                  wait_future, status_checker, logger, teach_mode_client=None,
                  stop_sequence_client=None):
         self._save_pose_client = save_pose_client
-        self._gripper_client = gripper_client
+        self._skills = skills
         self._clear_poses_client = clear_poses_client
         self._execute_tasks_client = execute_tasks_client
         self._save_gripper_client = save_gripper_client
@@ -109,23 +111,6 @@ class ServiceDispatcher:
             if res is None:
                 return "Error: Timeout during save_pose"
             return res.message if res.success else f"Error in save_pose: {res.message}"
-
-        # ---- gripper --------------------------------------------------
-        elif intent == "gripper":
-            fields, error = self._gripper_fields(json_data)
-            if error:
-                return error
-            req          = GripperCommand.Request()
-            req.command, req.position, req.gripper_type = fields
-
-            self._logger.info(
-                f"Gripper call → cmd={req.command}, "
-                f"position={req.position:.2f}, type={req.gripper_type}"
-            )
-            res = self._wait_future(self._gripper_client.call_async(req))
-            if res is None:
-                return "Error: Timeout during gripper command"
-            return res.message if res.success else f"Error in gripper: {res.message}"
 
         # ---- clear_poses ----------------------------------------------
         elif intent == "clear_poses":
@@ -213,5 +198,20 @@ class ServiceDispatcher:
         elif intent == "system_status":
             return self._status_checker.check()
 
+        # ---- skills declared by the robot (skills.py) --------------------
+        elif str(intent) in self._skills:
+            skill = self._skills[intent]
+            fields, error = read_fields(skill, json_data)
+            if error:
+                return error
+            if not skill['client'].service_is_ready():
+                return f"Error: {skill['default_interface_path']} not available."
+            self._logger.info(f"{skill['default_interface_path']} ← {fields}")
+            res = self._wait_future(skill['client'].call_async(skill['srv'].Request(**fields)),
+                                    timeout=skill.get('timeout_s', 10.0))
+            if res is None:
+                return f"Error: Timeout during {intent}"
+            return res.message if res.success else f"Error in {intent}: {res.message}"
+
         else:
-            return f"Error: Intent '{intent}' not recognized."
+            return f"Error: Intent '{intent}' not recognized or not offered by this robot."
