@@ -10,9 +10,9 @@ setup(
     name=NAME,
     version="0.1.0",
     license="Apache-2.0",
-    description="myapp_app_skill",
-    author="todo",
-    author_email="todo@todo.todo",
+    description="Natural-language (EN/IT) and voice front-end for the generic_arm_controller stack",
+    author="Leandro Pitturelli",
+    author_email="leop94@live.com",
     packages=find_packages(exclude=['test']),
     data_files=[
         ('share/' + NAME, ['package.xml']),

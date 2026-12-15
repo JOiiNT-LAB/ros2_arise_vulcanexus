@@ -1,9 +1,5 @@
 /llm_app:
-  ros__parameters:
-    # you can add here and document any other public parameters for your skill
-    parameter_name: parameter_value
-    #...
-
+  ros__parameters: {}  # all optional, see the commented ones below
     # Used by the "system_status" intent to report whether arm/camera are
     # connected. Defaults match the real RealSense + real robot setup;
     # override e.g. for UR10e in Gazebo sim, where the camera is bridged on
