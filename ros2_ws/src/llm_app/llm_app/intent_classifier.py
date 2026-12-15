@@ -79,9 +79,14 @@ _STOP_WORDS = (r'\bstop\b', r'\bferma\w*', r'\balt\b', r'\babort\w*',
 # A negated command ("don't execute", "non eseguire") must never trigger the
 # action it names. The apostrophe class also covers the typographic one that
 # speech-to-text and phone keyboards produce.
-_NEGATION_WORDS = (r"\bnot\b", r"\bnever\b", r"\bno\b", r"\bwithout\b",
+# "no" / "non" are also ordinary words ("non relativo al marker", "no, save it"): they negate
+# only right before an action verb, at most 2 words away and in the same clause.
+_ACTION_VERBS = (_EXEC_WORDS + _CLEAR_WORDS + _SAVE_WORDS + _OPEN_WORDS + _CLOSE_WORDS
+                 + _RELOCK_WORDS + (r'\bmov\w*', r'\bmuov\w*', r'\bspost\w*'))
+_NEAR_ACTION = r"\b(?:no|non)\s+(?:\w+\s+){0,2}(?:" + "|".join(_ACTION_VERBS) + ")"
+_NEGATION_WORDS = (r"\bnot\b", r"\bnever\b", r"\bwithout\b",
                    r"\bdon['’]?t\b", r"\bdoesn['’]?t\b", r"\bcan['’]?t\b",
-                   r"\bcannot\b", r"\bnon\b", r"\bmai\b", r"\bsenza\b")
+                   r"\bcannot\b", r"\bmai\b", r"\bsenza\b", _NEAR_ACTION)
 
 _CAMERA_MESSAGE = ("Saving relative to the camera is not supported: the camera moves with "
                    "the arm. Save relative to the robot base or to the marker instead.")

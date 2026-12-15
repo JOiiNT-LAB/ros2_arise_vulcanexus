@@ -119,6 +119,20 @@ def test_negated_command_is_refused(text):
     assert result['message']
 
 
+@pytest.mark.parametrize('text, intent', [
+    ('salva la posa non relativo al marker', 'save_pose'),
+    ('non relativo al marker, salva la posa', 'save_pose'),
+    ('no, esegui la sequenza', 'execute_tasks'),
+])
+def test_no_and_non_away_from_an_action_do_not_negate(text, intent):
+    assert ic.parse_intent_rule_based(text)['intent'] == intent
+
+
+@pytest.mark.parametrize('text', ['no eseguire la sequenza', 'non mi cancellare le pose'])
+def test_no_and_non_before_an_action_negate(text):
+    assert ic.parse_intent_rule_based(text)['intent'] == 'none'
+
+
 def test_negated_status_query_is_not_refused():
     # read-only: refusing it would only hide information
     result = ic.parse_intent_rule_based('is the arm not connected?')
