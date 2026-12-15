@@ -17,8 +17,10 @@ from llm_app_skill_msgs.action import LlmApp
 from std_skills.msg import Meta
 from llm_app.service_dispatch import EXECUTE_TASKS_TIMEOUT_S
 from llm_app.intent_classifier import VOICE_CALLER, is_confirmation
+from llm_app.voice_calibration import threshold_from_noise
 
 import numpy as np
+import sys
 import threading
 import time
 
@@ -47,7 +49,13 @@ class VoiceCommandNode(Node):
         self._cb_group = ReentrantCallbackGroup()
 
         self.declare_parameter('whisper_model',  'base')
+        # Fixed speech threshold, used when calibrate_sec is 0.
         self.declare_parameter('rms_threshold',  600)
+        # At startup the node listens this long to the background noise (stay silent) and
+        # sets the threshold to noise_factor x noise, never below rms_floor. 0 = off.
+        self.declare_parameter('calibrate_sec',  1.5)
+        self.declare_parameter('noise_factor',   3.0)
+        self.declare_parameter('rms_floor',      100)
         self.declare_parameter('silence_sec',    1.5)
         self.declare_parameter('min_speech_sec', 1.0)
         self.declare_parameter('language',       'en')
@@ -63,23 +71,25 @@ class VoiceCommandNode(Node):
         self._lang     = self.get_parameter('language').value or None
         self._dev_idx  = self.get_parameter('device_index').value
         self._sr_param = self.get_parameter('sample_rate').value
+        self._calibrate_s = self.get_parameter('calibrate_sec').value
+        self._noise_factor = self.get_parameter('noise_factor').value
+        self._rms_floor = self.get_parameter('rms_floor').value
+        # Set when the microphone cannot be opened: main() then exits with an error.
+        self.fatal = False
 
+        # A voice node that cannot listen must not look alive: fail the process.
         if not PYAUDIO_OK:
-            self.get_logger().error("pyaudio not found: pip install pyaudio")
-            return
+            raise RuntimeError("pyaudio not found: pip install pyaudio")
         if not WHISPER_OK:
-            self.get_logger().error("openai-whisper not found: pip install openai-whisper")
-            return
-
+            raise RuntimeError("openai-whisper not found: pip install openai-whisper")
 
         # Detect supported sample rate
         self._sample_rate = self._detect_sample_rate()
         if self._sample_rate is None:
-            self.get_logger().error(
+            raise RuntimeError(
                 "No supported sample rate found. "
                 "Run audio_diagnostic.py and set the 'sample_rate' parameter."
             )
-            return
 
         self.get_logger().info(
             f"Loading Whisper model '{model_name}'..."
@@ -189,7 +199,12 @@ class VoiceCommandNode(Node):
                 "Run audio_diagnostic.py to find the correct parameters."
             )
             pa.terminate()
+            self.fatal = True
+            rclpy.shutdown()  # wakes main(), which exits with an error
             return
+
+        if self._calibrate_s > 0:
+            self._calibrate(stream)
 
         self.get_logger().info(
             f"Microphone open. RMS threshold={self._rms_th}"
@@ -242,6 +257,22 @@ class VoiceCommandNode(Node):
         stream.stop_stream()
         stream.close()
         pa.terminate()
+
+    def _calibrate(self, stream):
+        self.get_logger().info(
+            f"Measuring background noise for {self._calibrate_s:.1f} s: stay silent...")
+        levels = []
+        end = time.time() + self._calibrate_s
+        while time.time() < end and self._running:
+            try:
+                levels.append(self._rms(stream.read(CHUNK, exception_on_overflow=False)))
+            except Exception as e:
+                self.get_logger().warn(f"Microphone read error: {e}")
+                time.sleep(0.1)
+        noise = sum(levels) / len(levels) if levels else 0.0
+        self._rms_th = threshold_from_noise(levels, self._noise_factor, self._rms_floor)
+        self.get_logger().info(
+            f"Background noise RMS {noise:.0f}: speech threshold set to {self._rms_th:.0f}.")
 
     # ------------------------------------------------------------------
     # RMS
@@ -359,7 +390,12 @@ class VoiceCommandNode(Node):
 
 def main(args=None):
     rclpy.init(args=args)
-    node = VoiceCommandNode()
+    try:
+        node = VoiceCommandNode()
+    except RuntimeError as e:
+        print(f"voice_command_node: {e}", file=sys.stderr)
+        rclpy.shutdown()
+        sys.exit(1)
     executor = MultiThreadedExecutor()
     executor.add_node(node)
     try:
@@ -369,7 +405,10 @@ def main(args=None):
     finally:
         executor.remove_node(node)
         node.destroy_node()
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
+    if node.fatal:
+        sys.exit(1)
 
 
 if __name__ == '__main__':
