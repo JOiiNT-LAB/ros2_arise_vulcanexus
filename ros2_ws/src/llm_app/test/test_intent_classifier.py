@@ -258,16 +258,10 @@ def test_take_pending(text, pending, now, expected):
     assert ic.take_pending(text, pending, now) == expected
 
 
-@pytest.mark.parametrize('intent, needed', [
-    ('teach_mode', True),
-    ('gripper', False), ('save_pose', False), ('system_status', False),
-])
-def test_destructive_llm_intents_need_confirmation(intent, needed):
-    assert ic.needs_confirmation({'intent': intent}) is needed
-    if needed:
-        request = ic.confirmation_request({'intent': intent, 'enable': True})
-        assert request.startswith(f"Not done yet. I understood '{intent}' (enable=True)")
-        assert 'conferma' in request
+def test_confirmation_request_says_first_that_nothing_was_done():
+    request = ic.confirmation_request({'intent': 'teach_mode', 'enable': True})
+    assert request.startswith("Not done yet. I understood 'teach_mode' (enable=True)")
+    assert 'conferma' in request
 
 
 @pytest.mark.parametrize('text, negated', [

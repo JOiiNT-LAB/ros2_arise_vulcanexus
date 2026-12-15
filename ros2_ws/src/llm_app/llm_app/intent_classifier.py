@@ -156,7 +156,6 @@ def _looks_like_typo_of(text: str, roots, min_ratio: float = 0.6) -> bool:
 # arm on its own or deletes data then waits for an explicit "conferma", like the gestures'
 # arm-and-confirm. Structured intents (gestures) were already confirmed by the commander.
 # ---------------------------------------------------------------------------
-CONFIRM_INTENTS = ("teach_mode",)  # the declared skills say it themselves
 # Spoken commands are the most error-prone input (misheard words), so even a rule match of
 # these needs "conferma" when the goal comes from the voice node.
 VOICE_CALLER = "voice"
@@ -173,10 +172,6 @@ def is_negated(text: str) -> bool:
     """A phrase the rules did not resolve but that negates: never let the LLM guess it."""
     t = text.lower()
     return _has_any(t, _NEGATION_WORDS) and not _has_any(t, _STOP_WORDS)
-
-
-def needs_confirmation(intent_json) -> bool:
-    return intent_json.get("intent") in CONFIRM_INTENTS
 
 
 def confirmation_request(intent_json) -> str:

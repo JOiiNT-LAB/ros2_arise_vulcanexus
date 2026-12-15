@@ -17,17 +17,16 @@ Package-level usage, command examples and troubleshooting are in [`../README.md`
   parameters `joint_states_topic` (default `/joint_states`) and `camera_image_topic` (default
   `/camera/camera/color/image_raw`).
 - `[intent_classifier.py]` `parse_structured_intent`, `parse_intent_rule_based`, `describe_intent`,
-  `is_confirmation`, `is_negated`, `needs_confirmation`, `confirmation_request`, `take_pending`;
-  constants `CONFIRM_INTENTS = ("teach_mode",)`,
-  `CONFIRM_WINDOW_S = 15.0`.
+  `is_confirmation`, `is_negated`, `confirmation_request`, `take_pending`;
+  constant `CONFIRM_WINDOW_S = 15.0`.
 - `[ollama_client.py]` `ask_ollama(text, logger=None)`, `preload_model`, `unload_model`;
   `OLLAMA_MODEL` (env `LLM_APP_MODEL`, default `gemma4:12b`), `OLLAMA_URL` (from env `OLLAMA_HOST`,
   default `localhost:11434`),
   `KEEP_ALIVE = -1`, `PRELOAD_TIMEOUT_S = 180`.
-- `[service_dispatch.py:ServiceDispatcher]` `dispatch(json_data) -> str`, one branch per intent:
-  `save_gripper`, `teach_mode`, `stop`, `system_status`, plus the declared skills, with their `timeout_s`.
+- `[service_dispatch.py:ServiceDispatcher]` `dispatch(json_data) -> str`: `system_status`, or the
+  service of the declared skill, with its `timeout_s`.
 - `[skills.py]` `load_skills(logger)`: the services declared as skills in the installed packages'
-  `package.xml`; `read_fields`, `prompt_rules`. The `gripper`, `save_pose`, `execute_tasks`, `clear_poses` and `relock_marker` intents come from here, see
+  `package.xml`; `read_fields`, `make_request`, `prompt_rules`. Every intent but `system_status` comes from here, see
   [Adding a robot skill](../README.md#adding-a-robot-skill).
 - `[system_status.py:SystemStatusChecker]` `check() -> str`; `STALE_AFTER_SEC = 5.0`.
 - `[chatlive.py]` `LlmChatClient`, `check_ollama`, `run_health_check`, `main`.
@@ -42,7 +41,7 @@ Package-level usage, command examples and troubleshooting are in [`../README.md`
 - Resolution order in `run_skill`: pending confirmation → structured JSON intent → rules → Ollama
   [skill_impl.py:run_skill]. Plain text is never parsed as JSON unless it starts with `{` and
   holds a string `"intent"` [intent_classifier.py:parse_structured_intent].
-- An intent is held for confirmation if the LLM resolved it and it is in `CONFIRM_INTENTS` or a skill not declared `confirm: false`, or if it
+- An intent is held for confirmation if the LLM resolved it and its skill is not declared `confirm: false`, or if it
   came from the voice node and is in `VOICE_CONFIRM_INTENTS`. It is held per `meta.caller`; the
   held intent is consumed by the very next message, valid for 15 s
   [skill_impl.py:run_skill, intent_classifier.py:take_pending].
@@ -52,8 +51,8 @@ Package-level usage, command examples and troubleshooting are in [`../README.md`
   phrase names a marker number [intent_classifier.py:_MARKER_NUMBER, _match_intent]. Camera-relative
   saves are refused with `{"intent": "none"}` [intent_classifier.py:_CAMERA_MESSAGE].
 - `save_pose` is checked against its declaration: `save_mode` must be `0` or `1`, a marker frame is
-  needed with 1 and refused with 0 [skills.py:read_fields]. Gripper `position` must be in `[0, 1]` and a
-  `move` without a position is an error [service_dispatch.py:dispatch, _gripper_fields].
+  needed with 1 and refused with 0 [skills.py:read_fields]. The same for the gripper
+  `position`: in `[0, 1]`, needed by `move`.
 - No service is required at startup: a missing one is reported when it is used
   [service_dispatch.py:dispatch]. A goal is rejected unless the node is `active`
   [skill_impl.py:on_request_goal].

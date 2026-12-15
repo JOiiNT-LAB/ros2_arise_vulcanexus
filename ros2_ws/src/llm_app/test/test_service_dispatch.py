@@ -28,7 +28,8 @@ class _Logger:
 
 # The real declarations, from the installed generic_arm_interfaces and generic_arm_controller
 SKILLS = load_skills(_Logger())
-DECLARED = ('gripper', 'save_pose', 'execute_tasks', 'clear_poses', 'relock_marker')
+DECLARED = ('gripper', 'save_pose', 'execute_tasks', 'clear_poses', 'relock_marker',
+            'save_gripper', 'teach_mode', 'stop')
 if not set(DECLARED) <= set(SKILLS):
     pytest.skip('generic_arm_controller is not installed', allow_module_level=True)
 
@@ -61,13 +62,10 @@ def _make(response=None, relock_ready=True, teach_ready=True, stop_ready=True,
     clients['gripper'] = _FakeClient(ready=gripper_ready)
     clients['relock_marker'] = _FakeClient(ready=relock_ready)
     clients['teach_mode'] = _FakeClient(ready=teach_ready)
-    clients['stop_sequence'] = _FakeClient(ready=stop_ready)
+    clients['stop'] = _FakeClient(ready=stop_ready)
     dispatcher = ServiceDispatcher(
         skills={name: {**SKILLS[name], 'client': clients[name]}
                 for name in DECLARED},
-        save_gripper_client=clients['save_gripper'],
-        teach_mode_client=clients['teach_mode'],
-        stop_sequence_client=clients['stop_sequence'],
         wait_future=lambda future, timeout=None: response,
         status_checker=_Status(),
         logger=_Logger())
@@ -86,7 +84,7 @@ def _no_requests(clients):
     ('clear_poses', 'clear_poses'),
     ('execute_tasks', 'execute_tasks'),
     ('relock_marker', 'relock_marker'),
-    ('stop', 'stop_sequence'),
+    ('stop', 'stop'),
 ])
 def test_trigger_intents_call_their_service(intent, client):
     dispatcher, clients = _make(_ok('all good'))
@@ -157,9 +155,9 @@ def test_execute_waits_for_the_whole_sequence_and_asks_confirmation():
     assert waited == [600.0] and SKILLS['execute_tasks']['confirm'] is True
 
 
-def test_clear_asks_confirmation_and_relock_does_not():
-    assert SKILLS['clear_poses']['confirm'] is True
-    assert SKILLS['relock_marker']['confirm'] is False
+def test_what_moves_the_arm_or_deletes_asks_confirmation():
+    assert {name for name in DECLARED if SKILLS[name]['confirm']} == {
+        'execute_tasks', 'clear_poses', 'teach_mode', 'gripper'}
 
 
 def test_skill_when_service_missing():
@@ -194,7 +192,7 @@ def test_service_failure_is_reported():
 def test_stop_when_service_missing():
     dispatcher, clients = _make(_ok(), stop_ready=False)
     assert dispatcher.dispatch({'intent': 'stop'}) == 'Error: /stop_sequence not available.'
-    assert not clients['stop_sequence'].requests
+    assert not clients['stop'].requests
 
 
 def test_relock_when_service_missing():
@@ -253,12 +251,6 @@ def test_teach_mode_when_service_missing():
     dispatcher, clients = _make(_ok(), teach_ready=False)
     assert dispatcher.dispatch({'intent': 'teach_mode', 'enable': True}).startswith('Error')
     assert not clients['teach_mode'].requests
-
-
-def test_teach_mode_without_client_is_reported():
-    dispatcher, _ = _make(_ok())
-    dispatcher._teach_mode_client = None  # dispatcher built by an older caller
-    assert dispatcher.dispatch({'intent': 'teach_mode', 'enable': True}).startswith('Error')
 
 
 def test_teach_mode_timeout_and_failure_are_reported():

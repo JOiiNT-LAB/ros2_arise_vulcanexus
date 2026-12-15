@@ -7,120 +7,33 @@
 #
 #     http://www.apache.org/licenses/LICENSE-2.0
 
-"""Dispatch of an already-resolved intent JSON to generic_arm_controller's
-ROS2 services - one branch per intent, the exact same behavior that used to
-live in LlmAppSkillImpl.call_service().
+"""Dispatch of an already-resolved intent JSON to the service of the skill the
+robot declares for it (skills.py).
 
-Extracted from skill_impl.py for modularity: receives the clients (created
+Extracted from skill_impl.py for modularity: receives the skills with their clients (created
 in LlmAppSkillImpl.on_configure()), the non-blocking wait helper
 (LlmAppSkillImpl._wait_future) and the SystemStatusChecker already built,
 instead of reading them from `self`.
 """
 
-from generic_arm_interfaces.srv import GripperCommand
-from std_srvs.srv import SetBool, Trigger
-
-from llm_app.skills import read_fields
+from llm_app.skills import make_request, read_fields
 
 
 class ServiceDispatcher:
 
-    def __init__(self, *, skills, save_gripper_client,
-                 wait_future, status_checker, logger, teach_mode_client=None,
-                 stop_sequence_client=None):
+    def __init__(self, *, skills, wait_future, status_checker, logger):
         self._skills = skills
-        self._save_gripper_client = save_gripper_client
-        self._teach_mode_client = teach_mode_client
-        self._stop_sequence_client = stop_sequence_client
         self._wait_future = wait_future
         self._status_checker = status_checker
         self._logger = logger
-
-    @staticmethod
-    def _gripper_fields(json_data):
-        """
-        Validate command, position and gripper_type of an LLM/rule JSON.
-
-        Return ((command, position, gripper_type), None) or (None, error_msg).
-        """
-        command = json_data.get("command")
-        if not isinstance(command, str):
-            return None, "Error: invalid gripper command."
-
-        raw_pos = json_data.get("position", None)
-        if raw_pos is None:
-            if command not in ("open", "close"):
-                # was 0.0 = fully closed: an LLM "move" without a position must not grasp
-                return None, f"Error: gripper '{command}' needs a position between 0 and 1."
-            position = 1.0 if command == "open" else 0.0
-        else:
-            try:
-                position = float(raw_pos)
-            except (TypeError, ValueError):
-                return None, "Error: invalid gripper position."
-            if not 0.0 <= position <= 1.0:  # also rejects NaN
-                return None, "Error: gripper position must be between 0 and 1."
-
-        gripper_type = json_data.get("gripper_type", "auto")
-        if not isinstance(gripper_type, str):
-            return None, "Error: invalid gripper type."
-        return (command, position, gripper_type), None
 
     def dispatch(self, json_data) -> str:
         if not isinstance(json_data, dict):
             return "Error: invalid command format."
         intent = json_data.get("intent")
 
-        # ---- save_gripper ---------------------------------------------
-        if intent == "save_gripper":
-            fields, error = self._gripper_fields(json_data)
-            if error:
-                return error
-            req = GripperCommand.Request()
-            req.command, req.position, req.gripper_type = fields
-
-            self._logger.info(f"Saving Gripper action → {req.command} ({req.position})")
-
-            res = self._wait_future(self._save_gripper_client.call_async(req))
-
-            if res is None:
-                return "Error: Timeout during save_gripper"
-            return res.message if res.success else f"Error: {res.message}"
-
-        # ---- teach_mode ------------------------------------------------
-        # Hand-guiding on/off (/set_teach_mode in task_executor_node_complete).
-        # The service may be missing (robot without teach
-        # mode, older controller): report it instead of waiting.
-        elif intent == "teach_mode":
-            enable = json_data.get("enable")
-            if not isinstance(enable, bool):
-                return 'Error: teach_mode needs "enable": true or false.'
-            if (self._teach_mode_client is None
-                    or not self._teach_mode_client.service_is_ready()):
-                return ("Error: /set_teach_mode not available "
-                        "(task executor not started or older version).")
-            res = self._wait_future(
-                self._teach_mode_client.call_async(SetBool.Request(data=enable))
-            )
-            if res is None:
-                return "Error: Timeout during teach_mode"
-            return res.message if res.success else f"Error in teach_mode: {res.message}"
-
-        # ---- stop -------------------------------------------------------
-        # Optional: older controllers don't offer it.
-        elif intent == "stop":
-            if (self._stop_sequence_client is None
-                    or not self._stop_sequence_client.service_is_ready()):
-                return "Error: /stop_sequence not available."
-            res = self._wait_future(
-                self._stop_sequence_client.call_async(Trigger.Request())
-            )
-            if res is None:
-                return "Error: Timeout during stop"
-            return res.message if res.success else f"Error in stop: {res.message}"
-
         # ---- system_status ---------------------------------------------
-        elif intent == "system_status":
+        if intent == "system_status":
             return self._status_checker.check()
 
         # ---- skills declared by the robot (skills.py) --------------------
@@ -133,7 +46,7 @@ class ServiceDispatcher:
                 return f"Error: {skill['default_interface_path']} not available."
             self._logger.info(f"{skill['default_interface_path']} ← {fields}")
             timeout = skill.get('timeout_s', 10.0)
-            res = self._wait_future(skill['client'].call_async(skill['srv'].Request(**fields)),
+            res = self._wait_future(skill['client'].call_async(make_request(skill, fields)),
                                     timeout=timeout)
             if res is None:
                 return (f"Error: Timeout during {intent} after {timeout:.0f} s: "

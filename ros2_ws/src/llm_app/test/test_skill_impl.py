@@ -21,6 +21,7 @@ pytest.importorskip('generic_arm_interfaces')
 
 from llm_app import ollama_client  # noqa: E402
 from llm_app.skill_impl import LlmAppSkillImpl  # noqa: E402
+from std_srvs.srv import Trigger  # noqa: E402
 
 
 class _Logger:
@@ -69,12 +70,12 @@ def skill(monkeypatch):
     s._pending = {}
     s._skills = {'lamp': {'id': 'lamp', 'parameters': {'in': [
         {'name': 'on', 'type': 'bool', 'required': True}]}},
-        'clear_poses': {'id': 'clear_poses', 'confirm': True}}
+        'clear_poses': {'id': 'clear_poses', 'confirm': True},
+        'stop': {'id': 'stop', 'confirm': False, 'srv': Trigger, 'client': _StopClient()}}
     s._lock = threading.Lock()
     s._nb_requests = 0
     s._cancel_event = threading.Event()
     s._dispatcher = _Dispatcher()
-    s.stop_sequence_client = _StopClient()
     # The LLM resolves everything it is asked to as "clear the poses".
     monkeypatch.setattr(ollama_client, 'ask_ollama',
                         lambda text, logger=None, skills=None: {'intent': 'clear_poses'})
@@ -148,15 +149,17 @@ def test_request_counter_is_thread_safe(skill):
 def test_cancel_stops_the_sequence_and_the_wait(skill):
     assert skill.on_cancel(_Goal('x')).name == 'ACCEPT'
     assert skill._cancel_event.is_set()
-    assert len(skill.stop_sequence_client.requests) == 1
+    assert len(skill._skills['stop']['client'].requests) == 1
     future = SimpleNamespace(done=lambda: False)
     assert skill._wait_future(future, timeout=5.0) is None
 
 
 def test_cancel_without_stop_service_still_accepts(skill):
-    skill.stop_sequence_client = _StopClient(ready=False)
-    skill.on_cancel(_Goal('x'))
-    assert not skill.stop_sequence_client.requests
+    skill._skills['stop']['client'] = client = _StopClient(ready=False)
+    assert skill.on_cancel(_Goal('x')).name == 'ACCEPT'
+    assert not client.requests
+    del skill._skills['stop']
+    assert skill.on_cancel(_Goal('x')).name == 'ACCEPT'
 
 
 @pytest.mark.parametrize('text, cancel, outcome', [

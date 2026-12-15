@@ -11,8 +11,8 @@ Robot skills declared by the installed packages, in the ROS4HRI format.
 
 An interface package defines a skill in its package.xml (<skill>), the package that serves it
 declares <implements type="skill" package=... id=...>. The schema is ros4hri/architecture_schemas;
-"values", "range", "pattern", "required_if", "only_if", "fallback", "confirm", "timeout_s" and
-"examples" are ours.
+"values", "range", "pattern", "required_if", "only_if", "fallback", "field", "confirm",
+"timeout_s" and "examples" are ours.
 """
 
 import json
@@ -37,7 +37,7 @@ def _load(text):
     srv = skill['srv'] = get_service(skill['datatype'])
     fields = srv.Request.get_fields_and_field_types()
     for p in _inputs(skill):
-        if p['name'] not in fields or p['type'] not in _TYPES:
+        if p.get('field', p['name']) not in fields or p['type'] not in _TYPES:
             raise ValueError(f"parameter {p['name']} ({p['type']}) not usable with {srv}")
         re.compile(p.get('pattern', ''))
     if not {'success', 'message'} <= set(srv.Response.get_fields_and_field_types()):
@@ -101,6 +101,12 @@ def read_fields(skill, data):
                 return None, f"Error: {skill['id']} takes '{name}' only with {k} {v}."
         values[name] = float(value) if p['type'] == 'float' else value
     return values, None
+
+
+def make_request(skill, values):
+    """Build the service request from the values of read_fields()."""
+    field = {p['name']: p.get('field', p['name']) for p in _inputs(skill)}
+    return skill['srv'].Request(**{field[name]: value for name, value in values.items()})
 
 
 def prompt_rules(skills):

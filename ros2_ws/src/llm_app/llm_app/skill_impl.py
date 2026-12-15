@@ -16,13 +16,11 @@ from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from llm_app_skill_msgs.action import LlmApp
 from std_skills.msg import Result as SkillResult
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
-from generic_arm_interfaces.srv import GripperCommand
-from std_srvs.srv import SetBool, Trigger
 
 from llm_app import intent_classifier, ollama_client
 from llm_app.system_status import SystemStatusChecker
 from llm_app.service_dispatch import ServiceDispatcher
-from llm_app.skills import load_skills, read_fields
+from llm_app.skills import load_skills, make_request, read_fields
 
 _NO_JSON_MESSAGE = "No valid JSON obtained from the model"
 
@@ -165,9 +163,8 @@ class LlmAppSkillImpl(Node):
 
     def _needs_confirmation(self, json_data):
         skill = self._skills.get(str(json_data.get("intent")))
-        if skill is None:
-            return intent_classifier.needs_confirmation(json_data)
-        return skill.get("confirm", True) is not False  # undeclared risk: ask
+        # undeclared risk: ask
+        return skill is not None and skill.get("confirm", True) is not False
 
     def _dispatch(self, json_data, goal_handle):
         self._publish_feedback(goal_handle, intent_classifier.describe_intent(json_data))
@@ -188,8 +185,11 @@ class LlmAppSkillImpl(Node):
         # Cancel = stop the robot too, not only stop waiting for it.
         self.get_logger().warn("Goal cancel requested: stopping the sequence.")
         self._cancel_event.set()
-        if self.stop_sequence_client.service_is_ready():
-            self.stop_sequence_client.call_async(Trigger.Request())
+        stop = self._skills.get('stop')
+        if stop and stop['client'].service_is_ready():
+            stop['client'].call_async(make_request(stop, {}))
+        else:
+            self.get_logger().error("No stop service: the robot may still be moving.")
         return CancelResponse.ACCEPT
 
     def on_request_exec(self, goal_handle):
@@ -222,29 +222,15 @@ class LlmAppSkillImpl(Node):
         with self._lock:
             self._nb_requests = 0
 
-        # All clients use _cb_group to allow the non-blocking wait
-        # /set_teach_mode (task_executor_node_complete.py): no blocking wait:
-        # robots without teach mode and older controllers don't offer it.
-        self.teach_mode_client = self.create_client(
-            SetBool, '/set_teach_mode', callback_group=self._cb_group
-        )
-
-        # /stop_sequence (task_executor_node_complete.py): no blocking wait, same reason.
-        self.stop_sequence_client = self.create_client(
-            Trigger, '/stop_sequence', callback_group=self._cb_group
-        )
-
         # The robot's own skills; one whose service is missing is reported when it is used.
+        # Their clients use _cb_group to allow the non-blocking wait.
         self._skills = load_skills(self.get_logger())
         for skill in self._skills.values():
             skill['client'] = self.create_client(
                 skill['srv'], skill['default_interface_path'], callback_group=self._cb_group)
         self.get_logger().info(f"Robot skills: {', '.join(self._skills) or 'none'}")
-
-        # Client to SAVE the gripper action
-        self.save_gripper_client = self.create_client(
-            GripperCommand, '/save_gripper_action', callback_group=self._cb_group
-        )
+        if 'stop' not in self._skills:
+            self.get_logger().error("No stop skill: canceling a goal will not stop the robot.")
 
         # "system_status" check: arm detected via freshness of /joint_states
         # (no dedicated FollowJointTrajectory action server: the name
@@ -262,9 +248,6 @@ class LlmAppSkillImpl(Node):
 
         self._dispatcher = ServiceDispatcher(
             skills=self._skills,
-            save_gripper_client=self.save_gripper_client,
-            teach_mode_client=self.teach_mode_client,
-            stop_sequence_client=self.stop_sequence_client,
             wait_future=self._wait_future,
             status_checker=self._status_checker,
             logger=self.get_logger(),

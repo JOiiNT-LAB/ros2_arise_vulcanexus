@@ -95,7 +95,8 @@ implementing the logic itself:
 | `skill_impl.py` | Lifecycle node, action server, wires the modules below together |
 | `intent_classifier.py` | Rule-based EN/IT classifier (no ROS/network dependency) + `describe_intent()` for action feedback |
 | `ollama_client.py` | LLM fallback (`ask_ollama()`) — prompt + Ollama HTTP call |
-| `service_dispatch.py` | `ServiceDispatcher.dispatch()` — one branch per intent, calls the right `generic_arm_controller` service |
+| `skills.py` | Reads the skills declared by the robot's packages, checks their values, describes them to the LLM |
+| `service_dispatch.py` | `ServiceDispatcher.dispatch()` — calls the service of the declared skill |
 | `system_status.py` | `SystemStatusChecker` — arm/gripper/camera liveness checks for the `system_status` intent |
 | `chatlive.py` | Interactive typed chat (`ActionClient`) + startup health check |
 | `Voice_command_node.py` | Optional spoken-command front-end (Whisper STT), same `/skill/llm_app` action client |
@@ -278,12 +279,7 @@ for a robot arm and a gripper.
 
 Output JSON with:
 {
-  "intent": "save_gripper" | "clear_poses" | "execute_tasks" | "gripper" | "relock_marker"
-            | "save_pose" | "system_status" | "teach_mode" | "stop" | "none",
-  "command": "open" | "close" | "move",
-  "position": <float 0.0 to 1.0>,
-  "gripper_type": "auto" | "robotiq" | "rg2" | "softhand" | "franka_hand",
-  "enable": true | false
+  "intent": "clear_poses" | "execute_tasks" | ... (the declared skills) | "system_status" | "none"
 }
 
 Skills of this robot (from their declarations: "clear_poses", "execute_tasks", "gripper", ...):
@@ -419,8 +415,7 @@ Save gripper action to sequence (executed with `execute_tasks`)
 {
   "intent": "save_gripper",
   "command": "close" | "open" | "move",
-  "position": 0.0 to 1.0,
-  "gripper_type": "auto" | "robotiq" | "rg2" | "softhand" | "franka_hand"
+  "position": 0.0 to 1.0
 }
 ```
 
@@ -524,7 +519,7 @@ Switches hand-guiding on or off, so poses can be taught by moving the arm by han
 Calls `/set_teach_mode` (`std_srvs/SetBool`, served by `task_executor_node_complete`), which
 deactivates or reactivates the profile's `teach_mode_controller`. Only `fr3_real` has one: on the
 other robots the service refuses, and it also refuses while a sequence is running
-(`/execute_saved_tasks` is in turn refused while teach mode is on). Like `/relock_marker`, a
+(`/execute_saved_tasks` is in turn refused while teach mode is on). A
 missing service is reported instead of blocking. The rules need an explicit direction ("enable /
 attiva / on" or "disable / disattiva / off" next to "teach mode", "hand guiding", "guida manuale",
 "modalità insegnamento"); "teach mode" alone goes to the LLM.
@@ -599,12 +594,13 @@ If Ollama also runs on the host, it holds port 11434 and the container uses it: 
 `generic_arm_controller`; none is required at startup, a missing one is reported when it is used:
 
 - `/save_pose` (generic_arm_interfaces/SavePose) — declared as a skill
-- `/save_gripper_action` (generic_arm_interfaces/GripperCommand)
+- `/save_gripper_action` (generic_arm_interfaces/GripperCommand) — declared as a skill
 - `/gripper/command` (generic_arm_interfaces/GripperCommand) — declared as a skill
 - `/clear_saved_poses` (std_srvs/Trigger) — declared as a skill
 - `/execute_saved_tasks` (std_srvs/Trigger) — declared as a skill
 - `/relock_marker` (std_srvs/Trigger) — declared as a skill
-- `/set_teach_mode` (std_srvs/SetBool) — optional; only for the `teach_mode` intent
+- `/set_teach_mode` (std_srvs/SetBool) — declared as a skill
+- `/stop_sequence` (std_srvs/Trigger) — declared as a skill; also called when a goal is canceled
 
 ---
 
@@ -634,7 +630,7 @@ source install/setup.bash
 
 ## Adding a robot skill
 
-The gripper, "save pose", "execute", "clear" and "re-lock the marker" are not written in `llm_app`: they are declared by the robot's packages, in the
+What the robot can do is not written in `llm_app`: it is declared by the robot's packages, in the
 [ROS4HRI skill format](https://ros4hri.github.io/skills/index.html), and read at startup.
 
 1. In the `package.xml` of the package that defines the service, add a `<skill>`
@@ -646,13 +642,16 @@ The gripper, "save pose", "execute", "clear" and "re-lock the marker" are not wr
 
 Beyond the standard fields, `llm_app` reads: per parameter `required`, `required_if`, `only_if`
 (refused unless the other parameter has that value), `values`, `range`, `pattern` (regular expression
-for the whole string), `fallback` (used when the value is missing or invalid); per skill `confirm` (if absent, a command understood by the LLM waits for "conferma"),
+for the whole string), `fallback` (used when the value is missing or invalid), `field` (name of the
+request field, if it differs from the parameter's); per skill `confirm` (if absent, a command understood by the LLM waits for "conferma"),
 `timeout_s` (10 s) and `examples`. Give examples for both directions of an action (grab and
 release): with one only, Mistral tends to answer it for the other too. A request to refuse goes in
 the examples, not in the description, where it makes Mistral refuse valid requests as well.
 
-Limits: services only (no actions yet), answering with `success` and `message`. The other intents
-are still written in `llm_app`, and so are the keyword rules that answer before the LLM.
+Limits: services only (no actions yet), answering with `success` and `message`. Still written in
+`llm_app`: `system_status`, the keyword rules that answer before the LLM (a phrase whose fields do
+not fit the declared skill goes to the LLM), and which spoken commands always need "conferma".
+Canceling a goal calls the skill named `stop`: without it the robot is not stopped.
 
 ---
 
@@ -673,7 +672,7 @@ are still written in `llm_app`, and so are the keyword rules that answer before 
 - Failures are strings starting with `Error` (or `No valid JSON obtained from the model`) and set
   `error_code = ROS_EOTHER` [llm_app/skill_impl.py:_is_failure].
 - LLM-resolved `execute_tasks`, `clear_poses`, `teach_mode` need a `conferma` within 15 s
-  [llm_app/intent_classifier.py:CONFIRM_INTENTS, CONFIRM_WINDOW_S; `confirm` of the declared skills].
+  [llm_app/intent_classifier.py:CONFIRM_WINDOW_S; `confirm` of the declared skills].
 - Spoken `execute_tasks` and `clear_poses` need a `conferma` even when the rules resolve them
   [llm_app/intent_classifier.py:VOICE_CONFIRM_INTENTS].
 - module/llm_app_module.yaml is the skill module descriptor.
