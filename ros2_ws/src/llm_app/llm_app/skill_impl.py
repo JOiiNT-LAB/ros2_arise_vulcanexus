@@ -50,7 +50,11 @@ class LlmAppSkillImpl(Node):
         self._diag_pub    = None
         self._diag_timer  = None
         self._nb_requests = 0
-        self._pending = None  # (LLM intent, time) waiting for "conferma"
+        # caller -> (LLM intent, time) waiting for "conferma": a confirmation only counts
+        # from the source that gave the command. Goals run on parallel threads: _lock
+        # guards _pending and _nb_requests.
+        self._pending = {}
+        self._lock = threading.Lock()
         # Set when a goal is canceled: ends the wait on a service reply.
         self._cancel_event = threading.Event()
 
@@ -106,9 +110,10 @@ class LlmAppSkillImpl(Node):
     # Skill execution
     # ------------------------------------------------------------------
 
-    def run_skill(self, skill_data: str, goal_handle=None):
+    def run_skill(self, skill_data: str, goal_handle=None, caller: str = "unknown"):
         self.get_logger().info(f"Executing skill with input: {skill_data}")
-        pending, self._pending = self._pending, None
+        with self._lock:
+            pending = self._pending.pop(caller, None)
         confirmed = intent_classifier.take_pending(skill_data, pending, time.monotonic())
         if confirmed:
             return self._dispatch(confirmed, goal_handle)
@@ -134,13 +139,15 @@ class LlmAppSkillImpl(Node):
             # Refused by the rules (negated command): no service call, no feedback.
             return json_data.get("message", "Command not executed.")
         if from_llm and intent_classifier.needs_confirmation(json_data):
-            self._pending = (json_data, time.monotonic())
+            with self._lock:
+                self._pending[caller] = (json_data, time.monotonic())
             return intent_classifier.confirmation_request(json_data)
         return self._dispatch(json_data, goal_handle)
 
     def _dispatch(self, json_data, goal_handle):
         self._publish_feedback(goal_handle, intent_classifier.describe_intent(json_data))
-        self._nb_requests += 1
+        with self._lock:
+            self._nb_requests += 1
         result_msg = self._dispatcher.dispatch(json_data)
         self.get_logger().info(f"Skill completed: {result_msg}")
         return result_msg
@@ -166,7 +173,7 @@ class LlmAppSkillImpl(Node):
         self.get_logger().info(
             f"Executing skill with data: {goal_handle.request.skill_data} (caller: {caller})"
         )
-        result_msg = self.run_skill(goal_handle.request.skill_data, goal_handle)
+        result_msg = self.run_skill(goal_handle.request.skill_data, goal_handle, caller)
         failed = _is_failure(result_msg)
         if goal_handle.is_cancel_requested:
             goal_handle.canceled()
@@ -187,7 +194,8 @@ class LlmAppSkillImpl(Node):
     # ------------------------------------------------------------------
 
     def on_configure(self, state: State) -> TransitionCallbackReturn:
-        self._nb_requests = 0
+        with self._lock:
+            self._nb_requests = 0
 
         # Load the LLM while the controller services come up, so the first phrase that the
         # rules don't resolve doesn't wait for (or time out on) the model loading.
