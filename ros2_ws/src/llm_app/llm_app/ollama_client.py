@@ -16,10 +16,22 @@ node.get_logger(), to get the original log messages back).
 """
 
 import json
+import os
+
 import requests
 
-OLLAMA_MODEL = "mistral"
-OLLAMA_URL   = "http://localhost:11434/api/generate"
+
+def _base_url(host: str) -> str:
+    """OLLAMA_HOST as Ollama itself reads it ("host", "host:port", "http://host:port")."""
+    host = host.strip().rstrip("/")
+    if "://" not in host:
+        host = "http://" + host
+    return host.replace("//0.0.0.0", "//localhost")  # a bind address is not a target
+
+
+OLLAMA_MODEL    = os.environ.get("LLM_APP_MODEL", "mistral")
+OLLAMA_BASE_URL = _base_url(os.environ.get("OLLAMA_HOST") or "localhost:11434")
+OLLAMA_URL      = OLLAMA_BASE_URL + "/api/generate"
 
 # Ollama unloads an idle model after 5 minutes, and reloading Mistral on a 6 GB GPU takes
 # 30-60 s: the first request after a pause hit the 60 s timeout and the command was lost.

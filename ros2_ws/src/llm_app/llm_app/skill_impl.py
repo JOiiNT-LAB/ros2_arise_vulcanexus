@@ -134,7 +134,7 @@ class LlmAppSkillImpl(Node):
         if from_llm:
             if intent_classifier.is_negated(skill_data):
                 return intent_classifier._NEGATION_MESSAGE
-            self._publish_feedback(goal_handle, "🤔 Interpreting command via Ollama (mistral)...")
+            self._publish_feedback(goal_handle, f"🤔 Interpreting command via Ollama ({ollama_client.OLLAMA_MODEL})...")
             json_data = ollama_client.ask_ollama(skill_data, logger=self.get_logger())
         if not json_data:
             return _NO_JSON_MESSAGE

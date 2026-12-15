@@ -11,9 +11,8 @@ import sys
 import time
 import requests
 
-from llm_app.ollama_client import OLLAMA_MODEL  # the model the skill asks
+from llm_app.ollama_client import OLLAMA_BASE_URL, OLLAMA_MODEL  # what the skill uses
 
-OLLAMA_BASE_URL = "http://localhost:11434"
 
 
 # Terminal colors for professional look

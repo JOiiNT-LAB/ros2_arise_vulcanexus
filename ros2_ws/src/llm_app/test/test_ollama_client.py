@@ -78,6 +78,16 @@ def test_user_text_cannot_close_the_delimiter():
     assert prompt.count('\nUSER_TEXT>>>\n') == 1
 
 
+@pytest.mark.parametrize('host, expected', [
+    ('localhost:11434', 'http://localhost:11434'),
+    ('gpu-box:11500', 'http://gpu-box:11500'),
+    ('https://ollama.lan/', 'https://ollama.lan'),
+    ('0.0.0.0:11434', 'http://localhost:11434'),
+])
+def test_base_url_from_ollama_host(host, expected):
+    assert ollama_client._base_url(host) == expected
+
+
 def test_requests_keep_the_model_loaded():
     with mock.patch.object(ollama_client.requests, 'post',
                            return_value=_FakeResponse(['{}'])) as post:
