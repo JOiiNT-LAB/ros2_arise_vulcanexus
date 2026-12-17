@@ -77,7 +77,7 @@ mapped: use the chat or the voice for those.
 ## Safety
 
 - **Gestures are not a safety function.** A gesture cannot stop a sequence that is running
-  (the task executor has no cancel). Keep the robot's emergency stop at hand, as with any other
+  (there is no stop gesture; from another terminal, type `stop` in the chat or call `/stop_sequence`). Keep the robot's emergency stop at hand, as with any other
   command source.
 - Anything that moves the arm on its own or deletes data (`execute_tasks`, `clear_poses`,
   `teach_mode`) must be armed and then confirmed with a second, different gesture. The

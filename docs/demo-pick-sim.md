@@ -57,7 +57,7 @@ Pieces:
 
 ## A. Cube in Gazebo
 
-Tested end to end on 2026-11-25.
+Tested end to end on 2026-11-25; taught and replayed from the chat alone on 2026-12-17.
 
 Three terminals, each opened with `docker exec -it ros2_humble_vulcanexus_v2 bash`
 (`xhost +local:docker` on the host first).
@@ -130,6 +130,9 @@ zone.
 | 8 | ⌨️ `ros2 run arm_gz_bringup goto_cube --zone --height 0` <br> ✍️ `salva la posa` | drop pose |
 | 9 | ✋ ✌️ V | opens and records it; the cube is released in the zone (log: `cube released`) |
 | 10 | ⌨️ `ros2 run arm_gz_bringup goto_cube --height 0.15` <br> ✍️ `salva la posa` | retreat |
+
+Without the webcam, steps 2, 5 and 9 from the chat: `apri la pinza` then `salva la pinza aperta` (2 and 9),
+`chiudi la pinza` then `salva la pinza chiusa` (5). The last save must answer `Total entries: 9`.
 
 **Replay on a moved cube** (the key scene)
 
@@ -366,5 +369,7 @@ tracking (joint 2 ~3 deg behind, grasp 1 cm off): restart Isaac.
 - **The gripper closes but nothing is grasped**: `sim_grasp` logs the distance. The TCP must be
   within 4 cm of the cube centre, so go to `goto_cube --height 0` first. The gripper must also
   go from open to closed: it starts closed.
+- **Replay moves away first, then stops with a marker error**: an extra pose at the start of the sequence (step 1
+  did not clear it, or a pose was saved by mistake). Clear and teach again.
 - **Replay stops at the first step with a marker error**: the camera didn't see the marker from
   where the sequence started. Use the viewing pose of step 12.

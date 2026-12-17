@@ -59,6 +59,9 @@ submodule and on purpose, never on the whole tree (upstream drivers are pinned f
   make it its own repository and add it as a submodule, like `generic_arm_controller`.
 - **New robot**: [robots-and-simulation.md](robots-and-simulation.md#adding-a-new-robot). It is
   configuration, not code.
+- **New command for chat, voice and gestures**: declare the service as a `<skill>` in `generic_arm_interfaces/package.xml`
+  and as `<implements>` in `generic_arm_controller/package.xml`; `llm_app` needs no change
+  ([how](../ros2_ws/src/llm_app/llm_app/README.md#adding-a-robot-skill)).
 - **New service between packages**: in `generic_arm_interfaces`, so clients don't depend on the
   server package.
 

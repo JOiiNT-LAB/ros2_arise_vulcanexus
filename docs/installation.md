@@ -95,6 +95,26 @@ rosdep install --from-paths src --ignore-src -r -y   # missing system dependenci
 Wipe `build/ install/ log/` only when a build is really stuck (stale CMake cache, a package
 that was moved): it forces the long C++ rebuild.
 
+### Updating a copy from before 2026-12-17
+
+`llm_app` became a submodule and `generic_arm_interfaces` moved into the `generic_arm_controller` repository. The old
+build folders point to the old places, so after `git pull`:
+
+```bash
+# on the host
+git submodule sync && git submodule update --init ros2_ws/src/llm_app ros2_ws/src/generic_arm_controller
+# in the container
+cd ~/ros2_ws
+for p in generic_arm_controller generic_arm_interfaces llm_app llm_app_skill_msgs; do rm -rf build/$p install/$p; done
+colcon build --symlink-install --packages-up-to arm_gz_bringup
+source install/setup.bash
+```
+
+If git leaves old files in `ros2_ws/src/generic_arm_interfaces` or `ros2_ws/src/llm_app_skill_msgs`, delete those two
+folders: colcon refuses duplicate packages.
+
+On a real robot, `llm_app` and the gestures are now [started on their own](real-hardware.md).
+
 ## What the container does for you
 
 `docker-compose.yml` and `entrypoint.sh` are the source of truth; this is what they set and why.
