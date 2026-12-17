@@ -120,7 +120,8 @@ Check the chain one step at a time ([gesture-control.md](gesture-control.md)):
 `ros2 topic echo /humans/bodies/operator/gesture` while showing a gesture (detector; with
 `publish_debug_image:=true` look at `/hand_gesture_detector/debug_image`), then
 `ros2 topic echo /gesture_commander/state` (commander). `FAILED: ... skill not available` means
-`llm_app` is not running (`enable_llm:=true`). A gesture is ignored while a command runs, and the
+`llm_app` is not running (`enable_llm:=true` in simulation, `ros2 launch llm_app llm_app.launch.py`
+on a real robot). A gesture is ignored while a command runs, and the
 risky ones only arm: confirm with 🤟 within 3 s. `FileNotFoundError: Gesture model not found`:
 the image predates the gesture support, rebuild it.
 

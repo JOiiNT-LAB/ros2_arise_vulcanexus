@@ -33,6 +33,8 @@ control stack is started (see [real-hardware.md](real-hardware.md)).
 ```
 arm_gz_bringup/bringup.launch.py robot:=<r>              (simulation entry point)
 ├── arm_gz_bringup/<r>.launch.py                         Gazebo + ros2_control + camera bridge
+├── [enable_llm]       llm_app                           (3 s later; on a real robot launched on its own)
+├── [enable_gestures]  hand_gestures                     (same): v4l2_camera, hand_gesture_detector, gesture_commander
 └── generic_arm_controller/robot_vision_ik_traj_setup.launch.py robot:=<r>
     │                                                    (real-hardware entry point: launched directly)
     ├── static TF: hand_eye_transform_<r>.yaml           (skipped if the profile has hand_eye_tf_from_urdf)
@@ -40,9 +42,7 @@ arm_gz_bringup/bringup.launch.py robot:=<r>              (simulation entry point
     ├── task_saving_node_complete, task_executor_node_complete
     ├── aruco_ros 'single' → TF aruco_marker
     ├── [enable_realsense] realsense2_camera rs_launch.py
-    ├── [enable_qb]        qb_softhand_industry_driver
-    ├── [enable_llm]       llm_app (3 s later, once the services exist)
-    └── [enable_gestures]  hand_gestures: v4l2_camera, hand_gesture_detector, gesture_commander
+    └── [enable_qb]        qb_softhand_industry_driver
 ```
 
 ## Motion pipeline
@@ -124,15 +124,13 @@ that move the arm.
 ## Package dependencies
 
 ```
-generic_arm_interfaces  (srv: SavePose, GripperCommand)
-   ▲                ▲
-   │ server         │ client
-generic_arm_controller   llm_app   (llm_app does NOT depend on the controller)
-   ▲                        ▲ action client of /skill/llm_app
-   │ includes its launch    │ (llm_app_skill_msgs)
-   │ file                hand_gestures   (also included by the controller launch, enable_gestures)
-arm_gz_bringup
+generic_arm_interfaces  (srv: SavePose, GripperCommand + the skill declarations)
+   ▲                ┊
+   │ server         ┊ read at run time, like those of any other robot
+generic_arm_controller   llm_app ◄── hand_gestures   (action /skill/llm_app, llm_app_skill_msgs)
+   ▲                        ▲              ▲
+   └────────────────────────┴──────────────┴── arm_gz_bringup starts all three (simulation)
 ```
 
-The service contract lives in its own package so a client (`llm_app`, or any future UI) can
-call the controller without depending on it.
+`generic_arm_controller` and `llm_app` do not depend on each other: each builds and starts alone.
+`llm_app` depends on no robot package; it finds the skills of the installed ones.

@@ -18,6 +18,11 @@
   <exec_depend>tf2_ros</exec_depend>
   <exec_depend>ros_gz_bridge</exec_depend>
 
+  <!-- launch/bringup.launch.py -->
+  <exec_depend>generic_arm_controller</exec_depend>
+  <exec_depend>llm_app</exec_depend>
+  <exec_depend>hand_gestures</exec_depend>
+
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
 

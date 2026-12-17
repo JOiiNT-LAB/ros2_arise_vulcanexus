@@ -17,7 +17,6 @@ pytest.importorskip('rclpy')
 pytest.importorskip('llm_app_skill_msgs')
 pytest.importorskip('std_skills')
 pytest.importorskip('diagnostic_msgs')
-pytest.importorskip('generic_arm_interfaces')
 
 from llm_app import ollama_client  # noqa: E402
 from llm_app.skill_impl import LlmAppSkillImpl  # noqa: E402
@@ -71,6 +70,7 @@ def skill(monkeypatch):
     s._skills = {'lamp': {'id': 'lamp', 'parameters': {'in': [
         {'name': 'on', 'type': 'bool', 'required': True}]}},
         'clear_poses': {'id': 'clear_poses', 'confirm': True},
+        'execute_tasks': {'id': 'execute_tasks', 'confirm': True},
         'stop': {'id': 'stop', 'confirm': False, 'srv': Trigger, 'client': _StopClient()}}
     s._lock = threading.Lock()
     s._nb_requests = 0
@@ -106,6 +106,20 @@ def test_rules_that_do_not_fit_the_declared_skill_go_to_the_llm(skill, monkeypat
         'intent': 'gripper', 'on': False})
     assert skill.run_skill('open the gripper') == 'done'
     assert skill._dispatcher.calls == [{'intent': 'gripper', 'on': False}]
+
+
+def test_rules_for_an_undeclared_skill_go_to_the_llm(skill, monkeypatch):
+    skill._skills['lamp']['confirm'] = False
+    monkeypatch.setattr(ollama_client, 'ask_ollama', lambda text, logger=None, skills=None: {
+        'intent': 'lamp', 'on': True})
+    assert skill.run_skill('open the gripper') == 'done'
+    assert skill._dispatcher.calls == [{'intent': 'lamp', 'on': True}]
+
+
+def test_undeclared_stop_never_reaches_the_llm(skill):
+    del skill._skills['stop']  # the fixture's LLM would answer clear_poses
+    skill.run_skill('stop')
+    assert skill._dispatcher.calls == [{'intent': 'stop'}]
 
 
 def test_confirmation_from_another_caller_does_not_count(skill):

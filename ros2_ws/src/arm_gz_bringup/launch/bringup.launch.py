@@ -90,13 +90,22 @@ def generate_launch_description():
             'robot': robot,
             'enable_realsense': LaunchConfiguration('enable_realsense'),
             'enable_qb': LaunchConfiguration('enable_qb'),
-            'enable_llm': LaunchConfiguration('enable_llm'),
-            'enable_gestures': LaunchConfiguration('enable_gestures'),
         }.items(),
     )
 
-    # llm_app parte con 3s di ritardo (vedi robot_vision_ik_traj_setup.launch.py) e poi
-    # deve ancora fare wait_for_service sui client + configure/activate lifecycle: 8s totali
+    # The language and gesture front-ends are started here, not by the control stack, which
+    # runs without them. Hand gestures send their commands to the llm_app skill.
+    front_ends = [
+        TimerAction(
+            period=3.0,
+            actions=[IncludeLaunchDescription(PathJoinSubstitution([
+                FindPackageShare(package), 'launch', f'{package}.launch.py']))],
+            condition=IfCondition(LaunchConfiguration(enable)),
+        )
+        for package, enable in (('llm_app', 'enable_llm'), ('hand_gestures', 'enable_gestures'))
+    ]
+
+    # llm_app parte con 3s di ritardo e poi fa configure/activate: 8s totali
     # danno margine perché il server /skill/llm_app sia pronto prima che chatlive lo interroghi.
     chat_window = TimerAction(
         period=8.0,
@@ -128,5 +137,6 @@ def generate_launch_description():
         simulator_arg,
         sim_bringup,
         controller_bringup,
+        *front_ends,
         chat_window,
     ])

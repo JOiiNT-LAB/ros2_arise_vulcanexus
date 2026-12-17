@@ -126,8 +126,8 @@ class LlmAppSkillImpl(Node):
             self.get_logger().info(f"Structured intent received: {json_data}")
         else:
             json_data = intent_classifier.parse_intent_rule_based(skill_data)
-            if json_data and self._declared(json_data)[1]:
-                json_data = None  # the rules' fields don't fit this robot's skill: ask the LLM
+            if json_data and not self._rules_fit(json_data):
+                json_data = None  # this robot declares other skills or fields: ask the LLM
             if json_data:
                 self.get_logger().info(f"Intent resolved without the LLM (rules): {json_data}")
         from_llm = not json_data
@@ -160,6 +160,12 @@ class LlmAppSkillImpl(Node):
             return json_data, None
         fields, error = read_fields(skill, json_data)
         return {"intent": skill["id"], **(fields or {})}, error
+
+    def _rules_fit(self, json_data):
+        intent = json_data["intent"]
+        # An undeclared stop is reported, never left to the LLM to turn into something else.
+        return (intent in self._skills or intent in ("none", "system_status", "stop")) \
+            and self._declared(json_data)[1] is None
 
     def _needs_confirmation(self, json_data):
         skill = self._skills.get(str(json_data.get("intent")))

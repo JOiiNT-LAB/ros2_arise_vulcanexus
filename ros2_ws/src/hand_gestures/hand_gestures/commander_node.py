@@ -198,7 +198,7 @@ class GestureCommander(Node):
             self._send_next()
             return
         if not self._client.server_is_ready():
-            self._finish(False, 'llm_app skill not available (is enable_llm on?)')
+            self._finish(False, 'llm_app skill not available (is llm_app running?)')
             return
         goal = LlmApp.Goal(skill_data=skill_data)
         goal.meta = Meta(caller=self.get_name(), priority=Meta.NORMAL_PRIORITY)

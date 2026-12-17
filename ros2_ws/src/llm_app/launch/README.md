@@ -14,8 +14,8 @@ It is installed to `share/llm_app/launch` by `../setup.py`.
 - The node is configured at launch via `EmitEvent(ChangeState(TRANSITION_CONFIGURE))` and activated
   once, when it reaches `inactive` (`OnStateTransition(..., handle_once=True)`)
   [llm_app.launch.py:generate_launch_description].
-- `on_configure()` blocks until the `generic_arm_controller` services exist, so activation waits
-  for them [../llm_app/skill_impl.py:on_configure].
+- `on_configure()` does not wait for the robot's services: a missing one is reported when it is
+  used [../llm_app/skill_impl.py:on_configure].
 
 ## Side Effects
 - Spawns the `start_skill` process (output `both`, `emulate_tty=True`) and emits lifecycle

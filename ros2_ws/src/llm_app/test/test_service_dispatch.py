@@ -12,11 +12,8 @@ from types import SimpleNamespace
 
 import pytest
 
-pytest.importorskip('generic_arm_interfaces')
-pytest.importorskip('std_srvs')
-
-from llm_app.service_dispatch import ServiceDispatcher  # noqa: E402
-from llm_app.skills import load_skills  # noqa: E402
+from llm_app.service_dispatch import ServiceDispatcher
+from llm_app.skills import load_skills
 
 
 class _Logger:
@@ -30,8 +27,7 @@ class _Logger:
 SKILLS = load_skills(_Logger())
 DECLARED = ('gripper', 'save_pose', 'execute_tasks', 'clear_poses', 'relock_marker',
             'save_gripper', 'teach_mode', 'stop')
-if not set(DECLARED) <= set(SKILLS):
-    pytest.skip('generic_arm_controller is not installed', allow_module_level=True)
+assert set(DECLARED) <= set(SKILLS)
 
 
 class _FakeClient:

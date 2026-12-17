@@ -17,9 +17,9 @@ ros2 launch hand_gestures hand_gestures.launch.py start_camera:=false \
   image_topic:=/camera/camera/color/image_raw                                             # any rgb8/bgr8 image
 ```
 
-It is also started by `enable_gestures:=true` in `arm_gz_bringup/bringup.launch.py` and
-`generic_arm_controller/robot_vision_ik_traj_setup.launch.py`. Commands need the `llm_app` skill
-(`enable_llm:=true`, the default); with `dry_run:=true` they are only logged.
+It is also started by `enable_gestures:=true` in `arm_gz_bringup/bringup.launch.py`
+(simulation). Commands need the `llm_app` skill running
+(`ros2 launch llm_app llm_app.launch.py`; in simulation `enable_llm:=true`, the default); with `dry_run:=true` they are only logged.
 
 | Argument | Default | Effect |
 |---|---|---|

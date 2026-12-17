@@ -89,12 +89,13 @@ empty before the next one.
 ```
 bringup.launch.py robot:=<r>
 ├── arm_gz_bringup/launch/<r>.launch.py            Gazebo + ros2_control      (sim only)
-└── generic_arm_controller  robot_vision_ik_traj_setup.launch.py robot:=<r>   (sim and real)
-      reads config/robots/<r>.yaml + calibration_results/hand_eye_transform_<r>.yaml
-      /target_cartesian_pose → ik_trajectory_node (IK + safety checks) → FollowJointTrajectory
-      /save_pose, /execute_saved_tasks → task saving / executor nodes
-      /gripper/command → gripper_node        aruco_single → TF aruco_marker
-      llm_app: chat / voice / hand gestures → intent → the services above
+├── generic_arm_controller  robot_vision_ik_traj_setup.launch.py robot:=<r>   (sim and real)
+│     reads config/robots/<r>.yaml + calibration_results/hand_eye_transform_<r>.yaml
+│     /target_cartesian_pose → ik_trajectory_node (IK + safety checks) → FollowJointTrajectory
+│     /save_pose, /execute_saved_tasks → task saving / executor nodes
+│     /gripper/command → gripper_node        aruco_single → TF aruco_marker
+└── llm_app, hand_gestures: chat / voice / gestures → intent → the services above
+      (on a real robot they are launched on their own)
 ```
 
 Details: [docs/architecture.md](docs/architecture.md).

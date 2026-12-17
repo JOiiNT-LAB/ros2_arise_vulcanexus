@@ -4,7 +4,14 @@ On a real robot the vendor driver runs on its own, and this workspace starts **o
 stack**, directly (no Gazebo):
 
 ```bash
-ros2 launch generic_arm_controller robot_vision_ik_traj_setup.launch.py robot:=<profile> [enable_realsense:=true] [enable_llm:=true]
+ros2 launch generic_arm_controller robot_vision_ik_traj_setup.launch.py robot:=<profile> [enable_realsense:=true]
+```
+
+Language and gesture control are not part of it. Start them in other terminals when needed:
+
+```bash
+ros2 launch llm_app llm_app.launch.py               # chat and voice
+ros2 launch hand_gestures hand_gestures.launch.py   # webcam gestures, needs llm_app
 ```
 
 - [Network](#network)
@@ -55,12 +62,14 @@ Things to know before you start:
    ```bash
    ros2 launch generic_arm_controller robot_vision_ik_traj_setup.launch.py robot:=fr3_real enable_realsense:=true
    ```
-5. **Optional, RViz**: the real `/robot_description` references meshes this machine doesn't
+5. **Optional, chat, voice and gestures**: `ros2 launch llm_app llm_app.launch.py`, see the top of
+   this page.
+6. **Optional, RViz**: the real `/robot_description` references meshes this machine doesn't
    have; this publishes a local copy on a separate topic and opens RViz on it:
    ```bash
    ros2 launch franka_description_panda_legacy rviz_bridge.launch.py
    ```
-6. **Teaching by hand**: hand-guiding is locked while `joint_trajectory_controller` is active.
+7. **Teaching by hand**: hand-guiding is locked while `joint_trajectory_controller` is active.
    Either jog through `/target_cartesian_pose`, or switch only that controller off
    (gripper and state stay live) with teach mode:
    ```bash

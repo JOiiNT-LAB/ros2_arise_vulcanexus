@@ -6,7 +6,7 @@ Launch files that bring up one arm in simulation. `bringup.launch.py` is the sin
 ## Interface
 - `bringup.launch.py`: `generate_launch_description()` [bringup.launch.py:generate_launch_description].
   - Arguments: `robot` (default `ur10e`), `enable_realsense` (false), `enable_qb` (false), `enable_llm` (true), `enable_gestures` (false), `open_chat` (false), `rviz` (false), `world` (`empty_camera.sdf`), `simulator` (`gazebo`; `isaac` for fr3).
-  - Includes `launch/<robot>.launch.py` with `rviz`, `world`, `simulator`, and `generic_arm_controller/launch/robot_vision_ik_traj_setup.launch.py` with `robot` and the `enable_*` flags. Note that `rviz`, `world` and `simulator` are fr3-only: `ur10e.launch.py` declares none of them and hardcodes `worlds/empty_camera.sdf` via `world_file` [bringup.launch.py:50-69, ur10e.launch.py:13,20].
+  - Includes `launch/<robot>.launch.py` with `rviz`, `world`, `simulator`, and `generic_arm_controller/launch/robot_vision_ik_traj_setup.launch.py` with `robot`, `enable_realsense` and `enable_qb`. Then, after 3 s, `llm_app/launch/llm_app.launch.py` (`enable_llm`) and `hand_gestures/launch/hand_gestures.launch.py` (`enable_gestures`). Note that `rviz`, `world` and `simulator` are fr3-only: `ur10e.launch.py` declares none of them and hardcodes `worlds/empty_camera.sdf` via `world_file` [bringup.launch.py:50-69, ur10e.launch.py:13,20].
   - With `open_chat:=true`, runs `terminator -x bash -c "... ros2 run llm_app chatlive"` after an 8 s `TimerAction`.
 - `fr3.launch.py`: `generate_launch_description()` [fr3.launch.py:generate_launch_description].
   - Arguments: `gz_gui` (true), `rviz` (false), `world` (`empty_camera.sdf`), `simulator` (`gazebo` | `isaac`).

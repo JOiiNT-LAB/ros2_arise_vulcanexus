@@ -25,7 +25,7 @@ webcam ─► v4l2_camera ─► hand_gesture_detector ─► /humans/bodies/ope
 - The commander is a client of the same `llm_app` skill as the chat and the voice node. Its
   requests skip the language part (they are already intents) but go through the same
   dispatcher, service checks and IK safety limits. That is why gesture control needs
-  `enable_llm:=true`, the default.
+  `llm_app` running (in simulation `enable_llm:=true`, the default).
 - Gestures and typed or spoken commands can be mixed freely.
 
 ## Start it
@@ -33,13 +33,15 @@ webcam ─► v4l2_camera ─► hand_gesture_detector ─► /humans/bodies/ope
 ```bash
 # simulation (gestures from the laptop webcam drive the simulated arm)
 ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3 enable_gestures:=true
-# real robot, control stack only
-ros2 launch generic_arm_controller robot_vision_ik_traj_setup.launch.py robot:=fr3_real enable_gestures:=true
+# real robot, one terminal each: control stack, llm_app, gestures
+ros2 launch generic_arm_controller robot_vision_ik_traj_setup.launch.py robot:=fr3_real
+ros2 launch llm_app llm_app.launch.py
+ros2 launch hand_gestures hand_gestures.launch.py
 # tuning: nothing is sent, the hand skeleton is published for rqt_image_view
 ros2 launch hand_gestures hand_gestures.launch.py dry_run:=true publish_debug_image:=true
 ```
 
-`enable_gestures` starts a `v4l2_camera` on `/dev/video0`. To use another camera (e.g. the
+By default this starts a `v4l2_camera` on `/dev/video0`. To use another camera (e.g. the
 RealSense), launch `hand_gestures.launch.py` yourself with `start_camera:=false image_topic:=...`.
 
 Watch what the commander is doing: `ros2 topic echo /gesture_commander/state` shows `armed: ...`
@@ -104,7 +106,7 @@ so hand edits are kept.
 
 ## Teaching by demonstration on the real FR3
 
-With `robot:=fr3_real enable_gestures:=true` and the camera seeing the operator:
+With the three launches for the real robot running ([Start it](#start-it)) and the camera seeing the operator:
 
 1. 👎 then 🤟: teach mode ON. `joint_trajectory_controller` is deactivated and the arm can be
    guided by hand.

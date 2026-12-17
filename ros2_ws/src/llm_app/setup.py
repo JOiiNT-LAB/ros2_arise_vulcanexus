@@ -10,7 +10,7 @@ setup(
     name=NAME,
     version="0.1.0",
     license="Apache-2.0",
-    description="Natural-language (EN/IT) and voice front-end for the generic_arm_controller stack",
+    description="Natural-language (EN/IT) and voice front-end for the skills a robot declares",
     author="Leandro Pitturelli",
     author_email="leop94@live.com",
     packages=find_packages(exclude=['test']),

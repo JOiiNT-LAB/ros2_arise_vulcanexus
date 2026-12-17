@@ -2,7 +2,7 @@
 <package format="3">
     <name>llm_app</name>
     <version>0.1.0</version>
-    <description>Natural-language (EN/IT) and voice front-end for the generic_arm_controller stack</description>
+    <description>Natural-language (EN/IT) and voice front-end for the skills a robot declares</description>
 
   <!-- One maintainer tag required, multiple allowed, one person per tag -->
   <!-- Example:  -->
@@ -43,7 +43,6 @@
   <exec_depend>python3-yaml</exec_depend>
 
   <exec_depend>llm_app_skill_msgs</exec_depend>
-  <exec_depend>generic_arm_interfaces</exec_depend>
   <exec_depend>std_skills</exec_depend>
   <exec_depend>std_srvs</exec_depend>
 
