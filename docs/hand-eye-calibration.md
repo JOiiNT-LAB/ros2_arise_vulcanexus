@@ -19,7 +19,7 @@ by the same amount. This page ties together the three packages involved.
 
 | File | Role |
 |---|---|
-| `ros2_ws/src/generic_arm_controller/calibration_results/hand_eye_transform_<robot>.yaml` | **the one in use**, tracked in git, published as a static TF by `robot_vision_ik_traj_setup.launch.py`. Missing file → the launch aborts with `FileNotFoundError` |
+| `ros2_ws/src/generic_arm_controller/generic_arm_controller/calibration_results/hand_eye_transform_<robot>.yaml` | **the one in use**, tracked in git, published as a static TF by `robot_vision_ik_traj_setup.launch.py`. Missing file → the launch aborts with `FileNotFoundError` |
 | `ros2_ws/calibration_results/hand_eye_calibration_ws_results.yaml` | latest result written by the calibration node (not in use until installed) |
 | `ros2_ws/calibration_results/captures/*.json` | test captures for `evaluate_hand_eye` |
 | `ros2_ws/calibration_results/history/` | backups made by `install_hand_eye` |

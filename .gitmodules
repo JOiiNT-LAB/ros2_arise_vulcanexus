@@ -108,12 +108,12 @@
 # Project-owned (JOiiNT-LAB's own code, each kept as its own
 # submodule for independent versioning/history - stays flat at
 # ros2_ws/src/, not nested under a vendor category).
-# generic_arm_interfaces holds the shared srv definitions used by
-# both generic_arm_controller and llm_app.
+# One repository per module, each with its own interface package inside:
+# generic_arm_controller (+ generic_arm_interfaces), llm_app (+ llm_app_skill_msgs).
 # ============================================================
 [submodule "ros2_ws/src/generic_arm_controller"]
 	path = ros2_ws/src/generic_arm_controller
 	url = git@github.com:JOiiNT-LAB/generic_arm_controller.git
-[submodule "ros2_ws/src/generic_arm_interfaces"]
-	path = ros2_ws/src/generic_arm_interfaces
-	url = git@github.com:JOiiNT-LAB/generic_arm_interfaces.git
+[submodule "ros2_ws/src/llm_app"]
+	path = ros2_ws/src/llm_app
+	url = https://github.com/JOiiNT-LAB/llm_app.git

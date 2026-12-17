@@ -2,7 +2,7 @@
 
 Symptom → cause → fix. Package-specific problems are also in the package READMEs
 ([`generic_arm_controller`](../ros2_ws/src/generic_arm_controller/README.md#troubleshooting),
-[`llm_app`](../ros2_ws/src/llm_app/README.md), [`handeye_ros2`](../ros2_ws/src/vision/handeye_ros2/README.md)).
+[`llm_app`](../ros2_ws/src/llm_app/llm_app/README.md), [`handeye_ros2`](../ros2_ws/src/vision/handeye_ros2/README.md)).
 
 - [Container and build](#container-and-build)
 - [Launch and nodes](#launch-and-nodes)
@@ -58,7 +58,7 @@ robot model, set `hand_eye_tf_from_urdf: true` in the profile.
 ### `llm_app` can't reach the services / Ollama
 `llm_app` starts 3 s after the control nodes; on a slow machine the services may not be up yet.
 Ollama is started by the entrypoint: check `/tmp/ollama.log` and `ollama list` (needs `gemma4:12b`, or the model in `LLM_APP_MODEL`).
-More in the [`llm_app` README](../ros2_ws/src/llm_app/README.md).
+More in the [`llm_app` README](../ros2_ws/src/llm_app/llm_app/README.md).
 
 ## Gazebo and RViz
 

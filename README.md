@@ -113,7 +113,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 | fix a problem | [docs/troubleshooting.md](docs/troubleshooting.md) |
 | change code, work with submodules, run tests | [docs/contributing.md](docs/contributing.md) |
 | topics, services, parameters of the control stack | [`generic_arm_controller`](ros2_ws/src/generic_arm_controller/README.md) |
-| the service definitions | [`generic_arm_interfaces`](ros2_ws/src/generic_arm_interfaces/README.md) |
+| the service definitions | [`generic_arm_interfaces`](ros2_ws/src/generic_arm_controller/generic_arm_interfaces/README.md) |
 | control the arm with hand gestures (webcam), teach by hand on the FR3 | [docs/gesture-control.md](docs/gesture-control.md) |
 | demos in simulation (cube in Gazebo, electrical cabinet in Isaac Sim): the camera finds the object, teach and replay | [docs/demo-pick-sim.md](docs/demo-pick-sim.md) |
 | show ARISE interoperability: Sunrise (Jazzy, unmodified) drives the arm | [demos/sunrise_interop](demos/sunrise_interop/README.md) |
@@ -131,8 +131,7 @@ Details: [docs/architecture.md](docs/architecture.md).
     ├── src/
     │   ├── arm_gz_bringup/          per-robot Gazebo bringup + bringup.launch.py
     │   ├── generic_arm_controller/  robot-agnostic control stack           (submodule)
-    │   ├── generic_arm_interfaces/  shared services SavePose, GripperCommand (submodule)
-    │   ├── llm_app/, llm_app_skill_msgs/   natural-language interface
+    │   ├── llm_app/                 natural-language interface + its action llm_app_skill_msgs (submodule)
     │   ├── task_result/             taught sequences (runtime JSON, not a package)
     │   ├── robots/  grippers/  vision/  hri/   drivers and descriptions, mostly third-party
     ├── calibration_results/         hand-eye results, test captures, backups
@@ -143,8 +142,8 @@ Code ownership (the URL in `.gitmodules` is the reference):
 
 | | Packages |
 |---|---|
-| In this repo | `arm_gz_bringup`, `llm_app`, `llm_app_skill_msgs`, `robots/franka/franka_description_panda_legacy` |
-| Own submodules (JOiiNT-LAB) | `generic_arm_controller`, `generic_arm_interfaces`, `vision/handeye_ros2`, `grippers/qb_softhand/qb_softhand_ros2`, `grippers/qb_softhand/softhand_industry`* |
+| In this repo | `arm_gz_bringup`, `hand_gestures`, `robots/franka/franka_description_panda_legacy` |
+| Own submodules (JOiiNT-LAB) | `generic_arm_controller` (with `generic_arm_interfaces`), `llm_app` (with `llm_app_skill_msgs`), `vision/handeye_ros2`, `grippers/qb_softhand/qb_softhand_ros2`, `grippers/qb_softhand/softhand_industry`* |
 | Own forks (LeoPits) | `vision/aruco_ros` (pal-robotics) |
 | Upstream, don't modify | UR: `Universal_Robots_ROS2_Description`, `Universal_Robots_ROS2_GZ_Simulation`, `ur_robot_driver`* · Franka: `franka_description`, `franka_ros2`, `libfranka` · Grippers: `onrobot_description`, `onrobot_driver`, `ros2_robotiq_gripper`, `serial` · Vision: `realsense-ros` (pinned 4.58.2) · HRI: `hri_msgs`, `hri_rviz`, `std_skills`, `launch_pal`, `hri_actions_msgs`*, `human_description`* |
 

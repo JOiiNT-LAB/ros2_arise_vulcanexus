@@ -158,7 +158,7 @@ The pure modules need no ROS; `test_gesture_labels` also checks the constants ag
 - Action client: `skill_action` (default `/skill/llm_app`, type `llm_app_skill_msgs/action/LlmApp`) [`commander_node.py:GestureCommander._send_next`].
 - Pure modules (no ROS): `gesture_filter.GestureFilter`, `command_mapping.{load_mapping, parse_mapping, resolve_intent, CommandMapper}`, `gesture_labels`, `image_conversion.image_to_rgb`, `sunrise_events.{gesture_event, speech_event}`.
 - Config: `config/hand_gestures.yaml`, `gesture_mapping.yaml`, `demo_mapping.yaml`, `sunrise_mapping.yaml`.
-- Depends on the [`llm_app_skill_msgs`](../llm_app_skill_msgs/README.md) action definition.
+- Depends on the [`llm_app_skill_msgs`](../llm_app/llm_app_skill_msgs/README.md) action definition.
 
 ## Invariants
 

@@ -20,11 +20,11 @@ Every edge is taken from the child contracts: the action `/skill/llm_app` [llm_a
 
 ## Subdirectories & System Boundaries
 - arm_gz_bringup: [./arm_gz_bringup/README.md](./arm_gz_bringup/README.md) - simulation bringup (`bringup.launch.py robot:=`), worlds, URDF, `sim_grasp`, `goto_cube`. Children: [launch](./arm_gz_bringup/launch/README.md), [scripts](./arm_gz_bringup/scripts/README.md).
-- generic_arm_controller: [./generic_arm_controller/README.md](./generic_arm_controller/README.md) - IK, FK, gripper service, task teaching/replay, hand-eye tools, one YAML profile per robot. Children: [Python package](./generic_arm_controller/generic_arm_controller/README.md), [hand_eye](./generic_arm_controller/generic_arm_controller/hand_eye/README.md), [launch](./generic_arm_controller/launch/README.md).
-- generic_arm_interfaces: [./generic_arm_interfaces/README.md](./generic_arm_interfaces/README.md) - git submodule with the `GripperCommand` and `SavePose` services.
+- generic_arm_controller: [./generic_arm_controller/README.md](./generic_arm_controller/README.md) - IK, FK, gripper service, task teaching/replay, hand-eye tools, one YAML profile per robot. Children: [Python package](./generic_arm_controller/generic_arm_controller/generic_arm_controller/README.md), [hand_eye](./generic_arm_controller/generic_arm_controller/generic_arm_controller/hand_eye/README.md), [launch](./generic_arm_controller/generic_arm_controller/launch/README.md).
+- generic_arm_interfaces: [./generic_arm_controller/generic_arm_interfaces/README.md](./generic_arm_controller/generic_arm_interfaces/README.md) - in the `generic_arm_controller` submodule, the `GripperCommand` and `SavePose` services.
 - hand_gestures: [./hand_gestures/README.md](./hand_gestures/README.md) - `hand_gesture_detector` (MediaPipe) and `gesture_commander` (gestures to `llm_app` intents).
-- llm_app: [./llm_app/README.md](./llm_app/README.md) - lifecycle skill `/skill/llm_app`, Ollama/rule intent classification, chat and voice clients. Children: [llm_app](./llm_app/llm_app/README.md), [launch](./llm_app/launch/README.md).
-- llm_app_skill_msgs: [./llm_app_skill_msgs/README.md](./llm_app_skill_msgs/README.md) - the `LlmApp` action definition.
+- llm_app: [./llm_app/README.md](./llm_app/README.md) - git submodule; lifecycle skill `/skill/llm_app`, Ollama/rule intent classification, chat and voice clients. Children: [llm_app](./llm_app/llm_app/llm_app/README.md), [launch](./llm_app/llm_app/launch/README.md).
+- llm_app_skill_msgs: [./llm_app/llm_app_skill_msgs/README.md](./llm_app/llm_app_skill_msgs/README.md) - the `LlmApp` action definition.
 - vision: [./vision/README.md](./vision/README.md) - groups [handeye_ros2](./vision/handeye_ros2/README.md) (hand-eye calibration node; node details in [hand_eye_calibration_ros2](./vision/handeye_ros2/hand_eye_calibration_ros2/README.md)).
 
 ## Global Invariants

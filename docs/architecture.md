@@ -114,7 +114,7 @@ gesture_commander ─┘          ├─ JSON intent (gestures): used as is
 There are 8 intents (save pose, save gripper action, gripper, execute tasks, clear poses,
 re-lock marker, system status, teach mode). There is **no** "go to x, y, z" intent: Cartesian
 moves only go through `/target_cartesian_pose`. Details:
-[`llm_app` README](../ros2_ws/src/llm_app/README.md).
+[`llm_app` README](../ros2_ws/src/llm_app/llm_app/README.md).
 
 Hand gestures ([gesture-control.md](gesture-control.md)) are another front-end of the same skill:
 `hand_gesture_detector` publishes ros4hri `hri_msgs/Gesture` from a camera, and
