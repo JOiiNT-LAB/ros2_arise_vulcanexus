@@ -98,10 +98,11 @@ that was moved): it forces the long C++ rebuild.
 ### Updating a copy from before 2026-12-17
 
 `llm_app` became a submodule and `generic_arm_interfaces` moved into the `generic_arm_controller` repository. The old
-build folders point to the old places, so after `git pull`:
+build folders point to the old places, so after `git pull`, with your own changes in those packages committed and pushed:
 
 ```bash
-# on the host
+# on the host: what git leaves in the three old folders (caches, the old interfaces) blocks the update
+rm -rf ros2_ws/src/llm_app ros2_ws/src/llm_app_skill_msgs ros2_ws/src/generic_arm_interfaces
 git submodule sync && git submodule update --init ros2_ws/src/llm_app ros2_ws/src/generic_arm_controller
 # in the container
 cd ~/ros2_ws
@@ -109,9 +110,6 @@ for p in generic_arm_controller generic_arm_interfaces llm_app llm_app_skill_msg
 colcon build --symlink-install --packages-up-to arm_gz_bringup
 source install/setup.bash
 ```
-
-If git leaves old files in `ros2_ws/src/generic_arm_interfaces` or `ros2_ws/src/llm_app_skill_msgs`, delete those two
-folders: colcon refuses duplicate packages.
 
 On a real robot, `llm_app` and the gestures are now [started on their own](real-hardware.md).
 
