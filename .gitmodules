@@ -117,3 +117,9 @@
 [submodule "ros2_ws/src/llm_app"]
 	path = ros2_ws/src/llm_app
 	url = https://github.com/JOiiNT-LAB/llm_app.git
+[submodule "ros2_ws/src/arise_object_locator"]
+	path = ros2_ws/src/arise_object_locator
+	url = https://github.com/JOiiNT-LAB/arise_object_locator.git
+[submodule "ros2_ws/src/arise_operator_web"]
+	path = ros2_ws/src/arise_operator_web
+	url = https://github.com/JOiiNT-LAB/arise_operator_web.git
