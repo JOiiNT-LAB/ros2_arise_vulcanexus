@@ -25,18 +25,18 @@ Every edge is taken from the child contracts: the action `/skill/llm_app` [llm_a
 - hand_gestures: [./hand_gestures/README.md](./hand_gestures/README.md) - `hand_gesture_detector` (MediaPipe) and `gesture_commander` (gestures to `llm_app` intents).
 - llm_app: [./llm_app/README.md](./llm_app/README.md) - git submodule; lifecycle skill `/skill/llm_app`, Ollama/rule intent classification, chat and voice clients. Children: [llm_app](./llm_app/llm_app/llm_app/README.md), [launch](./llm_app/llm_app/launch/README.md).
 - llm_app_skill_msgs: [./llm_app/llm_app_skill_msgs/README.md](./llm_app/llm_app_skill_msgs/README.md) - the `LlmApp` action definition.
-- vision: [./vision/README.md](./vision/README.md) - groups [handeye_ros2](./vision/handeye_ros2/README.md) (hand-eye calibration node; node details in [hand_eye_calibration_ros2](./vision/handeye_ros2/hand_eye_calibration_ros2/README.md)).
+- vision: [./vision/README.md](./vision/README.md) - groups [handeye_ros2](./vision/handeye_ros2/README.md) (hand-eye calibration, automatic or manual).
 
 ## Global Invariants
 - Robot-specific data lives in `generic_arm_controller/config/robots/<robot>.yaml`; adding a robot `X` to the simulation needs that profile and `arm_gz_bringup/launch/X.launch.py` [arm_gz_bringup/launch/README.md].
 - Commands from chat, voice and gestures are refused by `/gripper/command` while `/sequence_running` is true [generic_arm_controller/generic_arm_controller/README.md].
 - The service and action contracts are shared: changing `GripperCommand`, `SavePose` or `LlmApp` breaks both server and clients [generic_arm_interfaces/README.md, llm_app_skill_msgs/README.md].
 - Gripper `position` is a logical value in [0, 1] with `open` = 1.0 and `close` = 0.0 for every gripper type [generic_arm_controller/generic_arm_controller/gripper_manager.py:_resolve_position].
-- Known documented defects: `arm_gz_bringup` and `handeye_ros2` `package.xml` leave license/dependency gaps [arm_gz_bringup/README.md, vision/handeye_ros2/README.md].
+- Known documented defects: `arm_gz_bringup` `package.xml` leaves license/dependency gaps [arm_gz_bringup/README.md].
 
 ## Global Side Effects
 - The taught sequence is stored in `~/ros2_ws/src/task_result/robot_poses_ws.json` (backups on clear) [generic_arm_controller/generic_arm_controller/README.md].
-- Hand-eye results are written under `~/ros2_ws/calibration_results/` [vision/handeye_ros2/hand_eye_calibration_ros2/README.md, generic_arm_controller/generic_arm_controller/hand_eye/README.md].
+- Hand-eye results are written under `~/ros2_ws/calibration_results/` [vision/handeye_ros2/README.md, generic_arm_controller/generic_arm_controller/hand_eye/README.md].
 - Simulation launches Gazebo/bridges and optionally RViz and terminator; `llm_app` talks to Ollama at `localhost:11434` [arm_gz_bringup/launch/README.md, llm_app/llm_app/README.md].
 - Arm and gripper motion is commanded through `/target_cartesian_pose` and the gripper controllers [generic_arm_controller/generic_arm_controller/README.md].
 
