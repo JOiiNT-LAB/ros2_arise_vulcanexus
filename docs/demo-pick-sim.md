@@ -156,6 +156,42 @@ screen.
 Tested on 2026-11-25: cube moved to (0.55, −0.15) and rotated −20°; replay `9 OK, 0 failed`,
 cube dropped 1.5 cm from the zone centre (zone 14 × 14 cm).
 
+### The same demo without markers
+
+`arise_object_locator` finds the cube from its description, with SAM 3 in its own container
+([setup and weights](../ros2_ws/src/arise_object_locator/README.md)). On the host:
+
+```bash
+docker compose --profile vision up -d
+```
+
+Terminal 1 becomes:
+
+```bash
+ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3 world:=pick_demo_objects.sdf enable_object_locator:=true
+```
+
+Same sequence, with `salva la posa rispetto al cubo rosso` in place of `salva la posa rispetto al marker`. The whole
+cube must be in view at the first save and when the replay starts (step 12). `vedi il cubo rosso?` checks it.
+`ros2 run arm_gz_bringup check_locator` measures the accuracy on 20 cube positions.
+
+`prendi il cubo rosso` (then `conferma` or `sì`) picks it up without teaching anything: the arm finds it, goes
+down, closes and lifts it. `prendi il pezzo`, with no colour or kind, only closes the gripper where the arm is.
+Objects the model does not know by name are described by what they look like ("black box with a white label").
+
+### The web page
+
+Add `enable_web:=true` to terminal 1 and open http://127.0.0.1:8080 in a browser on the same PC. One page has the
+camera, what SAM 3 saw at the last request, the chat (the same commands and confirmations as `chatlive`), the
+saved sequence with the step running, and STOP. The page listens only on the local PC: see the
+[`arise_operator_web` README](../ros2_ws/src/arise_operator_web/README.md) before opening it to the network.
+
+Tested on 2026-12-18 with SAM 3, every command through the chat skill: 5 replays out of 5 (cube 7 to 18 mm from
+the zone centre), `check_locator` 20 out of 20 (error at most 1.0 mm), `prendi il cubo rosso` from the web page
+picked and lifted it. The same day, with the marker: 5 out of 5 (5 to 10 mm), with `rqt_image_view` on
+`/aruco_single/result` open as above: without anything watching it, `aruco_single` does not look for the marker and
+every save relative to it fails.
+
 ## B. Electrical cabinet in Isaac Sim
 
 Assembly of an electrical cabinet: the robot picks five DIN devices from a bench and clips them onto

@@ -75,5 +75,14 @@ services:
     platform: linux/amd64
     entrypoint: /entrypoint.sh
 
+  # Segmentation model of arise_object_locator (objects without markers), in its own container:
+  # docker compose --profile vision up -d. Needs access to the SAM 3 weights, see its README.
+  sam3:
+    extends:
+      file: ros2_ws/src/arise_object_locator/docker-compose.yml
+      service: sam3
+    profiles: [vision]
+
 volumes:
   ollama_models:
+  sam3_models:

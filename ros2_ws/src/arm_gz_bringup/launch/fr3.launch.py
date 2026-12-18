@@ -162,11 +162,14 @@ def generate_launch_description():
     camera_bridge = Node(
         package='ros_gz_bridge', executable='parameter_bridge',
         arguments=[
-            '/camera_sensor/image_raw@sensor_msgs/msg/Image[ignition.msgs.Image',
+            '/camera_sensor/image@sensor_msgs/msg/Image[ignition.msgs.Image',
+            '/camera_sensor/depth_image@sensor_msgs/msg/Image[ignition.msgs.Image',
             '/camera_sensor/camera_info@sensor_msgs/msg/CameraInfo[ignition.msgs.CameraInfo',
         ],
         remappings=[
-            ('/camera_sensor/image_raw', '/camera/camera/color/image_raw'),
+            ('/camera_sensor/image', '/camera/camera/color/image_raw'),
+            ('/camera_sensor/depth_image',
+             '/camera/camera/aligned_depth_to_color/image_raw'),
             ('/camera_sensor/camera_info', '/camera/camera/color/camera_info'),
         ],
         output='screen',

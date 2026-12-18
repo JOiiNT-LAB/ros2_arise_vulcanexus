@@ -38,6 +38,17 @@ def generate_launch_description():
             'go through llm_app, so it needs enable_llm:=true.'
         ),
     )
+    enable_object_locator_arg = DeclareLaunchArgument(
+        'enable_object_locator', default_value='false',
+        description=(
+            'Objects without markers (arise_object_locator package, fr3 only). The segmentation '
+            'server runs in its own container: docker compose --profile vision up -d.'
+        ),
+    )
+    enable_web_arg = DeclareLaunchArgument(
+        'enable_web', default_value='false',
+        description='Operator web page on http://127.0.0.1:8080 (arise_operator_web package).',
+    )
     open_chat_arg = DeclareLaunchArgument(
         'open_chat', default_value='false',
         description=(
@@ -59,7 +70,8 @@ def generate_launch_description():
         'world', default_value='empty_camera.sdf',
         description=(
             'Gazebo world in arm_gz_bringup/worlds (fr3 only; ur10e uses world_file). '
-            'pick_demo.sdf: table + cube with an ArUco marker, see docs/demo-pick-sim.md.'
+            'pick_demo.sdf: table + cube with an ArUco marker, see docs/demo-pick-sim.md. '
+            'pick_demo_objects.sdf: the same without markers, for enable_object_locator.'
         ),
     )
 
@@ -93,7 +105,7 @@ def generate_launch_description():
         }.items(),
     )
 
-    # The language and gesture front-ends are started here, not by the control stack, which
+    # The language, gesture and web front-ends are started here, not by the control stack, which
     # runs without them. Hand gestures send their commands to the llm_app skill.
     front_ends = [
         TimerAction(
@@ -102,8 +114,16 @@ def generate_launch_description():
                 FindPackageShare(package), 'launch', f'{package}.launch.py']))],
             condition=IfCondition(LaunchConfiguration(enable)),
         )
-        for package, enable in (('llm_app', 'enable_llm'), ('hand_gestures', 'enable_gestures'))
+        for package, enable in (('llm_app', 'enable_llm'), ('hand_gestures', 'enable_gestures'),
+                                ('arise_operator_web', 'enable_web'))
     ]
+
+    arise_object_locator = IncludeLaunchDescription(
+        PathJoinSubstitution([
+            FindPackageShare('arise_object_locator'), 'launch', 'arise_object_locator.launch.py']),
+        launch_arguments={'use_sim_time': 'true'}.items(),
+        condition=IfCondition(LaunchConfiguration('enable_object_locator')),
+    )
 
     # llm_app parte con 3s di ritardo e poi fa configure/activate: 8s totali
     # danno margine perché il server /skill/llm_app sia pronto prima che chatlive lo interroghi.
@@ -131,12 +151,15 @@ def generate_launch_description():
         enable_qb_arg,
         enable_llm_arg,
         enable_gestures_arg,
+        enable_object_locator_arg,
+        enable_web_arg,
         open_chat_arg,
         rviz_arg,
         world_arg,
         simulator_arg,
         sim_bringup,
         controller_bringup,
+        arise_object_locator,
         *front_ends,
         chat_window,
     ])

@@ -119,6 +119,8 @@ Details: [docs/architecture.md](docs/architecture.md).
 | show ARISE interoperability: Sunrise (Jazzy, unmodified) drives the arm | [demos/sunrise_interop](demos/sunrise_interop/README.md) |
 | the natural-language interface | [`llm_app`](ros2_ws/src/llm_app/README.md) |
 | the gesture nodes and their mapping file | [`hand_gestures`](ros2_ws/src/hand_gestures/README.md) |
+| find objects without markers (SAM 3) | [`arise_object_locator`](ros2_ws/src/arise_object_locator/README.md) |
+| camera, chat and STOP in one web page (`enable_web:=true`) | [`arise_operator_web`](ros2_ws/src/arise_operator_web/README.md) |
 | the calibration node | [`handeye_ros2`](ros2_ws/src/vision/handeye_ros2/README.md) |
 | why the real FR3 has its own URDF package | [`franka_description_panda_legacy`](ros2_ws/src/robots/franka/franka_description_panda_legacy/README.md) |
 

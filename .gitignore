@@ -24,3 +24,6 @@ CLAUDE.md
 
 # Runtime pose files written by the task nodes (backups on every save)
 ros2_ws/src/task_result/
+
+# Tokens for docker compose (HF_TOKEN), never published
+.env

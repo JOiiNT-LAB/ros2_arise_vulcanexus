@@ -29,4 +29,6 @@ install(PROGRAMS scripts/sim_grasp.py
   DESTINATION lib/${PROJECT_NAME} RENAME sim_grasp)
 install(PROGRAMS scripts/goto_cube.py
   DESTINATION lib/${PROJECT_NAME} RENAME goto_cube)
+install(PROGRAMS scripts/check_locator.py
+  DESTINATION lib/${PROJECT_NAME} RENAME check_locator)
 ament_package()
