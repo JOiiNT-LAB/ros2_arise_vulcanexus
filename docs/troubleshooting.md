@@ -35,7 +35,7 @@ an old container: `docker compose down && docker compose up -d`.
 
 ### Duplicate node-name warnings, services answered by the wrong node, odd behaviour after a relaunch
 Orphaned nodes from a previous launch (terminal closed instead of `Ctrl+C`) still run and serve
-the same services. Check `ros2 node list` after every stop; `docker restart ros2_jazzy_vulcanexus_v3`
+the same services. Check `ros2 node list` after every stop; `docker restart arise_v2`
 is the clean reset.
 
 ### Launch aborts with `FileNotFoundError: Calibration file not found`

@@ -6,8 +6,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.jazzy
-    image: ros2_arise:v3
-    container_name: ros2_jazzy_vulcanexus_v3
+    image: arise_v2:jazzy
+    container_name: arise_v2
     
     privileged: true
     network_mode: host 

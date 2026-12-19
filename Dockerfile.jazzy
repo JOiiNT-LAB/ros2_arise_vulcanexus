@@ -1,8 +1,7 @@
 # ============================================================
 # ARISE v2: ROS 2 Jazzy (Vulcanexus) + Gazebo Harmonic, Ubuntu 24.04
 # ============================================================
-# Image ros2_arise:v3, service ros2_jazzy in docker-compose.yml. The Humble image (Dockerfile,
-# ros2_arise:v2) is ARISE v1 and stays as it is.
+# Image arise_v2:jazzy, container arise_v2 (service ros2_jazzy in docker-compose.yml). ARISE v1 is branch main.
 #
 # Third-party ROS packages come from apt (ros-jazzy-*) wherever they are released; only our
 # modules, franka_ros2, franka_description and std_skills are built from the workspace.

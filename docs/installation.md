@@ -3,8 +3,8 @@
 This is **ARISE v2**: ROS 2 Jazzy (Vulcanexus), Gazebo Harmonic, Ubuntu 24.04, branch `arise-v2`.
 ARISE v1 (ROS 2 Humble, Gazebo Fortress) is branch `main`, tag `v1.0.0`.
 
-Everything ROS-related runs **inside the Docker container** `ros2_jazzy_vulcanexus_v3`
-(compose service `ros2_jazzy`, image `ros2_arise:v3`, built from `Dockerfile.jazzy`).
+Everything ROS-related runs **inside the Docker container** `arise_v2`
+(compose service `ros2_jazzy`, image `arise_v2:jazzy`, built from `Dockerfile.jazzy`).
 Never build or run ROS on the host: the host's `ros2_ws/` is bind-mounted into the container
 at `/home/rosuser/ros2_ws`, so you edit files on the host and build/run them in the container.
 
@@ -31,10 +31,10 @@ git clone -b arise-v2 https://github.com/JOiiNT-LAB/ros2_arise_vulcanexus.git ro
 cd ros2_arise_v2
 git submodule update --init --recursive
 
-docker compose build          # image ros2_arise:v3, takes a while
+docker compose build          # image arise_v2:jazzy, takes a while
 xhost +local:docker
-docker compose up -d          # container ros2_jazzy_vulcanexus_v3
-docker exec -it ros2_jazzy_vulcanexus_v3 bash
+docker compose up -d          # container arise_v2
+docker exec -it arise_v2 bash
 ```
 
 The first container start downloads the `gemma4:12b` model for the LLM interface (several GB,
@@ -105,12 +105,12 @@ Wipe `build_jazzy/ install_jazzy/ log_jazzy/` only when a build is really stuck.
 ```bash
 docker compose up -d                                   # start
 docker compose stop                                    # stop
-docker restart ros2_jazzy_vulcanexus_v3                # clean slate: kills every ROS node
-docker exec -it ros2_jazzy_vulcanexus_v3 bash          # shell
-docker logs -f ros2_jazzy_vulcanexus_v3                # entrypoint/Ollama output
+docker restart arise_v2                # clean slate: kills every ROS node
+docker exec -it arise_v2 bash          # shell
+docker logs -f arise_v2                # entrypoint/Ollama output
 
 # one-shot command from the host
-docker exec ros2_jazzy_vulcanexus_v3 bash -c \
+docker exec arise_v2 bash -c \
   "source /opt/ros/jazzy/setup.bash && source ~/ros2_ws/install_jazzy/setup.bash && ros2 node list"
 ```
 

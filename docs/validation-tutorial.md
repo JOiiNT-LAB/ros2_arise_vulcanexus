@@ -28,7 +28,7 @@ ros2 launch arm_gz_bringup bringup.launch.py robot:=ur10e enable_llm:=false
 Then, in a second terminal:
 
 ```bash
-docker exec -it ros2_jazzy_vulcanexus_v3 bash
+docker exec -it arise_v2 bash
 ```
 
 The poses below are for the UR10e (`base_link`). For `robot:=fr3` use `frame_id: 'fr3_link0'`

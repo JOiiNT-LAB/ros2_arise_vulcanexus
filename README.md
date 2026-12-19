@@ -47,7 +47,7 @@ git submodule update --init --recursive
 docker compose build
 xhost +local:docker
 docker compose up -d
-docker exec -it ros2_jazzy_vulcanexus_v3 bash
+docker exec -it arise_v2 bash
 ```
 
 ```bash
@@ -60,7 +60,7 @@ source install_jazzy/setup.bash
 ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3 rviz:=true
 ```
 
-In a second terminal (`docker exec -it ros2_jazzy_vulcanexus_v3 bash`):
+In a second terminal (`docker exec -it arise_v2 bash`):
 
 ```bash
 # move: the pose must be stamped with the robot's base frame, other frames are refused

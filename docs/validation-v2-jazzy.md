@@ -1,6 +1,6 @@
 # ARISE v2 on Jazzy: validation against v1
 
-Measured on 2026-12-19 on `arise-v2`, in the Jazzy image `ros2_arise:v3` (Vulcanexus Jazzy 4.5.0,
+Measured on 2026-12-19 on `arise-v2`, in the Jazzy image `arise_v2:jazzy` (Vulcanexus Jazzy 4.5.0,
 Gazebo Harmonic, `franka_ros2` v3.6.2, `libfranka` 0.20.5), FR3 simulated. Same checks and scripts
 as [the v1 baseline](validation-v1-baseline.md), with fewer repetitions (marked below).
 

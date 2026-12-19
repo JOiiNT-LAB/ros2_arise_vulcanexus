@@ -23,7 +23,7 @@ Start **only one bringup**: two copies send every trajectory twice and the secon
 
 ## What every demo needs
 
-Every ROS terminal is opened with `docker exec -it ros2_jazzy_vulcanexus_v3 bash`
+Every ROS terminal is opened with `docker exec -it arise_v2 bash`
 (`xhost +local:docker` on the host first). The teach & replay loop is always the same:
 
 | Step | What you do | How |
@@ -59,7 +59,7 @@ Pieces:
 
 Tested end to end on 2026-11-25; taught and replayed from the chat alone on 2026-12-17.
 
-Three terminals, each opened with `docker exec -it ros2_jazzy_vulcanexus_v3 bash`
+Three terminals, each opened with `docker exec -it arise_v2 bash`
 (`xhost +local:docker` on the host first).
 
 **Terminal 1: everything.** Gazebo (robot, table, cube, green drop zone), the control stack,
