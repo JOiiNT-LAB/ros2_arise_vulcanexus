@@ -68,7 +68,7 @@ source install/setup.bash
 
 > **Never make `/opt/openrobots` global**: not in `.bashrc`, not in `/etc/ld.so.conf.d/`, not in
 > the Dockerfile `ENV`, and not in `PYTHONPATH`/`LD_LIBRARY_PATH` at runtime.
-> `generic_arm_controller` uses the pip package `pin` (Pinocchio for NumPy 2.x); robotpkg's
+> `arise_arm_controller` uses the pip package `pin` (Pinocchio for NumPy 2.x); robotpkg's
 > `libpinocchio` shadows it and `import pinocchio` crashes (segfault or symbol mismatch), which
 > takes down the IK/FK nodes of every robot. The subshell `( ... )` above keeps the exports from
 > leaking into your shell. If it already happened, see
@@ -80,7 +80,7 @@ The in-house packages are Python: with `--symlink-install` most edits need no re
 only new files, new entry points or changed `setup.py`/`package.xml` do.
 
 ```bash
-colcon build --symlink-install --packages-select generic_arm_controller arise_llm_app arise_hand_gestures
+colcon build --symlink-install --packages-select arise_arm_controller arise_llm_app arise_hand_gestures
 ```
 
 ### Useful options

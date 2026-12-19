@@ -69,17 +69,17 @@ ros2 topic pub --once /target_cartesian_pose geometry_msgs/msg/PoseStamped \
   "{header: {frame_id: 'fr3_link0'}, pose: {position: {x: 0.3, y: 0.0, z: 0.5}, orientation: {x: 0.0, y: 1.0, z: 0.0, w: 0.0}}}"
 
 # gripper
-ros2 service call /gripper/command generic_arm_interfaces/srv/GripperCommand "{command: 'close'}"
+ros2 service call /gripper/command arise_arm_interfaces/srv/GripperCommand "{command: 'close'}"
 
 # teach the current pose, then replay everything taught so far
-ros2 service call /save_pose generic_arm_interfaces/srv/SavePose "{save_mode: 0, task_name: 'p1', reference_frame: ''}"
+ros2 service call /save_pose arise_arm_interfaces/srv/SavePose "{save_mode: 0, task_name: 'p1', reference_frame: ''}"
 ros2 service call /execute_saved_tasks std_srvs/srv/Trigger "{}"
 
 # or talk to it
 ros2 run arise_llm_app chatlive
 ```
 
-`ros2 run generic_arm_controller validate_pipeline --base-frame fr3_link0 --pose1 0.3,0.0,0.5 --pose2 0.3,0.0,0.3`
+`ros2 run arise_arm_controller validate_pipeline --base-frame fr3_link0 --pose1 0.3,0.0,0.5 --pose2 0.3,0.0,0.3`
 checks the whole move → save → replay chain and prints PASS/FAIL
 ([tutorial](docs/validation-tutorial.md)). When you stop a launch, check `ros2 node list` is
 empty before the next one.
@@ -89,7 +89,7 @@ empty before the next one.
 ```
 bringup.launch.py robot:=<r>
 ├── arm_gz_bringup/launch/<r>.launch.py            Gazebo + ros2_control      (sim only)
-├── generic_arm_controller  robot_vision_ik_traj_setup.launch.py robot:=<r>   (sim and real)
+├── arise_arm_controller  robot_vision_ik_traj_setup.launch.py robot:=<r>   (sim and real)
 │     reads config/robots/<r>.yaml + calibration_results/hand_eye_transform_<r>.yaml
 │     /target_cartesian_pose → ik_trajectory_node (IK + safety checks) → FollowJointTrajectory
 │     /save_pose, /execute_saved_tasks → task saving / executor nodes
@@ -112,8 +112,8 @@ Details: [docs/architecture.md](docs/architecture.md).
 | check everything works, step by step | [docs/validation-tutorial.md](docs/validation-tutorial.md) |
 | fix a problem | [docs/troubleshooting.md](docs/troubleshooting.md) |
 | change code, work with submodules, run tests | [docs/contributing.md](docs/contributing.md) |
-| topics, services, parameters of the control stack | [`generic_arm_controller`](ros2_ws/src/arise_arm_controller/README.md) |
-| the service definitions | [`generic_arm_interfaces`](ros2_ws/src/arise_arm_controller/generic_arm_interfaces/README.md) |
+| topics, services, parameters of the control stack | [`arise_arm_controller`](ros2_ws/src/arise_arm_controller/README.md) |
+| the service definitions | [`arise_arm_interfaces`](ros2_ws/src/arise_arm_controller/arise_arm_interfaces/README.md) |
 | control the arm with hand gestures (webcam), teach by hand on the FR3 | [docs/gesture-control.md](docs/gesture-control.md) |
 | demos in simulation (cube in Gazebo, electrical cabinet in Isaac Sim): the camera finds the object, teach and replay | [docs/demo-pick-sim.md](docs/demo-pick-sim.md) |
 | show ARISE interoperability: Sunrise (Jazzy, unmodified) drives the arm | [demos/sunrise_interop](demos/sunrise_interop/README.md) |
@@ -132,7 +132,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 └── ros2_ws/
     ├── src/
     │   ├── arm_gz_bringup/          per-robot Gazebo bringup + bringup.launch.py
-    │   ├── generic_arm_controller/  robot-agnostic control stack           (submodule)
+    │   ├── arise_arm_controller/  robot-agnostic control stack           (submodule)
     │   ├── arise_llm_app/           natural-language interface + its action arise_llm_app_msgs (submodule)
     │   ├── task_result/             taught sequences (runtime JSON, not a package)
     │   ├── robots/  grippers/  vision/  hri/   drivers and descriptions, mostly third-party
@@ -145,7 +145,7 @@ Code ownership (the URL in `.gitmodules` is the reference):
 | | Packages |
 |---|---|
 | In this repo | `arm_gz_bringup`, `robots/franka/franka_description_panda_legacy` |
-| Own submodules (JOiiNT-LAB) | `arise_arm_controller` (packages `generic_arm_controller`, `generic_arm_interfaces`), `arise_llm_app` (packages `arise_llm_app`, `arise_llm_app_msgs`), `arise_object_locator` (with `arise_object_locator_msgs`), `arise_operator_web`, `arise_hand_gestures`, `vision/arise_handeye`, `grippers/qb_softhand/qb_softhand_ros2`, `grippers/qb_softhand/softhand_industry`* |
+| Own submodules (JOiiNT-LAB) | `arise_arm_controller` (packages `arise_arm_controller`, `arise_arm_interfaces`), `arise_llm_app` (packages `arise_llm_app`, `arise_llm_app_msgs`), `arise_object_locator` (with `arise_object_locator_msgs`), `arise_operator_web`, `arise_hand_gestures`, `vision/arise_handeye`, `grippers/qb_softhand/qb_softhand_ros2`, `grippers/qb_softhand/softhand_industry`* |
 | Own forks (LeoPits) | `vision/aruco_ros` (pal-robotics) |
 | Upstream, don't modify | UR: `Universal_Robots_ROS2_Description`, `Universal_Robots_ROS2_GZ_Simulation`, `ur_robot_driver`* · Franka: `franka_description`, `franka_ros2`, `libfranka` · Grippers: `onrobot_description`, `onrobot_driver`, `ros2_robotiq_gripper`, `serial` · Vision: `realsense-ros` (pinned 4.58.2) · HRI: `hri_msgs`, `hri_rviz`, `std_skills`, `launch_pal`, `hri_actions_msgs`*, `human_description`* |
 

@@ -6,7 +6,7 @@
   <description>
     URDF/meshes "panda_*" del vero Franka Research 3, estratti da
     frankarobotics/franka_ros2@v0.1.8 (franka_description bundlato). Serve
-    solo per il profilo generic_arm_controller del robot fisico reale
+    solo per il profilo arise_arm_controller del robot fisico reale
     (config/robots/fr3_real.yaml), pilotato da un bring-up franka_ros2 v0.1.8
     su un PC real-time separato per compatibilità col firmware del Control
     Box. Non è un submodule e non va aggiornato: il naming panda_* deve

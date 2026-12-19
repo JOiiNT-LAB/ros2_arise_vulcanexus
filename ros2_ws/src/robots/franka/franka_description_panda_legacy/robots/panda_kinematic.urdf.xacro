@@ -3,7 +3,7 @@
   Xacro minimale solo-cinematica per il profilo "fr3_real" (robot fisico
   reale, pilotato da franka_ros2 v0.1.8 su un PC real-time separato — vedi
   ../README.md). A differenza di panda_arm.urdf.xacro (originale, v0.1.8),
-  qui NON si include panda_arm.ros2_control.xacro: generic_arm_controller
+  qui NON si include panda_arm.ros2_control.xacro: arise_arm_controller
   usa questo URDF solo per costruire il modello Pinocchio (IK/FK), non per
   spawnare hardware interface — quelle vivono sul PC real-time.
 -->

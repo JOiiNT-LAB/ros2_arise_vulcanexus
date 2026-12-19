@@ -9,8 +9,8 @@ With the stack running (step 0), one command does move → confirm arrival on `/
 → replay → cleanup and prints PASS/FAIL (exit code 1 on failure, usable in CI):
 
 ```bash
-ros2 run generic_arm_controller validate_pipeline                       # UR10e defaults
-ros2 run generic_arm_controller validate_pipeline \
+ros2 run arise_arm_controller validate_pipeline                       # UR10e defaults
+ros2 run arise_arm_controller validate_pipeline \
   --base-frame fr3_link0 --pose1 0.3,0.0,0.5 --pose2 0.3,0.0,0.3          # FR3 simulation
 ```
 
@@ -64,16 +64,16 @@ published on `/ik_action_result_reason`: keep an `echo` on it open while you pub
 ros2 topic pub /target_cartesian_pose geometry_msgs/msg/PoseStamped \
   "{header: {frame_id: 'base_link'}, pose: {position: {x: 0.70, y: 0.0, z: 0.80}, orientation: {x: 0.0, y: 1.0, z: 0.0, w: 0.0}}}" --once
 sleep 4
-ros2 service call /save_pose generic_arm_interfaces/srv/SavePose \
+ros2 service call /save_pose arise_arm_interfaces/srv/SavePose \
   "{save_mode: 0, task_name: 'test_home', reference_frame: ''}"
 
-ros2 service call /gripper/command generic_arm_interfaces/srv/GripperCommand "{command: 'close'}"
-ros2 service call /save_gripper_action generic_arm_interfaces/srv/GripperCommand "{command: 'close'}"
+ros2 service call /gripper/command arise_arm_interfaces/srv/GripperCommand "{command: 'close'}"
+ros2 service call /save_gripper_action arise_arm_interfaces/srv/GripperCommand "{command: 'close'}"
 
 ros2 topic pub /target_cartesian_pose geometry_msgs/msg/PoseStamped \
   "{header: {frame_id: 'base_link'}, pose: {position: {x: 0.70, y: 0.0, z: 0.40}, orientation: {x: 0.0, y: 1.0, z: 0.0, w: 0.0}}}" --once
 sleep 4
-ros2 service call /save_pose generic_arm_interfaces/srv/SavePose \
+ros2 service call /save_pose arise_arm_interfaces/srv/SavePose \
   "{save_mode: 0, task_name: 'test_lower', reference_frame: ''}"
 ```
 

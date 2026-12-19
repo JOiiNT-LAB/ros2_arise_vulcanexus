@@ -1,7 +1,7 @@
 # Troubleshooting
 
 Symptom → cause → fix. Package-specific problems are also in the package READMEs
-([`generic_arm_controller`](../ros2_ws/src/arise_arm_controller/README.md#troubleshooting),
+([`arise_arm_controller`](../ros2_ws/src/arise_arm_controller/README.md#troubleshooting),
 [`llm_app`](../ros2_ws/src/arise_llm_app/arise_llm_app/README.md), [`arise_handeye`](../ros2_ws/src/vision/arise_handeye/README.md)).
 
 - [Container and build](#container-and-build)

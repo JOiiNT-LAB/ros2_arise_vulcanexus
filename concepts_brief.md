@@ -11,13 +11,13 @@
 
 **Priority (set by the author).** The central problem is the contract: what someone must provide so that `llm_app` can command their robot without changes to the app. Other ARISE partners should be able to reuse it, although none does today. The work is done in-house.
 
-**Answer in short.** The app is already mostly independent of the robot arm, but not of this repository's control stack. The modules are already separate and talk through two interface packages: `arise_llm_app_msgs` (clients to app) and `generic_arm_interfaces` (app to robot). The second is only part of a contract: service names, the meaning of each command and its risk are still written in the app's code and prompt. Making the app reusable means completing that side, with this repository as its first user. The chosen direction separates two roles that `llm_app` mixes today: it stays the interpreter, and each robot capability becomes a small skill with its own description. ROS4HRI, the standard ARISE uses, already defines the description format and several of the skills needed here.
+**Answer in short.** The app is already mostly independent of the robot arm, but not of this repository's control stack. The modules are already separate and talk through two interface packages: `arise_llm_app_msgs` (clients to app) and `arise_arm_interfaces` (app to robot). The second is only part of a contract: service names, the meaning of each command and its risk are still written in the app's code and prompt. Making the app reusable means completing that side, with this repository as its first user. The chosen direction separates two roles that `llm_app` mixes today: it stays the interpreter, and each robot capability becomes a small skill with its own description. ROS4HRI, the standard ARISE uses, already defines the description format and several of the skills needed here.
 
 The misread phrases and stop problems in findings 1 and 2 are real, but the author does not consider them the priority now.
 
 **How this was produced.** Seven reviewers read the code. All seven worked from the original framing, in which partner reuse was a main goal; their findings were first reweighed for an in-house priority, then the author set the contract as the central topic. "The contract" section was written after the review and no reviewer has checked it. The code was read, not run. Statements marked *inference* follow from reading and have not been reproduced.
 
-**Path conventions.** Paths are relative to `ros2_ws/src/`, except `docs/`, which is at the repository root. `LLM/` means `arise_llm_app/arise_llm_app/`. `GAC/` means `generic_arm_controller/generic_arm_controller/`.
+**Path conventions.** Paths are relative to `ros2_ws/src/`, except `docs/`, which is at the repository root. `LLM/` means `arise_llm_app/arise_llm_app/`. `GAC/` means `arise_arm_controller/arise_arm_controller/`.
 
 ## Analysis
 
@@ -36,7 +36,7 @@ The misread phrases and stop problems in findings 1 and 2 are real, but the auth
 
 **What chat can and cannot replace.** The chat saves the pose the arm is already in. Something else must bring it there:
 
-- On the real FR3, the operator can guide the arm by hand. Teach mode can be switched from chat; `fr3_real` is the only profile that supports it (`generic_arm_controller/config/robots/fr3_real.yaml:50-55`).
+- On the real FR3, the operator can guide the arm by hand. Teach mode can be switched from chat; `fr3_real` is the only profile that supports it (`arise_arm_controller/config/robots/fr3_real.yaml:50-55`).
 - In simulation, `goto_cube` does it from a terminal. It reads the cube pose from Gazebo and stands in for hand-guiding (`docs/demo-pick-sim.md:47`).
 
 So much of the terminal typing in the demos comes from moving the simulated arm, which better language understanding does not remove. The cabinet demo also recommends services over the LLM: "same result every time" (`docs/demo-pick-sim.md:183`).
@@ -99,11 +99,11 @@ It does not replace this app as it stands, but it could replace the part that tu
 #### Today's contract: two interfaces, one incomplete
 
 ```
-chat, voice, gestures --[arise_llm_app_msgs]--> llm_app --[generic_arm_interfaces + std_srvs]--> generic_arm_controller
+chat, voice, gestures --[arise_llm_app_msgs]--> llm_app --[arise_arm_interfaces + std_srvs]--> arise_arm_controller
 ```
 
 - **Clients to app: in place.** `arise_llm_app_msgs/action/LlmApp.action` carries text or a JSON intent, and three clients already use it. The names and fields of the JSON intents are not formally defined there.
-- **App to robot: partial.** `generic_arm_interfaces` defines two message types, `SavePose` and `GripperCommand`. Run, clear, re-lock, stop and teach mode use the generic `Trigger` and `SetBool` types, so only their names, written in the code, say what they do.
+- **App to robot: partial.** `arise_arm_interfaces` defines two message types, `SavePose` and `GripperCommand`. Run, clear, re-lock, stop and teach mode use the generic `Trigger` and `SetBool` types, so only their names, written in the code, say what they do.
 
 What the robot side must match today:
 
@@ -139,7 +139,7 @@ The ROS4HRI manifest for each skill, plus a few extra fields. For the gripper as
   "description": "Open, close or move the gripper now.",
   "interface": "service",
   "default_interface_path": "/gripper/command",
-  "datatype": "generic_arm_interfaces/srv/GripperCommand",
+  "datatype": "arise_arm_interfaces/srv/GripperCommand",
   "functional_domains": ["manipulation"],
   "parameters": {"in": [
     {"name": "command", "type": "string", "required": true, "values": ["open", "close", "move"]},
@@ -167,7 +167,7 @@ For now, the robot's stack, as accepted with the plan below. The alternative is 
 |---|---|---|
 | A partner must provide | Save, replay and clear, plus gripper control | Move to a pose, gripper control, and reading the current pose |
 | Work in this repository | Smallest: existing services are declared as they are | Larger: storage, replay, marker-relative poses and stop move into the app or a new node |
-| Main drawback | A partner without a recorder must build one or adopt `generic_arm_controller` | Duplicates tested replay logic in `GAC/sequence.py` |
+| Main drawback | A partner without a recorder must build one or adopt `arise_arm_controller` | Duplicates tested replay logic in `GAC/sequence.py` |
 | Fit with "only declare, do not touch the app" | Only for stacks that already record routines | For more robots |
 
 #### How to prove it is reusable
@@ -281,7 +281,7 @@ Pattern names come from the EGM catalog. Each is a suggestion, not a decision.
 - **Speed and memory.** A voice command resolved by the LLM takes about 5-7 s. The more accurate Whisper `small` does not fit beside Mistral and Gazebo on a 6 GB GPU (`docs/demo-pick-sim.md:102-107`).
 - **Local model.** There is no usage fee, but each model or prompt change needs a regression test on real phrases in both languages.
 - **Physical limits.** Joint speed and step limits exist in all three robot profiles. Reviewers found no workspace or collision check in the motion path. Adding motion by chat would increase reliance on the operator.
-- **Submodules.** Routine storage and replay are in `generic_arm_controller`, so most routine work spans two repositories.
+- **Submodules.** Routine storage and replay are in `arise_arm_controller`, so most routine work spans two repositories.
 
 ### Ideal Final Result
 
@@ -330,7 +330,7 @@ All options except the last were raised by review and are undecided. They can be
 | **F. Menu, form or terminal script instead of language** | Exact values; no misreading; useful baseline | Not hands-free; a script remains a terminal | Raised by review; undecided |
 | **G. Separate module with its own executor** | Clean boundary for reuse | Duplicates replay, locking and stop logic | Raised by review; undecided |
 | **H. Declared contract with generic calls** | Meets the author's main goal; fewer edits per command here too | No real second user yet; some partners still need an adapter | Chosen by author; based on ROS4HRI manifests |
-| **J. Complete `generic_arm_interfaces` as the fixed contract:** every robot offers the same services | Builds on what exists; simplest app; keyword rules keep working | Partners write an adapter, which is more than declaring; a new kind of command still means editing the app | Raised after review; not chosen as the end goal |
+| **J. Complete `arise_arm_interfaces` as the fixed contract:** every robot offers the same services | Builds on what exists; simplest app; keyword rules keep working | Partners write an adapter, which is more than declaring; a new kind of command still means editing the app | Raised after review; not chosen as the end goal |
 | **K. Build on VulcanAI** | Maintained by eProsima; tools, validation and Ollama support exist | Beta; tools are Python code; no confirmation or ranges found; plans more than wanted | Raised after review; compare before stage 2 |
 | **I. Autonomous planning or failure recovery** | None sought | Outside the purpose: the module helps a person create routines | Rejected by author |
 

@@ -11,11 +11,11 @@ def generate_launch_description():
     Un solo comando per accendere un braccio.
 
     Sim/controller Gazebo (questo package) + IK/FK/gripper/task
-    (generic_arm_controller), selezionati entrambi dallo stesso argomento robot:=.
+    (arise_arm_controller), selezionati entrambi dallo stesso argomento robot:=.
 
     Richiede che esistano, con lo stesso nome robot:
       - arm_gz_bringup/launch/<robot>.launch.py      (bringup Gazebo)
-      - generic_arm_controller/config/robots/<robot>.yaml (profilo di controllo)
+      - arise_arm_controller/config/robots/<robot>.yaml (profilo di controllo)
 
     Esempio:
       ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3 enable_llm:=false
@@ -25,7 +25,7 @@ def generate_launch_description():
         'robot', default_value='ur10e',
         description=(
             'Robot da avviare - seleziona sia arm_gz_bringup/launch/<robot>.launch.py '
-            'sia generic_arm_controller/config/robots/<robot>.yaml.'
+            'sia arise_arm_controller/config/robots/<robot>.yaml.'
         ),
     )
     enable_realsense_arg = DeclareLaunchArgument('enable_realsense', default_value='false')
@@ -95,7 +95,7 @@ def generate_launch_description():
 
     controller_bringup = IncludeLaunchDescription(
         PathJoinSubstitution([
-            FindPackageShare('generic_arm_controller'), 'launch',
+            FindPackageShare('arise_arm_controller'), 'launch',
             'robot_vision_ik_traj_setup.launch.py',
         ]),
         launch_arguments={

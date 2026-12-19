@@ -72,7 +72,7 @@ RUN curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.19 sh
 # ("numpy.dtype size changed") in qualsiasi nodo Python che importa scipy
 # (es. arise_handeye, che usa scipy.spatial.transform.Rotation).
 # pin (Pinocchio for the Python nodes) is pinned like robotpkg's Pinocchio below, so a rebuild
-# doesn't change the IK library under generic_arm_controller.
+# doesn't change the IK library under arise_arm_controller.
 RUN pip install --no-cache-dir ollama==0.6.3 pin==4.1.0 openai-whisper==20240930 torch==2.12.1 \
     sounddevice==0.5.6 pyaudio==0.2.14 numpy==2.2.6 scipy==1.15.3 librosa==0.11.0 rpk==5.7.0 \
     setuptools==58.2.0
@@ -121,7 +121,7 @@ RUN echo "deb [arch=amd64] http://robotpkg.openrobots.org/packages/debian/pub $(
 
 # NOTA: nessuna ENV globale verso /opt/openrobots qui (né PYTHONPATH né LD_LIBRARY_PATH).
 # robotpkg-pinocchio (bindings Python compilati contro NumPy 1.x, .so C++ propri) e il pacchetto
-# pip "pin" (usato da generic_arm_controller, compatibile NumPy 2.x) forniscono ENTRAMBI una
+# pip "pin" (usato da arise_arm_controller, compatibile NumPy 2.x) forniscono ENTRAMBI una
 # libpinocchio: se /opt/openrobots finisce nel LD_LIBRARY_PATH/PYTHONPATH di default del
 # container, quello di robotpkg vince per QUALSIASI processo (anche i nodi Python UR/FR3 già
 # funzionanti) causando segfault/symbol mismatch. Le variabili servono solo al build C++ di

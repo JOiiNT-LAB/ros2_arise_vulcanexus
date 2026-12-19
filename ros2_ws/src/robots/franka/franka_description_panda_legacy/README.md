@@ -18,7 +18,7 @@ profilo Gazebo `fr3.yaml`) non può generare quel naming: l'argomento
 link/joint, e non esiste alcuna definizione robot `panda` in quel submodule.
 
 Questo pacchetto locale (non-submodule) colma il divario: è usato **solo**
-dal profilo `generic_arm_controller/config/robots/fr3_real.yaml`, per
+dal profilo `arise_arm_controller/config/robots/fr3_real.yaml`, per
 costruire il modello cinematico (Pinocchio, IK/FK) che deve combaciare col
 naming dei giunti pubblicato dal bring-up reale su `/joint_states`.
 

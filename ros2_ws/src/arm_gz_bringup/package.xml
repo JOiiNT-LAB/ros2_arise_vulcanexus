@@ -19,7 +19,7 @@
   <exec_depend>ros_gz_bridge</exec_depend>
 
   <!-- launch/bringup.launch.py -->
-  <exec_depend>generic_arm_controller</exec_depend>
+  <exec_depend>arise_arm_controller</exec_depend>
   <exec_depend>arise_llm_app</exec_depend>
   <exec_depend>arise_hand_gestures</exec_depend>
 

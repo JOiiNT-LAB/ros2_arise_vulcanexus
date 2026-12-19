@@ -20,7 +20,7 @@
 All profiles use `/joint_trajectory_controller/follow_joint_trajectory`,
 `trajectory_duration: 3.0`, `max_joint_speed: 1.0` rad/s and `max_joint_step_rad: 3.14`.
 The full list of profile fields and which node reads them is in the
-[`generic_arm_controller` README](../ros2_ws/src/arise_arm_controller/README.md#robot-profile-reference).
+[`arise_arm_controller` README](../ros2_ws/src/arise_arm_controller/README.md#robot-profile-reference).
 
 **FR3: poses are taken at the flange**, not at the fingertips (`panda_hand_tcp` is never
 published in the real robot's TF), so a pose is about 10 cm above the fingertip. Sim and real
@@ -107,13 +107,13 @@ fight the new ones.
    `empty_camera.sdf`, spawns the robot, its `joint_state_broadcaster` and a
    `joint_trajectory_controller`, and bridges the camera. Start from `ur10e.launch.py` or
    `fr3.launch.py`, and expect driver-specific quirks like the FR3 ones above.
-3. **Profile**: `generic_arm_controller/config/robots/<robot>.yaml`, copied from the closest
+3. **Profile**: `arise_arm_controller/config/robots/<robot>.yaml`, copied from the closest
    existing one. Check `base_frame`, `end_effector_frame`, `joint_names` and
    `action_server_name` against the live robot (`ros2 run tf2_ros tf2_echo <base> <ee>`,
    `ros2 action list`), and set `max_joint_speed`/`max_joint_step_rad` for the arm.
 4. **Hand-eye**: a `hand_eye_transform_<robot>.yaml`, or `hand_eye_tf_from_urdf: true` if the
    camera is in the robot model. Without one of the two the launch aborts.
-5. Rebuild `arm_gz_bringup` and `generic_arm_controller`, then
+5. Rebuild `arm_gz_bringup` and `arise_arm_controller`, then
    `ros2 launch arm_gz_bringup bringup.launch.py robot:=<robot>`.
 6. Run the [validation tutorial](validation-tutorial.md) with poses reachable by the new arm.
 

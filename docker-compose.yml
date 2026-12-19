@@ -52,7 +52,7 @@ services:
       # Già impostato anche in /etc/bash.bashrc dal Dockerfile, ma esplicitato qui
       # perché deve combaciare col PC real-time del Franka reale (bring-up
       # franka_ros2 v0.1.8, LAN condivisa) affinché la DDS discovery funzioni
-      # tra le due macchine - vedi generic_arm_controller/config/robots/fr3_real.yaml.
+      # tra le due macchine - vedi arise_arm_controller/config/robots/fr3_real.yaml.
       - ROS_DOMAIN_ID=30
       # Gazebo (ign-transport) discovery between the GUI and the server does not work with
       # host networking here: without this the Gazebo window stays empty forever.

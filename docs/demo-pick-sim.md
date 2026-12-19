@@ -53,7 +53,7 @@ Pieces:
 - `models/grasp_cube`: 6 cm cube with ArUco `ARUCO_MIP_36h12` id 26 (5 cm) on top;
 - `scripts/sim_grasp.py`, `scripts/goto_cube.py`;
 - the DetachableJoint in `urdf/fr3_camera.gazebo.xacro`;
-- sim time: `/clock` bridge in `fr3.launch.py` and `use_sim_time` in `generic_arm_controller/config/robots/fr3.yaml`.
+- sim time: `/clock` bridge in `fr3.launch.py` and `use_sim_time` in `arise_arm_controller/config/robots/fr3.yaml`.
 
 ## A. Cube in Gazebo
 
@@ -222,12 +222,12 @@ ros2 run rqt_image_view rqt_image_view /aruco_markers/result &
 Use the services: no LLM, microphone or webcam, same result every time. In the commands terminal:
 
 ```bash
-save_base()   { ros2 service call /save_pose generic_arm_interfaces/srv/SavePose \
+save_base()   { ros2 service call /save_pose arise_arm_interfaces/srv/SavePose \
                   "{save_mode: 0, task_name: '$1', reference_frame: ''}"; }
-save_marker() { ros2 service call /save_pose generic_arm_interfaces/srv/SavePose \
+save_marker() { ros2 service call /save_pose arise_arm_interfaces/srv/SavePose \
                   "{save_mode: 1, task_name: '$1', reference_frame: 'aruco_marker_$2'}"; }
-grip()        { ros2 service call /gripper/command generic_arm_interfaces/srv/GripperCommand "{command: '$1'}" \
-                && ros2 service call /save_gripper_action generic_arm_interfaces/srv/GripperCommand "{command: '$1'}"; }
+grip()        { ros2 service call /gripper/command arise_arm_interfaces/srv/GripperCommand "{command: '$1'}" \
+                && ros2 service call /save_gripper_action arise_arm_interfaces/srv/GripperCommand "{command: '$1'}"; }
 ```
 
 `save_base NAME`, `save_marker NAME ID` (ID = 26, 31..35), `grip open|close` (moves and records).

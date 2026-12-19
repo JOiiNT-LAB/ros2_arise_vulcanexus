@@ -7,8 +7,8 @@ by the same amount. This page ties together the three packages involved.
 | Step | Tool | Package |
 |---|---|---|
 | Solve the calibration | `hand_eye_calibration_node` | [`arise_handeye`](../ros2_ws/src/vision/arise_handeye/README.md) |
-| Record a test capture, score calibrations | `capture_hand_eye`, `evaluate_hand_eye` | [`generic_arm_controller`](../ros2_ws/src/arise_arm_controller/README.md#hand-eye-tools) |
-| Install the result for a robot | `install_hand_eye` | [`generic_arm_controller`](../ros2_ws/src/arise_arm_controller/README.md#hand-eye-tools) |
+| Record a test capture, score calibrations | `capture_hand_eye`, `evaluate_hand_eye` | [`arise_arm_controller`](../ros2_ws/src/arise_arm_controller/README.md#hand-eye-tools) |
+| Install the result for a robot | `install_hand_eye` | [`arise_arm_controller`](../ros2_ws/src/arise_arm_controller/README.md#hand-eye-tools) |
 
 - [Where the calibration lives](#where-the-calibration-lives)
 - [Workflow](#workflow)
@@ -19,7 +19,7 @@ by the same amount. This page ties together the three packages involved.
 
 | File | Role |
 |---|---|
-| `ros2_ws/src/arise_arm_controller/generic_arm_controller/calibration_results/hand_eye_transform_<robot>.yaml` | **the one in use**, tracked in git, published as a static TF by `robot_vision_ik_traj_setup.launch.py`. Missing file → the launch aborts with `FileNotFoundError` |
+| `ros2_ws/src/arise_arm_controller/arise_arm_controller/calibration_results/hand_eye_transform_<robot>.yaml` | **the one in use**, tracked in git, published as a static TF by `robot_vision_ik_traj_setup.launch.py`. Missing file → the launch aborts with `FileNotFoundError` |
 | `ros2_ws/calibration_results/hand_eye_calibration_ws_results.yaml` | latest result written by the calibration node (not in use until installed) |
 | `ros2_ws/calibration_results/captures/*.json` | test captures for `evaluate_hand_eye` |
 | `ros2_ws/calibration_results/history/` | backups made by `install_hand_eye` |
@@ -64,8 +64,8 @@ Record the fixed marker while the arm moves around it (by hand or through
 without installing them:
 
 ```bash
-ros2 run generic_arm_controller capture_hand_eye --robot fr3_real            # ~40 s, writes captures/<robot>_<date>.json
-ros2 run generic_arm_controller evaluate_hand_eye --capture <capture.json> --robot fr3_real \
+ros2 run arise_arm_controller capture_hand_eye --robot fr3_real            # ~40 s, writes captures/<robot>_<date>.json
+ros2 run arise_arm_controller evaluate_hand_eye --capture <capture.json> --robot fr3_real \
   ros2_ws/calibration_results/hand_eye_calibration_ws_results.yaml [--fit --write-fit best.yaml]
 ```
 
@@ -75,8 +75,8 @@ calibration the capture data can support.
 ### 3. Install
 
 ```bash
-ros2 run generic_arm_controller install_hand_eye --robot fr3_real --dry-run   # show the change only
-ros2 run generic_arm_controller install_hand_eye --robot fr3_real             # [--from file.yaml]
+ros2 run arise_arm_controller install_hand_eye --robot fr3_real --dry-run   # show the change only
+ros2 run arise_arm_controller install_hand_eye --robot fr3_real             # [--from file.yaml]
 ```
 
 It checks the frames, refuses changes larger than 100 mm / 20° unless `--force`, backs up the

@@ -5,7 +5,7 @@
   Wraps franka_gazebo_bringup's franka_arm.gazebo.xacro (arm + hand + ros2_control) and adds
   camera_link, fixed to the flange with the hand-eye calibration of the real FR3, read from
   the same YAML the control stack uses (hand_eye_transform_fr3_real.yaml): recalibrate the real
-  robot, rebuild generic_arm_controller, and the simulated camera follows.
+  robot, rebuild arise_arm_controller, and the simulated camera follows.
 
   The calibration is expressed from panda_link8 (the real robot's legacy naming); fr3_link8 is
   the same flange frame, so the numbers are reused as they are. camera_link is the RealSense
@@ -15,7 +15,7 @@
 
   <xacro:arg name="robot_type" default="fr3"/>
   <xacro:arg name="hand_eye_file"
-             default="$(find generic_arm_controller)/calibration_results/hand_eye_transform_fr3_real.yaml"/>
+             default="$(find arise_arm_controller)/calibration_results/hand_eye_transform_fr3_real.yaml"/>
 
   <xacro:include filename="$(find franka_gazebo_bringup)/urdf/franka_arm.gazebo.xacro"/>
 

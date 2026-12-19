@@ -12,7 +12,7 @@
 | Kind | Packages | Edit? |
 |---|---|---|
 | In-repo packages | `arm_gz_bringup`, `robots/franka/franka_description_panda_legacy` | yes, commit here |
-| Own submodules (JOiiNT-LAB) | `arise_arm_controller` (packages `generic_arm_controller`, `generic_arm_interfaces`), `arise_llm_app` (packages `arise_llm_app`, `arise_llm_app_msgs`), `arise_object_locator` (with `arise_object_locator_msgs`), `arise_operator_web`, `arise_hand_gestures`, `vision/arise_handeye`, `grippers/qb_softhand/qb_softhand_ros2`, `grippers/qb_softhand/softhand_industry` | yes, [submodule workflow](#working-with-submodules) |
+| Own submodules (JOiiNT-LAB) | `arise_arm_controller` (packages `arise_arm_controller`, `arise_arm_interfaces`), `arise_llm_app` (packages `arise_llm_app`, `arise_llm_app_msgs`), `arise_object_locator` (with `arise_object_locator_msgs`), `arise_operator_web`, `arise_hand_gestures`, `vision/arise_handeye`, `grippers/qb_softhand/qb_softhand_ros2`, `grippers/qb_softhand/softhand_industry` | yes, [submodule workflow](#working-with-submodules) |
 | Own forks (LeoPits) | `vision/aruco_ros` (of pal-robotics) | yes, submodule workflow; keep the diff from upstream small |
 | Upstream | everything else under `robots/`, `grippers/`, `vision/`, `hri/` (UR, Franka, OnRobot, Robotiq, `serial`, RealSense, ros4hri, `launch_pal`) | **no**: don't modify; if a change is unavoidable, fork it first |
 
@@ -31,7 +31,7 @@ git push
 
 cd ../../..                                     # back in this repo
 git add ros2_ws/src/arise_arm_controller      # record the new commit
-git commit -m "Bump generic_arm_controller: describe the change"
+git commit -m "Bump arise_arm_controller: describe the change"
 ```
 
 Push the submodule **before** pushing the bump, otherwise others get a pointer to a commit that
@@ -56,13 +56,13 @@ submodule and on purpose, never on the whole tree (upstream drivers are pinned f
   git submodule add <url> ros2_ws/src/<robots|grippers|vision|hri>/<vendor>/<name>
   ```
 - **In-house package**: flat under `ros2_ws/src/<name>`. If other projects should reuse it,
-  make it its own repository and add it as a submodule, like `generic_arm_controller`.
+  make it its own repository and add it as a submodule, like `arise_arm_controller`.
 - **New robot**: [robots-and-simulation.md](robots-and-simulation.md#adding-a-new-robot). It is
   configuration, not code.
-- **New command for chat, voice and gestures**: declare the service as a `<skill>` in `generic_arm_interfaces/package.xml`
-  and as `<implements>` in `generic_arm_controller/package.xml`; `llm_app` needs no change
+- **New command for chat, voice and gestures**: declare the service as a `<skill>` in `arise_arm_interfaces/package.xml`
+  and as `<implements>` in `arise_arm_controller/package.xml`; `llm_app` needs no change
   ([how](../ros2_ws/src/arise_llm_app/arise_llm_app/README.md#adding-a-robot-skill)).
-- **New service between packages**: in `generic_arm_interfaces`, so clients don't depend on the
+- **New service between packages**: in `arise_arm_interfaces`, so clients don't depend on the
   server package.
 
 ## Conventions
@@ -78,8 +78,8 @@ submodule and on purpose, never on the whole tree (upstream drivers are pinned f
 ## Tests
 
 ```bash
-colcon test --packages-select generic_arm_controller --pytest-args -p no:anyio && colcon test-result --verbose
-python3 -m pytest -p no:anyio src/arise_arm_controller/generic_arm_controller/test/test_ik_safety.py     # a single file
+colcon test --packages-select arise_arm_controller --pytest-args -p no:anyio && colcon test-result --verbose
+python3 -m pytest -p no:anyio src/arise_arm_controller/arise_arm_controller/test/test_ik_safety.py     # a single file
 ```
 
 `-p no:anyio`: the pip `anyio` (pulled in by `httpx` for Ollama) ships a pytest plugin too new
@@ -101,7 +101,7 @@ The `franka_bringup`, `franka_gripper` and `franka_gazebo_bringup` launch tests 
 robot or a running Gazebo and fail otherwise.
 
 Besides the ament linters (flake8, pep257, copyright), unit tests cover the pure-logic modules:
-`generic_arm_controller` (`test_ik_safety.py`, `test_hand_eye.py`, `test_teach_mode.py`),
+`arise_arm_controller` (`test_ik_safety.py`, `test_hand_eye.py`, `test_teach_mode.py`),
 `llm_app` (`test_intent_classifier.py`, `test_ollama_client.py`, `test_service_dispatch.py`) and
 `arise_hand_gestures` (`test_image_conversion.py`, `test_gesture_labels.py`, `test_gesture_filter.py`,
 `test_command_mapping.py`, all passing the linters too). For anything that moves the robot, run the

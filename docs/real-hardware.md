@@ -4,7 +4,7 @@ On a real robot the vendor driver runs on its own, and this workspace starts **o
 stack**, directly (no Gazebo):
 
 ```bash
-ros2 launch generic_arm_controller robot_vision_ik_traj_setup.launch.py robot:=<profile> [enable_realsense:=true]
+ros2 launch arise_arm_controller robot_vision_ik_traj_setup.launch.py robot:=<profile> [enable_realsense:=true]
 ```
 
 Language and gesture control are not part of it. Start them in other terminals when needed:
@@ -60,7 +60,7 @@ Things to know before you start:
    ```
 4. **Start the control stack**:
    ```bash
-   ros2 launch generic_arm_controller robot_vision_ik_traj_setup.launch.py robot:=fr3_real enable_realsense:=true
+   ros2 launch arise_arm_controller robot_vision_ik_traj_setup.launch.py robot:=fr3_real enable_realsense:=true
    ```
 5. **Optional, chat, voice and gestures**: `ros2 launch arise_llm_app llm_app.launch.py`, see the top of
    this page.
@@ -99,7 +99,7 @@ ros2 launch ur_robot_driver ur_control.launch.py \
   ur_type:=ur10e robot_ip:=192.168.56.100 launch_rviz:=true \
   initial_joint_controller:=joint_trajectory_controller
 # start the External Control program on the pendant, then:
-ros2 launch generic_arm_controller robot_vision_ik_traj_setup.launch.py robot:=ur10e enable_realsense:=true
+ros2 launch arise_arm_controller robot_vision_ik_traj_setup.launch.py robot:=ur10e enable_realsense:=true
 ```
 
 > The `ur10e` profile sends goals to `/joint_trajectory_controller/follow_joint_trajectory`.

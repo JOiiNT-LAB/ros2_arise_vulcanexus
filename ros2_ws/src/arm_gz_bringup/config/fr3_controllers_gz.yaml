@@ -39,7 +39,7 @@ joint_trajectory_controller:
       fr3_joint7: {p: 2.0, d: 0.5, i: 0.0}
 
 # Franka Hand in Gazebo: control_msgs/GripperCommand action /franka_gripper/gripper_cmd, used by
-# gripper_node (franka_hand_gripper_action in generic_arm_controller/config/robots/fr3.yaml).
+# gripper_node (franka_hand_gripper_action in arise_arm_controller/config/robots/fr3.yaml).
 # Upstream franka_gazebo_bringup exposes fr3_finger_joint1 (fr3_finger_joint2 mimics it) but
 # starts no controller for it. Effort + PID for the same reason as the arm above. The goal is
 # the joint position, one finger = half the opening (0.04 m open), the same convention as
