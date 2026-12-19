@@ -38,7 +38,7 @@ docker exec -it arise_v2 bash
 ```
 
 The first container start downloads the `gemma4:12b` model for the LLM interface (several GB,
-stored in the `ollama_models` Docker volume, so only once per checkout folder).
+stored in the `arise_ollama_models` Docker volume, shared with ARISE v1, so only once).
 
 Third-party packages released for Jazzy (UR, OnRobot, Robotiq, RealSense, ArUco, ros2_control,
 `gz_ros2_control`, Pinocchio, ...) come from apt, not from submodules. Only our modules,
@@ -97,7 +97,7 @@ Wipe `build_jazzy/ install_jazzy/ log_jazzy/` only when a build is really stuck.
 | `COLCON_DEFAULTS_FILE`, `COLCON_LOG_PATH` | the `_jazzy` build folders and package skips above |
 | `OGRE_RTT_MODE`, `MESA_GL*_OVERRIDE` | rendering for RViz/Gazebo in the container |
 | PulseAudio socket mounts | microphone for the voice interface |
-| `ollama_models` volume | LLM model cache, survives container re-creation and stays out of git |
+| `arise_ollama_models`, `arise_sam3_models` volumes | model caches, shared with v1: survive container re-creation and stay out of git |
 | `entrypoint_jazzy.sh` | starts `ollama serve` (log in `/tmp/ollama.log`), pulls `gemma4:12b` (or `LLM_APP_MODEL`) if missing, sources ROS, `sunrise_msgs` and `install_jazzy` |
 
 ## Day-to-day container commands

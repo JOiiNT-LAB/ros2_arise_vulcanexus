@@ -1,4 +1,5 @@
 version: "3.9"
+name: arise_v2
 
 services:
   # ARISE v2: ROS 2 Jazzy + Gazebo Harmonic (Dockerfile.jazzy). ARISE v1 (Humble) is branch main.
@@ -91,6 +92,9 @@ services:
       service: sam3
     profiles: [vision]
 
+# Model caches, shared with ARISE v1 (same names there): downloaded once.
 volumes:
   ollama_models:
+    name: arise_ollama_models
   sam3_models:
+    name: arise_sam3_models
