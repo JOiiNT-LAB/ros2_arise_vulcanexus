@@ -13,23 +13,10 @@ Symptom → cause → fix. Package-specific problems are also in the package REA
 
 ## Container and build
 
-### A Python node crashes on `import pinocchio` (v1 only)
-Segfault or undefined-symbol error in `fk_node` / `ik_trajectory_node`. **Cause**: robotpkg's
-`/opt/openrobots` is in `PYTHONPATH` or `LD_LIBRARY_PATH` and shadows the pip `pin` package.
-**Fix** (in the shell that launches):
-```bash
-export PYTHONPATH=$(echo $PYTHONPATH | tr ':' '\n' | grep -v openrobots | paste -sd:)
-export LD_LIBRARY_PATH=$(echo $LD_LIBRARY_PATH | tr ':' '\n' | grep -v openrobots | paste -sd:)
-```
-and remove it from wherever it was made permanent. It belongs only in the full-build command,
-see `docs/installation.md` on `main`.
-
-### `import cv2` / `cv_bridge` / `matplotlib` fails with "compiled using NumPy 1.x"
-The apt `python3-opencv`, `cv_bridge` and `python3-matplotlib` are built for NumPy 1.x, and the
-container has NumPy 2.x (needed by `pin`). The image installs pip `opencv-contrib-python` and
-`matplotlib`, which shadow the apt ones; `cv_bridge` has no pip replacement, so new Python code
-should decode `sensor_msgs/Image` itself (see `arise_hand_gestures/image_conversion.py`). Never
-downgrade NumPy to fix it: that breaks Pinocchio.
+### Something asks for a newer NumPy
+Don't upgrade it. The image keeps Ubuntu's NumPy 1.26 (`/etc/pip-constraints.txt`) because
+`ros-jazzy-pinocchio`, `cv_bridge` and SciPy are built for it; pip packages are pinned to versions
+that accept it (see `Dockerfile.jazzy`).
 
 ### Full build fails on a Franka package
 v2 has no `/opt/openrobots` (Pinocchio and `libfranka` come from packages in the image). A

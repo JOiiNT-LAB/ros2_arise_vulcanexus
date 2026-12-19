@@ -10,7 +10,6 @@ at `/home/rosuser/ros2_ws`, so you edit files on the host and build/run them in 
 
 - [Prerequisites](#prerequisites)
 - [First setup](#first-setup)
-- [v1 and v2 on the same machine](#v1-and-v2-on-the-same-machine)
 - [Building the workspace](#building-the-workspace)
 - [What the container does for you](#what-the-container-does-for-you)
 - [Day-to-day container commands](#day-to-day-container-commands)
@@ -32,14 +31,11 @@ git clone -b arise-v2 https://github.com/JOiiNT-LAB/ros2_arise_vulcanexus.git ro
 cd ros2_arise_v2
 git submodule update --init --recursive
 
-docker compose --profile jazzy build ros2_jazzy   # image ros2_arise:v3, takes a while
+docker compose build          # image ros2_arise:v3, takes a while
 xhost +local:docker
-docker compose --profile jazzy up -d ros2_jazzy   # container ros2_jazzy_vulcanexus_v3
+docker compose up -d          # container ros2_jazzy_vulcanexus_v3
 docker exec -it ros2_jazzy_vulcanexus_v3 bash
 ```
-
-Always name the service: `docker-compose.yml` still contains the v1 service `ros2_humble`, and a
-bare `docker compose up -d` would start it too.
 
 The first container start downloads the `gemma4:12b` model for the LLM interface (several GB,
 stored in the `ollama_models` Docker volume, so only once per checkout folder).
@@ -50,21 +46,13 @@ Third-party packages released for Jazzy (UR, OnRobot, Robotiq, RealSense, ArUco,
 SoftHand, OnRobot and Robotiq are not installed in v2 yet; their code in this repository and in
 the modules is kept for later.
 
-## v1 and v2 on the same machine
+## ARISE v1
 
-Keep two checkouts of the same repository, one per branch:
-
-| | v1 | v2 |
-|---|---|---|
-| Folder (convention) | `ros2_arise_vulcanexus` | `ros2_arise_v2` |
-| Branch | `main` | `arise-v2` |
-| Container | `ros2_humble_vulcanexus_v2` | `ros2_jazzy_vulcanexus_v3` |
-| Build folders | `build/ install/ log/` | `build_jazzy/ install_jazzy/ log_jazzy/` |
-
-Both containers use `network_mode: host` and `ROS_DOMAIN_ID=30`: with both stacks running, their
-nodes see each other. Run one at a time, or give a simulation its own domain
-(`ROS_DOMAIN_ID=77`; **30 is also the real FR3's**). Both containers start Ollama on port 11434:
-only the first one started gets it, and the other one's LLM interface uses that one.
+ARISE v1 is branch `main`, frozen at tag `v1.0.0`; keep it in its own checkout (by convention
+`ros2_arise_vulcanexus`, this one `ros2_arise_v2`). Don't run the v1 and v2 containers together:
+both use the host network, `ROS_DOMAIN_ID=30` and Ollama's port 11434, so their nodes would see
+each other. For a simulation next to anything else, use its own domain (`ROS_DOMAIN_ID=77`;
+**30 is also the real FR3's**).
 
 ## Building the workspace
 
@@ -82,8 +70,7 @@ colcon build
 source install_jazzy/setup.bash
 ```
 
-Unlike v1 there is no `/opt/openrobots` and no scoped export: Pinocchio is the apt
-`ros-jazzy-pinocchio`, used by both the C++ and the Python nodes.
+Pinocchio is the apt `ros-jazzy-pinocchio`, used by both the C++ and the Python nodes.
 
 The in-house packages are Python: with `--symlink-install` most edits need no rebuild at all,
 only new files, new entry points or changed `setup.py`/`package.xml` do.
@@ -116,8 +103,8 @@ Wipe `build_jazzy/ install_jazzy/ log_jazzy/` only when a build is really stuck.
 ## Day-to-day container commands
 
 ```bash
-docker compose --profile jazzy up -d ros2_jazzy        # start
-docker compose stop ros2_jazzy                         # stop
+docker compose up -d                                   # start
+docker compose stop                                    # stop
 docker restart ros2_jazzy_vulcanexus_v3                # clean slate: kills every ROS node
 docker exec -it ros2_jazzy_vulcanexus_v3 bash          # shell
 docker logs -f ros2_jazzy_vulcanexus_v3                # entrypoint/Ollama output

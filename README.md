@@ -17,7 +17,7 @@ in Docker) that drives several robotic arms
 through **one robot-agnostic control stack**: Cartesian motion through Pinocchio IK, teaching
 and replaying pose sequences (relative to the robot base or to an ArUco marker), grippers, RealSense +
 ArUco vision, and a natural-language interface on a local LLM. ARISE v1 (ROS 2 Humble) is branch
-`main`, tag `v1.0.0`; the two can live side by side ([how](docs/installation.md#v1-and-v2-on-the-same-machine)).
+`main`, frozen at tag `v1.0.0` ([v1 and v2 on one machine](docs/installation.md#arise-v1)).
 
 **One launch argument, `robot:=<name>`, selects everything**: simulation or real hardware,
 kinematics, frames, gripper. Moving from one arm to another, or from Gazebo to the real robot,
@@ -44,9 +44,9 @@ Requirements: Linux with Docker, Docker Compose and an X server (details in
 git clone -b arise-v2 https://github.com/JOiiNT-LAB/ros2_arise_vulcanexus.git ros2_arise_v2
 cd ros2_arise_v2
 git submodule update --init --recursive
-docker compose --profile jazzy build ros2_jazzy
+docker compose build
 xhost +local:docker
-docker compose --profile jazzy up -d ros2_jazzy
+docker compose up -d
 docker exec -it ros2_jazzy_vulcanexus_v3 bash
 ```
 
@@ -144,9 +144,8 @@ follows its own `arise-v2` branch; `main` is ARISE v1 (tag `v1.0.0`).
 ## Repository layout
 
 ```
-├── Dockerfile.jazzy, entrypoint_jazzy.sh          v2 container (see docs/installation.md)
-├── Dockerfile, entrypoint.sh                       v1 container (Humble), kept for reference
-├── docker-compose.yml                              both: service ros2_jazzy (v2), ros2_humble (v1)
+├── Dockerfile.jazzy, entrypoint_jazzy.sh,
+│   docker-compose.yml                              container (see docs/installation.md)
 ├── docs/                                           project documentation
 └── ros2_ws/
     ├── colcon_defaults.yaml         build folders *_jazzy, franka_ros2 packages skipped
