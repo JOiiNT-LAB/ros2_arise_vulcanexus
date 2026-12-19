@@ -53,7 +53,7 @@
   <!-- Gripper ros2_control: usa IgnitionSystem per Ignition Gazebo -->
   <ros2_control name="RobotiqGripperHardware" type="system">
     <hardware>
-      <plugin>ign_ros2_control/IgnitionSystem</plugin>
+      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
     </hardware>
     <joint name="robotiq_85_left_knuckle_joint">
       <command_interface name="position" />

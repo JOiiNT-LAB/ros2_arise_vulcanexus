@@ -5,12 +5,12 @@ Launch files that bring up one arm in simulation. `bringup.launch.py` is the sin
 
 ## Interface
 - `bringup.launch.py`: `generate_launch_description()` [bringup.launch.py:generate_launch_description].
-  - Arguments: `robot` (default `ur10e`), `enable_realsense` (false), `enable_qb` (false), `enable_llm` (true), `enable_gestures` (false), `open_chat` (false), `rviz` (false), `world` (`empty_camera.sdf`), `simulator` (`gazebo`; `isaac` for fr3).
+  - Arguments: `robot` (default `fr3`), `enable_realsense` (false), `enable_qb` (false), `enable_llm` (true), `enable_gestures` (false), `open_chat` (false), `rviz` (false), `world` (`empty_camera.sdf`), `simulator` (`gazebo`; `isaac` for fr3).
   - Includes `launch/<robot>.launch.py` with `rviz`, `world`, `simulator`, and `arise_arm_controller/launch/robot_vision_ik_traj_setup.launch.py` with `robot`, `enable_realsense` and `enable_qb`. Then, after 3 s, `arise_llm_app/launch/llm_app.launch.py` (`enable_llm`) and `arise_hand_gestures/launch/hand_gestures.launch.py` (`enable_gestures`). Note that `rviz`, `world` and `simulator` are fr3-only: `ur10e.launch.py` declares none of them and hardcodes `worlds/empty_camera.sdf` via `world_file` [bringup.launch.py:50-69, ur10e.launch.py:13,20].
   - With `open_chat:=true`, runs `terminator -x bash -c "... ros2 run arise_llm_app chatlive"` after an 8 s `TimerAction`.
 - `fr3.launch.py`: `generate_launch_description()` [fr3.launch.py:generate_launch_description].
   - Arguments: `gz_gui` (true), `rviz` (false), `world` (`empty_camera.sdf`), `simulator` (`gazebo` | `isaac`).
-  - Helpers: `_world_file` (name in `worlds/` or full path), `_gazebo` (runs `ign gazebo <world> -r [-s] --force-version 6`), `_robot_state_publisher` (processes `urdf/fr3_camera.gazebo.xacro`).
+  - Helpers: `_world_file` (name in `worlds/` or full path), `_gazebo` (runs `gz sim <world> -r [-s]`), `_robot_state_publisher` (processes `urdf/fr3_camera.gazebo.xacro`).
   - Starts: Gazebo, `robot_state_publisher`, `ros_gz_sim create`, controller spawners (`joint_state_broadcaster`, `joint_trajectory_controller`, `franka_gripper`), `camera_bridge`, `sim_bridge`, `sim_grasp`, `panda_link0_alias`, optional `rviz2`.
 - `fr3_camera.launch.py`: includes `fr3.launch.py` with `rviz:=true` [fr3_camera.launch.py:generate_launch_description].
 - `ur10e.launch.py`: argument `ur_type` (`ur10e`); includes `ur_simulation_gz/launch/ur_sim_control.launch.py` with `arm_gz_bringup` description/config and `worlds/empty_camera.sdf`; spawns `robotiq_gripper_controller` after 8 s and a camera bridge [ur10e.launch.py:generate_launch_description].

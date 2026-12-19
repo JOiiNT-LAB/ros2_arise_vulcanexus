@@ -25,8 +25,8 @@ def _gazebo(context):
     """
     Start Gazebo without a shell in between, so it stops with the launch.
 
-    ros_gz_sim's gz_sim.launch.py runs `ruby ign gazebo` through /bin/sh: on shutdown the
-    launch's SIGINT only reaches the shell and Gazebo keeps running. Sent to `ign gazebo`
+    ros_gz_sim's gz_sim.launch.py runs `ruby gz sim` through /bin/sh: on shutdown the
+    launch's SIGINT only reaches the shell and Gazebo keeps running. Sent to `gz sim`
     itself, SIGINT also stops its server and GUI processes. No pkill either: the container
     shares the host's PID namespace, so a pkill by name also hits other launches' Gazebo.
     The environment is the one gz_sim.launch.py builds (its GazeboRosPaths helper).
@@ -39,17 +39,18 @@ def _gazebo(context):
     model_paths, plugin_paths = gz_sim.GazeboRosPaths.get_paths()
 
     ld_library_path = os.environ.get('LD_LIBRARY_PATH', '')
-    env = {}
-    for var in ('GZ_SIM_SYSTEM_PLUGIN_PATH', 'IGN_GAZEBO_SYSTEM_PLUGIN_PATH'):
-        env[var] = os.pathsep.join([os.environ.get(var, ''), ld_library_path, plugin_paths])
-    for var in ('GZ_SIM_RESOURCE_PATH', 'IGN_GAZEBO_RESOURCE_PATH'):
-        env[var] = os.pathsep.join([os.environ.get(var, ''), model_paths])
+    env = {
+        'GZ_SIM_SYSTEM_PLUGIN_PATH': os.pathsep.join(
+            [os.environ.get('GZ_SIM_SYSTEM_PLUGIN_PATH', ''), ld_library_path, plugin_paths]),
+        'GZ_SIM_RESOURCE_PATH': os.pathsep.join(
+            [os.environ.get('GZ_SIM_RESOURCE_PATH', ''), model_paths]),
+    }
 
     args = [_world_file(context), '-r']
     if LaunchConfiguration('gz_gui').perform(context) != 'true':
         args.append('-s')
     return [ExecuteProcess(
-        cmd=['ign', 'gazebo', *args, '--force-version', '6'],
+        cmd=['gz', 'sim', *args],
         name='gazebo',
         additional_env=env,
         output='screen',
@@ -65,7 +66,9 @@ def _robot_state_publisher(context):
         'hand': 'true',
         'gazebo': 'true',
         'ee_id': 'franka_hand',
-        'gazebo_effort': 'true',
+        # Position control: on Jazzy franka_gazebo_hardware (effort + gravity compensation) fails
+        # with the apt ros2_control ("Failed to build the gravity compensation model").
+        'gazebo_effort': 'false',
     }).toxml()
     return [Node(
         package='robot_state_publisher',
@@ -86,7 +89,7 @@ def generate_launch_description():
     defaults (/camera/camera/color/...) work unchanged, and the base frame is also published
     as panda_link0 (the real robot's name) so poses saved on the real FR3 can be replayed here.
 
-    Needs IGN_IP=127.0.0.1 in this container, otherwise the Gazebo GUI never sees its server
+    Needs GZ_IP=127.0.0.1 in this container, otherwise the Gazebo GUI never sees its server
     (docker-compose.yml sets it).
     """
     gz_gui_arg = DeclareLaunchArgument(
@@ -135,7 +138,6 @@ def generate_launch_description():
         package='controller_manager', executable='spawner',
         arguments=[
             'joint_trajectory_controller',
-            '--controller-type', 'joint_trajectory_controller/JointTrajectoryController',
             '--param-file',
             PathJoinSubstitution([FindPackageShare('arm_gz_bringup'), 'config',
                                   'fr3_controllers_gz.yaml']),
@@ -149,7 +151,6 @@ def generate_launch_description():
         package='controller_manager', executable='spawner',
         arguments=[
             'franka_gripper',
-            '--controller-type', 'effort_controllers/GripperActionController',
             '--param-file',
             PathJoinSubstitution([FindPackageShare('arm_gz_bringup'), 'config',
                                   'fr3_controllers_gz.yaml']),
@@ -162,9 +163,9 @@ def generate_launch_description():
     camera_bridge = Node(
         package='ros_gz_bridge', executable='parameter_bridge',
         arguments=[
-            '/camera_sensor/image@sensor_msgs/msg/Image[ignition.msgs.Image',
-            '/camera_sensor/depth_image@sensor_msgs/msg/Image[ignition.msgs.Image',
-            '/camera_sensor/camera_info@sensor_msgs/msg/CameraInfo[ignition.msgs.CameraInfo',
+            '/camera_sensor/image@sensor_msgs/msg/Image[gz.msgs.Image',
+            '/camera_sensor/depth_image@sensor_msgs/msg/Image[gz.msgs.Image',
+            '/camera_sensor/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo',
         ],
         remappings=[
             ('/camera_sensor/image', '/camera/camera/color/image_raw'),
@@ -181,17 +182,17 @@ def generate_launch_description():
     # (use_sim_time in config/robots/fr3.yaml). Pick demo: grasp attach/detach commands to the
     # FR3's DetachableJoint, and the poses of the moving models (the cube) in the world frame
     # (= fr3_link0) as a TFMessage on /sim/model_poses: one transform per model, child_frame_id
-    # = model name. Not on /tf, which must stay the robot's. Only pick_demo.sdf publishes it.
+    # = model name (the grasp_cube PosePublisher). Not on /tf, which must stay the robot's.
     sim_bridge = Node(
         package='ros_gz_bridge', executable='parameter_bridge', name='sim_bridge',
         arguments=[
-            '/clock@rosgraph_msgs/msg/Clock[ignition.msgs.Clock',
-            '/fr3/grasp/attach@std_msgs/msg/Empty]ignition.msgs.Empty',
-            '/fr3/grasp/detach@std_msgs/msg/Empty]ignition.msgs.Empty',
-            '/fr3/finger_joint2/cmd_pos@std_msgs/msg/Float64]ignition.msgs.Double',
-            '/world/pick_demo/dynamic_pose/info@tf2_msgs/msg/TFMessage[ignition.msgs.Pose_V',
+            '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
+            '/fr3/grasp/attach@std_msgs/msg/Empty]gz.msgs.Empty',
+            '/fr3/grasp/detach@std_msgs/msg/Empty]gz.msgs.Empty',
+            '/fr3/finger_joint2/cmd_pos@std_msgs/msg/Float64]gz.msgs.Double',
+            '/model/grasp_cube/pose@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V',
         ],
-        remappings=[('/world/pick_demo/dynamic_pose/info', '/sim/model_poses')],
+        remappings=[('/model/grasp_cube/pose', '/sim/model_poses')],
         output='screen',
         condition=gazebo_only,
     )

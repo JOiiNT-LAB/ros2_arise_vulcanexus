@@ -1,8 +1,8 @@
-# Il tipo di controller viene passato dal launch file via spawner --controller-type
-# (franka_gazebo_bringup non permette di aggiungerlo alla config iniziale del controller_manager,
-# che è baked-in nell'xacro): qui solo i parametri del controller stesso.
+# Passed to the spawner with --param-file (franka_gazebo_bringup's controller_manager config is
+# baked into its xacro): on Jazzy the spawner reads each controller's type from here.
 joint_trajectory_controller:
   ros__parameters:
+    type: joint_trajectory_controller/JointTrajectoryController
     joints:
       - fr3_joint1
       - fr3_joint2
@@ -11,12 +11,11 @@ joint_trajectory_controller:
       - fr3_joint5
       - fr3_joint6
       - fr3_joint7
+    # Position: gz_ros2_control's GazeboSimSystem applies it on Harmonic (on Fortress it did not,
+    # gz_ros2_control#343, hence effort + PID in v1), and Franka's effort plugin does not start
+    # with the apt ros2_control on Jazzy (see launch/fr3.launch.py).
     command_interfaces:
-      # command_interface "position"/"velocity" di gz_ros2_control non applica il comando alla
-      # fisica in questa sim (bug noto upstream, vedi franka_arm.ros2_control.xacro:40-42 /
-      # https://github.com/ros-controls/gz_ros2_control/issues/343) -> serve "effort", con PID
-      # sotto (franka_gazebo_hardware fa già la gravity compensation, qui solo il tracking).
-      - effort
+      - position
     state_interfaces:
       - position
       - velocity
@@ -26,31 +25,19 @@ joint_trajectory_controller:
     constraints:
       stopped_velocity_tolerance: 0.2
       goal_time: 0.0
-    gains:
-      # Punto di partenza per l'ordine di grandezza: guadagni impedance FR3 già usati da Franka
-      # in franka_gazebo_bringup/config/franka_gazebo_controllers.yaml (joint_impedance_example_controller,
-      # k_gains/d_gains) - da tarare per iterazione, non sono direttamente gli stessi PID.
-      fr3_joint1: {p: 24.0, d: 2.0, i: 0.0}
-      fr3_joint2: {p: 24.0, d: 2.0, i: 0.0}
-      fr3_joint3: {p: 24.0, d: 2.0, i: 0.0}
-      fr3_joint4: {p: 24.0, d: 1.0, i: 0.0}
-      fr3_joint5: {p: 10.0, d: 1.0, i: 0.0}
-      fr3_joint6: {p: 6.0, d: 1.0, i: 0.0}
-      fr3_joint7: {p: 2.0, d: 0.5, i: 0.0}
 
 # Franka Hand in Gazebo: control_msgs/GripperCommand action /franka_gripper/gripper_cmd, used by
 # gripper_node (franka_hand_gripper_action in arise_arm_controller/config/robots/fr3.yaml).
 # Upstream franka_gazebo_bringup exposes fr3_finger_joint1 (fr3_finger_joint2 mimics it) but
-# starts no controller for it. Effort + PID for the same reason as the arm above. The goal is
+# starts no controller for it. Position, like the arm above. The goal is
 # the joint position, one finger = half the opening (0.04 m open), the same convention as
 # franka_gripper's GripperCommand. allow_stalling: closing on an object counts as a success.
 franka_gripper:
   ros__parameters:
+    type: position_controllers/GripperActionController
     joint: fr3_finger_joint1
     goal_tolerance: 0.002
     allow_stalling: true
     stall_timeout: 0.5
     stall_velocity_threshold: 0.001
     max_effort: 20.0
-    gains:
-      fr3_finger_joint1: {p: 200.0, d: 2.0, i: 0.0}

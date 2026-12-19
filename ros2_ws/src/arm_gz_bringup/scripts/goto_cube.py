@@ -165,8 +165,8 @@ def move_cube(x, y, yaw_deg, name=CUBE):
         return False
     req = (f'name: "{CUBE}", position: {{x: {x}, y: {y}, z: {TABLE_CUBE_Z}}}, '
            f'orientation: {{z: {math.sin(yaw / 2)}, w: {math.cos(yaw / 2)}}}')
-    cmd = ['ign', 'service', '-s', f'/world/{WORLD}/set_pose',
-           '--reqtype', 'ignition.msgs.Pose', '--reptype', 'ignition.msgs.Boolean',
+    cmd = ['gz', 'service', '-s', f'/world/{WORLD}/set_pose',
+           '--reqtype', 'gz.msgs.Pose', '--reptype', 'gz.msgs.Boolean',
            '--timeout', '2000', '--req', req]
     out = subprocess.run(cmd, capture_output=True, text=True)
     ok = out.returncode == 0 and 'true' in out.stdout

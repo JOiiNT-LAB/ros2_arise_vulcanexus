@@ -54,8 +54,8 @@ def generate_launch_description():
         package="ros_gz_bridge",
         executable="parameter_bridge",
         arguments=[
-            "/camera_sensor/image_raw@sensor_msgs/msg/Image[ignition.msgs.Image",
-            "/camera_sensor/camera_info@sensor_msgs/msg/CameraInfo[ignition.msgs.CameraInfo",
+            "/camera_sensor/image_raw@sensor_msgs/msg/Image[gz.msgs.Image",
+            "/camera_sensor/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo",
         ],
         remappings=[
             ("/camera_sensor/image_raw", "/camera_sensor/realsense_camera/image_raw"),

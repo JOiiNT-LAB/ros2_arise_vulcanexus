@@ -22,7 +22,7 @@ def generate_launch_description():
       ros2 launch arm_gz_bringup bringup.launch.py robot:=ur10e open_chat:=true
     """
     robot_arg = DeclareLaunchArgument(
-        'robot', default_value='ur10e',
+        'robot', default_value='fr3',
         description=(
             'Robot da avviare - seleziona sia arm_gz_bringup/launch/<robot>.launch.py '
             'sia arise_arm_controller/config/robots/<robot>.yaml.'
@@ -138,7 +138,7 @@ def generate_launch_description():
                 # con virgolette annidate (ExecuteProcess non passa per una shell qui).
                 cmd=[
                     'terminator', '-x', 'bash', '-c',
-                    'source /home/rosuser/ros2_ws/install/setup.bash '
+                    'source /home/rosuser/ros2_ws/install_jazzy/setup.bash '
                     '&& ros2 run arise_llm_app chatlive; exec bash',
                 ],
                 output='screen',

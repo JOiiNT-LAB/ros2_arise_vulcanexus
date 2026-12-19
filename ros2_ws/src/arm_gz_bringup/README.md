@@ -17,7 +17,7 @@ Non-code resources installed to `share/arm_gz_bringup`: `urdf/`, `config/` (`fr3
 - Adding a robot `X` needs `launch/X.launch.py` and `arise_arm_controller/config/robots/X.yaml` [launch/bringup.launch.py].
 
 ## Global Side Effects
-- Launches Gazebo (`ign gazebo`), ros2_control controller spawners, `ros_gz_bridge` bridges, optional RViz and terminator [launch/fr3.launch.py, launch/bringup.launch.py].
+- Launches Gazebo Harmonic (`gz sim`), ros2_control controller spawners, `ros_gz_bridge` bridges, optional RViz and terminator [launch/fr3.launch.py, launch/bringup.launch.py].
 - Publishes arm targets on `/target_cartesian_pose` and attach/detach commands on `/fr3/grasp/{attach,detach}` [scripts/].
 - May teleport objects via `/sim/set_model_poses` (Isaac) or `ign service set_pose` (Gazebo) [scripts/goto_cube.py:move_cube].
 
