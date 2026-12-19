@@ -2,7 +2,7 @@
 
 Symptom → cause → fix. Package-specific problems are also in the package READMEs
 ([`generic_arm_controller`](../ros2_ws/src/arise_arm_controller/README.md#troubleshooting),
-[`llm_app`](../ros2_ws/src/arise_llm_app/llm_app/README.md), [`arise_handeye`](../ros2_ws/src/vision/arise_handeye/README.md)).
+[`llm_app`](../ros2_ws/src/arise_llm_app/arise_llm_app/README.md), [`arise_handeye`](../ros2_ws/src/vision/arise_handeye/README.md)).
 
 - [Container and build](#container-and-build)
 - [Launch and nodes](#launch-and-nodes)
@@ -61,7 +61,7 @@ robot model, set `hand_eye_tf_from_urdf: true` in the profile.
 ### `llm_app` can't reach the services / Ollama
 `llm_app` starts 3 s after the control nodes; on a slow machine the services may not be up yet.
 Ollama is started by the entrypoint: check `/tmp/ollama.log` and `ollama list` (needs `gemma4:12b`, or the model in `LLM_APP_MODEL`).
-More in the [`llm_app` README](../ros2_ws/src/arise_llm_app/llm_app/README.md).
+More in the [`llm_app` README](../ros2_ws/src/arise_llm_app/arise_llm_app/README.md).
 
 ## Gazebo and RViz
 
@@ -123,7 +123,7 @@ Check the chain one step at a time ([gesture-control.md](gesture-control.md)):
 `ros2 topic echo /humans/bodies/operator/gesture` while showing a gesture (detector; with
 `publish_debug_image:=true` look at `/hand_gesture_detector/debug_image`), then
 `ros2 topic echo /gesture_commander/state` (commander). `FAILED: ... skill not available` means
-`llm_app` is not running (`enable_llm:=true` in simulation, `ros2 launch llm_app llm_app.launch.py`
+`llm_app` is not running (`enable_llm:=true` in simulation, `ros2 launch arise_llm_app llm_app.launch.py`
 on a real robot). A gesture is ignored while a command runs, and the
 risky ones only arm: confirm with 🤟 within 3 s. `FileNotFoundError: Gesture model not found`:
 the image predates the gesture support, rebuild it.

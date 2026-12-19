@@ -80,7 +80,7 @@ The in-house packages are Python: with `--symlink-install` most edits need no re
 only new files, new entry points or changed `setup.py`/`package.xml` do.
 
 ```bash
-colcon build --symlink-install --packages-select generic_arm_controller llm_app arise_hand_gestures
+colcon build --symlink-install --packages-select generic_arm_controller arise_llm_app arise_hand_gestures
 ```
 
 ### Useful options

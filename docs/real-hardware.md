@@ -10,7 +10,7 @@ ros2 launch generic_arm_controller robot_vision_ik_traj_setup.launch.py robot:=<
 Language and gesture control are not part of it. Start them in other terminals when needed:
 
 ```bash
-ros2 launch llm_app llm_app.launch.py               # chat and voice
+ros2 launch arise_llm_app llm_app.launch.py               # chat and voice
 ros2 launch arise_hand_gestures hand_gestures.launch.py   # webcam gestures, needs llm_app
 ```
 
@@ -62,7 +62,7 @@ Things to know before you start:
    ```bash
    ros2 launch generic_arm_controller robot_vision_ik_traj_setup.launch.py robot:=fr3_real enable_realsense:=true
    ```
-5. **Optional, chat, voice and gestures**: `ros2 launch llm_app llm_app.launch.py`, see the top of
+5. **Optional, chat, voice and gestures**: `ros2 launch arise_llm_app llm_app.launch.py`, see the top of
    this page.
 6. **Optional, RViz**: the real `/robot_description` references meshes this machine doesn't
    have; this publishes a local copy on a separate topic and opens RViz on it:

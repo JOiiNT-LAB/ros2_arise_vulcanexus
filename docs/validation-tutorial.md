@@ -99,7 +99,7 @@ ros2 service call /clear_saved_poses std_srvs/srv/Trigger "{}"
 Start the stack without `enable_llm:=false`, then:
 
 ```bash
-ros2 run llm_app chatlive
+ros2 run arise_llm_app chatlive
 ```
 ```
 Prompt >>> save current position

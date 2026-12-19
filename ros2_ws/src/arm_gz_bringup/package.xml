@@ -20,7 +20,7 @@
 
   <!-- launch/bringup.launch.py -->
   <exec_depend>generic_arm_controller</exec_depend>
-  <exec_depend>llm_app</exec_depend>
+  <exec_depend>arise_llm_app</exec_depend>
   <exec_depend>arise_hand_gestures</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>

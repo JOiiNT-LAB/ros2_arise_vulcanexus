@@ -76,7 +76,7 @@ ros2 service call /save_pose generic_arm_interfaces/srv/SavePose "{save_mode: 0,
 ros2 service call /execute_saved_tasks std_srvs/srv/Trigger "{}"
 
 # or talk to it
-ros2 run llm_app chatlive
+ros2 run arise_llm_app chatlive
 ```
 
 `ros2 run generic_arm_controller validate_pipeline --base-frame fr3_link0 --pose1 0.3,0.0,0.5 --pose2 0.3,0.0,0.3`
@@ -133,7 +133,7 @@ Details: [docs/architecture.md](docs/architecture.md).
     ├── src/
     │   ├── arm_gz_bringup/          per-robot Gazebo bringup + bringup.launch.py
     │   ├── generic_arm_controller/  robot-agnostic control stack           (submodule)
-    │   ├── llm_app/                 natural-language interface + its action llm_app_skill_msgs (submodule)
+    │   ├── arise_llm_app/           natural-language interface + its action arise_llm_app_msgs (submodule)
     │   ├── task_result/             taught sequences (runtime JSON, not a package)
     │   ├── robots/  grippers/  vision/  hri/   drivers and descriptions, mostly third-party
     ├── calibration_results/         hand-eye results, test captures, backups
@@ -145,7 +145,7 @@ Code ownership (the URL in `.gitmodules` is the reference):
 | | Packages |
 |---|---|
 | In this repo | `arm_gz_bringup`, `robots/franka/franka_description_panda_legacy` |
-| Own submodules (JOiiNT-LAB) | `arise_arm_controller` (packages `generic_arm_controller`, `generic_arm_interfaces`), `arise_llm_app` (packages `llm_app`, `llm_app_skill_msgs`), `arise_object_locator` (with `arise_object_locator_msgs`), `arise_operator_web`, `arise_hand_gestures`, `vision/arise_handeye`, `grippers/qb_softhand/qb_softhand_ros2`, `grippers/qb_softhand/softhand_industry`* |
+| Own submodules (JOiiNT-LAB) | `arise_arm_controller` (packages `generic_arm_controller`, `generic_arm_interfaces`), `arise_llm_app` (packages `arise_llm_app`, `arise_llm_app_msgs`), `arise_object_locator` (with `arise_object_locator_msgs`), `arise_operator_web`, `arise_hand_gestures`, `vision/arise_handeye`, `grippers/qb_softhand/qb_softhand_ros2`, `grippers/qb_softhand/softhand_industry`* |
 | Own forks (LeoPits) | `vision/aruco_ros` (pal-robotics) |
 | Upstream, don't modify | UR: `Universal_Robots_ROS2_Description`, `Universal_Robots_ROS2_GZ_Simulation`, `ur_robot_driver`* · Franka: `franka_description`, `franka_ros2`, `libfranka` · Grippers: `onrobot_description`, `onrobot_driver`, `ros2_robotiq_gripper`, `serial` · Vision: `realsense-ros` (pinned 4.58.2) · HRI: `hri_msgs`, `hri_rviz`, `std_skills`, `launch_pal`, `hri_actions_msgs`*, `human_description`* |
 

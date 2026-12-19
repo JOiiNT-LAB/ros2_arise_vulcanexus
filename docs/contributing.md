@@ -12,7 +12,7 @@
 | Kind | Packages | Edit? |
 |---|---|---|
 | In-repo packages | `arm_gz_bringup`, `robots/franka/franka_description_panda_legacy` | yes, commit here |
-| Own submodules (JOiiNT-LAB) | `arise_arm_controller` (packages `generic_arm_controller`, `generic_arm_interfaces`), `arise_llm_app` (packages `llm_app`, `llm_app_skill_msgs`), `arise_object_locator` (with `arise_object_locator_msgs`), `arise_operator_web`, `arise_hand_gestures`, `vision/arise_handeye`, `grippers/qb_softhand/qb_softhand_ros2`, `grippers/qb_softhand/softhand_industry` | yes, [submodule workflow](#working-with-submodules) |
+| Own submodules (JOiiNT-LAB) | `arise_arm_controller` (packages `generic_arm_controller`, `generic_arm_interfaces`), `arise_llm_app` (packages `arise_llm_app`, `arise_llm_app_msgs`), `arise_object_locator` (with `arise_object_locator_msgs`), `arise_operator_web`, `arise_hand_gestures`, `vision/arise_handeye`, `grippers/qb_softhand/qb_softhand_ros2`, `grippers/qb_softhand/softhand_industry` | yes, [submodule workflow](#working-with-submodules) |
 | Own forks (LeoPits) | `vision/aruco_ros` (of pal-robotics) | yes, submodule workflow; keep the diff from upstream small |
 | Upstream | everything else under `robots/`, `grippers/`, `vision/`, `hri/` (UR, Franka, OnRobot, Robotiq, `serial`, RealSense, ros4hri, `launch_pal`) | **no**: don't modify; if a change is unavoidable, fork it first |
 
@@ -61,7 +61,7 @@ submodule and on purpose, never on the whole tree (upstream drivers are pinned f
   configuration, not code.
 - **New command for chat, voice and gestures**: declare the service as a `<skill>` in `generic_arm_interfaces/package.xml`
   and as `<implements>` in `generic_arm_controller/package.xml`; `llm_app` needs no change
-  ([how](../ros2_ws/src/arise_llm_app/llm_app/README.md#adding-a-robot-skill)).
+  ([how](../ros2_ws/src/arise_llm_app/arise_llm_app/README.md#adding-a-robot-skill)).
 - **New service between packages**: in `generic_arm_interfaces`, so clients don't depend on the
   server package.
 

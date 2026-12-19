@@ -35,7 +35,7 @@ webcam ─► v4l2_camera ─► hand_gesture_detector ─► /humans/bodies/ope
 ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3 enable_gestures:=true
 # real robot, one terminal each: control stack, llm_app, gestures
 ros2 launch generic_arm_controller robot_vision_ik_traj_setup.launch.py robot:=fr3_real
-ros2 launch llm_app llm_app.launch.py
+ros2 launch arise_llm_app llm_app.launch.py
 ros2 launch arise_hand_gestures hand_gestures.launch.py
 # tuning: nothing is sent, the hand skeleton is published for rqt_image_view
 ros2 launch arise_hand_gestures hand_gestures.launch.py dry_run:=true publish_debug_image:=true

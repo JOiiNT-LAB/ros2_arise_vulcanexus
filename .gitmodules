@@ -109,7 +109,7 @@
 # submodule for independent versioning/history - stays flat at
 # ros2_ws/src/, not nested under a vendor category).
 # One repository per module, each with its own interface package inside:
-# arise_arm_controller (+ generic_arm_interfaces), arise_llm_app (+ llm_app_skill_msgs).
+# arise_arm_controller (+ generic_arm_interfaces), arise_llm_app (+ arise_llm_app_msgs).
 # ============================================================
 [submodule "ros2_ws/src/generic_arm_controller"]
 	path = ros2_ws/src/arise_arm_controller

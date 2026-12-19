@@ -52,7 +52,7 @@ def generate_launch_description():
     open_chat_arg = DeclareLaunchArgument(
         'open_chat', default_value='false',
         description=(
-            'Se true, apre automaticamente "ros2 run llm_app chatlive" in una nuova '
+            'Se true, apre automaticamente "ros2 run arise_llm_app chatlive" in una nuova '
             'finestra terminator (richiede X11/DISPLAY, come RViz/Gazebo - vedi '
             'xhost +local:docker). Ha senso solo con enable_llm:=true (default).'
         ),
@@ -115,7 +115,7 @@ def generate_launch_description():
             condition=IfCondition(LaunchConfiguration(enable)),
         )
         for package, launch_file, enable in (
-            ('llm_app', 'llm_app.launch.py', 'enable_llm'),
+            ('arise_llm_app', 'llm_app.launch.py', 'enable_llm'),
             ('arise_hand_gestures', 'hand_gestures.launch.py', 'enable_gestures'),
             ('arise_operator_web', 'arise_operator_web.launch.py', 'enable_web'))
     ]
@@ -139,7 +139,7 @@ def generate_launch_description():
                 cmd=[
                     'terminator', '-x', 'bash', '-c',
                     'source /home/rosuser/ros2_ws/install/setup.bash '
-                    '&& ros2 run llm_app chatlive; exec bash',
+                    '&& ros2 run arise_llm_app chatlive; exec bash',
                 ],
                 output='screen',
                 condition=IfCondition(LaunchConfiguration('open_chat')),

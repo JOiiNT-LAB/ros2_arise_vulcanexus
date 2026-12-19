@@ -11,13 +11,13 @@
 
 **Priority (set by the author).** The central problem is the contract: what someone must provide so that `llm_app` can command their robot without changes to the app. Other ARISE partners should be able to reuse it, although none does today. The work is done in-house.
 
-**Answer in short.** The app is already mostly independent of the robot arm, but not of this repository's control stack. The modules are already separate and talk through two interface packages: `llm_app_skill_msgs` (clients to app) and `generic_arm_interfaces` (app to robot). The second is only part of a contract: service names, the meaning of each command and its risk are still written in the app's code and prompt. Making the app reusable means completing that side, with this repository as its first user. The chosen direction separates two roles that `llm_app` mixes today: it stays the interpreter, and each robot capability becomes a small skill with its own description. ROS4HRI, the standard ARISE uses, already defines the description format and several of the skills needed here.
+**Answer in short.** The app is already mostly independent of the robot arm, but not of this repository's control stack. The modules are already separate and talk through two interface packages: `arise_llm_app_msgs` (clients to app) and `generic_arm_interfaces` (app to robot). The second is only part of a contract: service names, the meaning of each command and its risk are still written in the app's code and prompt. Making the app reusable means completing that side, with this repository as its first user. The chosen direction separates two roles that `llm_app` mixes today: it stays the interpreter, and each robot capability becomes a small skill with its own description. ROS4HRI, the standard ARISE uses, already defines the description format and several of the skills needed here.
 
 The misread phrases and stop problems in findings 1 and 2 are real, but the author does not consider them the priority now.
 
 **How this was produced.** Seven reviewers read the code. All seven worked from the original framing, in which partner reuse was a main goal; their findings were first reweighed for an in-house priority, then the author set the contract as the central topic. "The contract" section was written after the review and no reviewer has checked it. The code was read, not run. Statements marked *inference* follow from reading and have not been reproduced.
 
-**Path conventions.** Paths are relative to `ros2_ws/src/`, except `docs/`, which is at the repository root. `LLM/` means `llm_app/llm_app/`. `GAC/` means `generic_arm_controller/generic_arm_controller/`.
+**Path conventions.** Paths are relative to `ros2_ws/src/`, except `docs/`, which is at the repository root. `LLM/` means `arise_llm_app/arise_llm_app/`. `GAC/` means `generic_arm_controller/generic_arm_controller/`.
 
 ## Analysis
 
@@ -45,7 +45,7 @@ So much of the terminal typing in the demos comes from moving the simulated arm,
 
 #### What is wrong with the present skill
 
-`llm_app` is described as one skill whose input is a free string (`llm_app_skill_msgs/package.xml:43-63`). It looks able to do anything, while in fact it accepts nine commands that are listed only in the code and the prompt. The interpreter is described as the skill; the real capabilities behind it are not described at all.
+`llm_app` is described as one skill whose input is a free string (`arise_llm_app_msgs/package.xml:43-63`). It looks able to do anything, while in fact it accepts nine commands that are listed only in the code and the prompt. The interpreter is described as the skill; the real capabilities behind it are not described at all.
 
 ```
 today:   clients -> llm_app (one "skill", commands hidden inside) -> services
@@ -99,10 +99,10 @@ It does not replace this app as it stands, but it could replace the part that tu
 #### Today's contract: two interfaces, one incomplete
 
 ```
-chat, voice, gestures --[llm_app_skill_msgs]--> llm_app --[generic_arm_interfaces + std_srvs]--> generic_arm_controller
+chat, voice, gestures --[arise_llm_app_msgs]--> llm_app --[generic_arm_interfaces + std_srvs]--> generic_arm_controller
 ```
 
-- **Clients to app: in place.** `llm_app_skill_msgs/action/LlmApp.action` carries text or a JSON intent, and three clients already use it. The names and fields of the JSON intents are not formally defined there.
+- **Clients to app: in place.** `arise_llm_app_msgs/action/LlmApp.action` carries text or a JSON intent, and three clients already use it. The names and fields of the JSON intents are not formally defined there.
 - **App to robot: partial.** `generic_arm_interfaces` defines two message types, `SavePose` and `GripperCommand`. Run, clear, re-lock, stop and teach mode use the generic `Trigger` and `SetBool` types, so only their names, written in the code, say what they do.
 
 What the robot side must match today:

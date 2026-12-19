@@ -80,7 +80,7 @@ the hand, ready.` and `LLM gemma4:12b loaded`.
 **Terminal 2: the chat.**
 
 ```bash
-ros2 run llm_app chatlive
+ros2 run arise_llm_app chatlive
 ```
 
 **Terminal 3: camera view and arm moves.** The camera window stays open on its own. Keep it
@@ -95,7 +95,7 @@ ros2 run rqt_image_view rqt_image_view /hand_gesture_detector/debug_image &   # 
 time with a short pause after it. They go to the same skill as the chat.
 
 ```bash
-ros2 run llm_app Voice_command_node --ros-args -p language:=it
+ros2 run arise_llm_app Voice_command_node --ros-args -p language:=it
 ```
 
 - `language:=it` is required: the default is English.

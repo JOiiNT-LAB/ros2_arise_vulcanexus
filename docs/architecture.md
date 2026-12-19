@@ -115,7 +115,7 @@ The commands are the skills the robot's packages declare: for this stack save po
 action, gripper, execute tasks, clear poses, re-lock marker, teach mode and stop, in the `package.xml` of
 `generic_arm_interfaces`. Only `system_status` is built into `llm_app`. There is **no** "go to x, y, z" intent: Cartesian
 moves only go through `/target_cartesian_pose`. Details:
-[`llm_app` README](../ros2_ws/src/arise_llm_app/llm_app/README.md); how another robot connects:
+[`llm_app` README](../ros2_ws/src/arise_llm_app/arise_llm_app/README.md); how another robot connects:
 [the contract](../ros2_ws/src/arise_llm_app/README.md#the-contract).
 
 Hand gestures ([gesture-control.md](gesture-control.md)) are another front-end of the same skill:
@@ -129,7 +129,7 @@ that move the arm.
 generic_arm_interfaces  (srv: SavePose, GripperCommand + the skill declarations)
    ▲                ┊
    │ server         ┊ read at run time, like those of any other robot
-generic_arm_controller   llm_app ◄── arise_hand_gestures   (action /skill/llm_app, llm_app_skill_msgs)
+generic_arm_controller   llm_app ◄── arise_hand_gestures   (action /skill/llm_app, arise_llm_app_msgs)
    ▲                        ▲              ▲
    └────────────────────────┴──────────────┴── arm_gz_bringup starts all three (simulation)
 ```
