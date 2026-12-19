@@ -140,6 +140,9 @@ services:
       # host networking here: without this the Gazebo window stays empty forever.
       - IGN_IP=127.0.0.1
       - GZ_IP=127.0.0.1
+      # Plain `colcon build` / `colcon test` here = build_jazzy/install_jazzy/log_jazzy
+      - COLCON_DEFAULTS_FILE=/home/rosuser/ros2_ws/colcon_defaults.yaml
+      - COLCON_LOG_PATH=/home/rosuser/ros2_ws/log_jazzy
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
       - ./ros2_ws:/home/rosuser/ros2_ws

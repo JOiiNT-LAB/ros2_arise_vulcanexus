@@ -49,6 +49,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ros-jazzy-vision-opencv ros-jazzy-image-transport ros-jazzy-image-view ros-jazzy-v4l2-camera \
     ros-jazzy-hri-msgs ros-jazzy-hri-actions-msgs ros-jazzy-human-description ros-jazzy-launch-pal \
     ros-jazzy-moveit-msgs ros-jazzy-diagnostic-updater \
+    # Build dependencies of the franka_ros2 v3.6.2 packages we build (see ros2_ws/colcon_defaults.yaml)
+    ros-jazzy-ament-cmake-clang-format ros-jazzy-ament-cmake-clang-tidy ros-jazzy-srdfdom \
+    ros-jazzy-hardware-interface-testing ros-jazzy-realsense2-description ros-jazzy-moveit-core \
     && rm -rf /var/lib/apt/lists/*
 
 # libfranka from Franka's own release (.deb for Ubuntu 24.04), checked against its sha256.

@@ -1,0 +1,14 @@
+# Read by colcon through COLCON_DEFAULTS_FILE (docker-compose.yml, service ros2_jazzy): a plain
+# `colcon build` / `colcon test` in the Jazzy container uses build_jazzy/install_jazzy.
+build:
+  build-base: build_jazzy
+  install-base: install_jazzy
+  symlink-install: true
+  # franka_ros2 parts ARISE does not use (Spine, vision kit, MoveIt configs, mobile FR3 Duo, smoke
+  # tests, franka_bringup = real-robot bring-up, it runs on the RT PC): their dependencies are not
+  # in the image. franka_mobile* and franka_example_controllers stay: franka_gazebo_bringup needs them.
+  packages-skip-regex: &skip ["franka_spine_.*", "franka_vision_and_manipulation_kit", ".*_moveit_config", "mobile_fr3_duo_.*", "franka_smoke_tests", "franka_bringup", "franka_ros2"]
+test:
+  build-base: build_jazzy
+  install-base: install_jazzy
+  packages-skip-regex: *skip

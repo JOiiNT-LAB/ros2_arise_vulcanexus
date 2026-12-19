@@ -22,11 +22,8 @@
 
 # ============================================================
 # HRI: hri_msgs, hri_actions_msgs, human_description and launch_pal come
-# from apt (ros-jazzy-*); these two have no Jazzy binary
+# from apt (ros-jazzy-*); std_skills has no Jazzy binary. hri_rviz dropped in v2 (libhri has no Jazzy binary, unused)
 # ============================================================
-[submodule "ros2_ws/src/hri_rviz"]
-	path = ros2_ws/src/hri/hri_rviz
-	url = https://github.com/ros4hri/hri_rviz.git
 [submodule "ros2_ws/src/std_skills"]
 	path = ros2_ws/src/hri/std_skills
 	url = https://github.com/ros4hri/std_skills.git
