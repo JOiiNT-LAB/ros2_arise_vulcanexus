@@ -17,7 +17,7 @@ exactly the messages the wearable's driver publishes. With a wearable, its drive
 
 ```
 ┌─ sunrise_demo container (Jazzy) ─────────┐        ┌─ ros2_humble_vulcanexus_v2 (Humble) ───────────────┐
-│ sunrise_mock  (Sunrise code, unmodified) │  DDS   │ sunrise_commander (hand_gestures)                  │
+│ sunrise_mock  (Sunrise code, unmodified) │  DDS   │ sunrise_commander (arise_hand_gestures)                  │
 │   ├─► /human/body/person1/gesture        │ ─────► │   sunrise_msgs → gesture name → mapping → intent   │
 │   └─► /human/voices/person1/livespeech   │        │   └─► /skill/llm_app ─► arm controller ─► arm      │
 └──────────────────────────────────────────┘        └────────────────────────────────────────────────────┘
@@ -30,11 +30,11 @@ exactly the messages the wearable's driver publishes. With a wearable, its drive
 | `sunrise_mock`, `sunrise_msgs`, `comau_msgs` | Sunrise, cloned at commit `867a9df` and built as is |
 | `Dockerfile`, `docker-compose.yml` (this folder) | demo packaging of Sunrise: pinned base image, only the packages the mock needs |
 | `sunrise_msgs` in the main image (`/opt/sunrise_ws`) | the same Sunrise packages, built in the main Dockerfile so our side can read the messages |
-| `sunrise_commander` launch, `sunrise_events.py`, `sunrise_mapping.yaml` | `hand_gestures` package: the translation into our interface, with the same commander as the camera gestures |
+| `sunrise_commander` launch, `sunrise_events.py`, `sunrise_mapping.yaml` | `arise_hand_gestures` package: the translation into our interface, with the same commander as the camera gestures |
 | `/skill/llm_app`, controller services | this project, unchanged |
 
 Sunrise's own messages cross from Jazzy to Humble unchanged: there is no adapter in between. The
-translation happens on our side, in `hand_gestures/sunrise_events.py`:
+translation happens on our side, in `arise_hand_gestures/sunrise_events.py`:
 
 | Sunrise message | Gesture name in the mapping |
 |---|---|
@@ -48,7 +48,7 @@ translation happens on our side, in `hand_gestures/sunrise_events.py`:
    second terminal:
    ```bash
    ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3
-   ros2 launch hand_gestures sunrise_commander.launch.py      # add dry_run:=true to only log
+   ros2 launch arise_hand_gestures sunrise_commander.launch.py      # add dry_run:=true to only log
    ```
    `sunrise_msgs` must be sourced (`/opt/sunrise_ws/install/setup.bash`): the image's
    entrypoint and `.bashrc` do it.
@@ -72,7 +72,7 @@ translation happens on our side, in `hand_gestures/sunrise_events.py`:
    Follow it with `ros2 topic echo /sunrise_commander/state` in the main container, and check the
    link with `ros2 topic info -v /human/body/person1/gesture` (type `sunrise_msgs/msg/Gesture`,
    publisher in the Sunrise container, subscriber `sunrise_commander`). The mapping is
-   `ros2_ws/src/hand_gestures/config/sunrise_mapping.yaml`; the arm-and-confirm rules are the
+   `ros2_ws/src/arise_hand_gestures/config/sunrise_mapping.yaml`; the arm-and-confirm rules are the
    ones of the camera gestures (see [docs/gesture-control.md](../../docs/gesture-control.md)).
 
 Stop with `docker compose down`.

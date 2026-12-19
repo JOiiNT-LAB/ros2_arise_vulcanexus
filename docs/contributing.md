@@ -11,8 +11,8 @@
 
 | Kind | Packages | Edit? |
 |---|---|---|
-| In-repo packages | `arm_gz_bringup`, `hand_gestures`, `robots/franka/franka_description_panda_legacy` | yes, commit here |
-| Own submodules (JOiiNT-LAB) | `generic_arm_controller` (with `generic_arm_interfaces`), `llm_app` (with `llm_app_skill_msgs`), `vision/handeye_ros2`, `grippers/qb_softhand/qb_softhand_ros2`, `grippers/qb_softhand/softhand_industry` | yes, [submodule workflow](#working-with-submodules) |
+| In-repo packages | `arm_gz_bringup`, `robots/franka/franka_description_panda_legacy` | yes, commit here |
+| Own submodules (JOiiNT-LAB) | `generic_arm_controller` (with `generic_arm_interfaces`), `llm_app` (with `llm_app_skill_msgs`), `arise_object_locator` (with `arise_object_locator_msgs`), `arise_operator_web`, `arise_hand_gestures`, `vision/handeye_ros2`, `grippers/qb_softhand/qb_softhand_ros2`, `grippers/qb_softhand/softhand_industry` | yes, [submodule workflow](#working-with-submodules) |
 | Own forks (LeoPits) | `vision/aruco_ros` (of pal-robotics) | yes, submodule workflow; keep the diff from upstream small |
 | Upstream | everything else under `robots/`, `grippers/`, `vision/`, `hri/` (UR, Franka, OnRobot, Robotiq, `serial`, RealSense, ros4hri, `launch_pal`) | **no**: don't modify; if a change is unavoidable, fork it first |
 
@@ -103,7 +103,7 @@ robot or a running Gazebo and fail otherwise.
 Besides the ament linters (flake8, pep257, copyright), unit tests cover the pure-logic modules:
 `generic_arm_controller` (`test_ik_safety.py`, `test_hand_eye.py`, `test_teach_mode.py`),
 `llm_app` (`test_intent_classifier.py`, `test_ollama_client.py`, `test_service_dispatch.py`) and
-`hand_gestures` (`test_image_conversion.py`, `test_gesture_labels.py`, `test_gesture_filter.py`,
+`arise_hand_gestures` (`test_image_conversion.py`, `test_gesture_labels.py`, `test_gesture_filter.py`,
 `test_command_mapping.py`, all passing the linters too). For anything that moves the robot, run the
 [validation tutorial](validation-tutorial.md) (`validate_pipeline`) in simulation.
 

@@ -34,7 +34,7 @@ control stack is started (see [real-hardware.md](real-hardware.md)).
 arm_gz_bringup/bringup.launch.py robot:=<r>              (simulation entry point)
 ├── arm_gz_bringup/<r>.launch.py                         Gazebo + ros2_control + camera bridge
 ├── [enable_llm]       llm_app                           (3 s later; on a real robot launched on its own)
-├── [enable_gestures]  hand_gestures                     (same): v4l2_camera, hand_gesture_detector, gesture_commander
+├── [enable_gestures]  arise_hand_gestures                     (same): v4l2_camera, hand_gesture_detector, gesture_commander
 └── generic_arm_controller/robot_vision_ik_traj_setup.launch.py robot:=<r>
     │                                                    (real-hardware entry point: launched directly)
     ├── static TF: hand_eye_transform_<r>.yaml           (skipped if the profile has hand_eye_tf_from_urdf)
@@ -106,7 +106,7 @@ chatlive (typed)  ─┐
 Voice_command_node ┼─► action /skill/llm_app ─► skill_impl (lifecycle skill, launch_pal/std_skills)
   (Whisper STT)    │          │
 gesture_commander ─┘          ├─ JSON intent (gestures): used as is
-  (hand_gestures)             ├─ intent_classifier: deterministic EN/IT keywords
+  (arise_hand_gestures)             ├─ intent_classifier: deterministic EN/IT keywords
                               ├─ fallback: ollama_client → local Gemma 4 12B (Ollama)
                               └─ service_dispatch: JSON intent → controller service
 ```
@@ -129,7 +129,7 @@ that move the arm.
 generic_arm_interfaces  (srv: SavePose, GripperCommand + the skill declarations)
    ▲                ┊
    │ server         ┊ read at run time, like those of any other robot
-generic_arm_controller   llm_app ◄── hand_gestures   (action /skill/llm_app, llm_app_skill_msgs)
+generic_arm_controller   llm_app ◄── arise_hand_gestures   (action /skill/llm_app, llm_app_skill_msgs)
    ▲                        ▲              ▲
    └────────────────────────┴──────────────┴── arm_gz_bringup starts all three (simulation)
 ```

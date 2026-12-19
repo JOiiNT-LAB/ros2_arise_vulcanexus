@@ -94,7 +94,7 @@ bringup.launch.py robot:=<r>
 │     /target_cartesian_pose → ik_trajectory_node (IK + safety checks) → FollowJointTrajectory
 │     /save_pose, /execute_saved_tasks → task saving / executor nodes
 │     /gripper/command → gripper_node        aruco_single → TF aruco_marker
-└── llm_app, hand_gestures: chat / voice / gestures → intent → the services above
+└── llm_app, arise_hand_gestures: chat / voice / gestures → intent → the services above
       (on a real robot they are launched on their own)
 ```
 
@@ -118,7 +118,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 | demos in simulation (cube in Gazebo, electrical cabinet in Isaac Sim): the camera finds the object, teach and replay | [docs/demo-pick-sim.md](docs/demo-pick-sim.md) |
 | show ARISE interoperability: Sunrise (Jazzy, unmodified) drives the arm | [demos/sunrise_interop](demos/sunrise_interop/README.md) |
 | the natural-language interface | [`llm_app`](ros2_ws/src/llm_app/README.md) |
-| the gesture nodes and their mapping file | [`hand_gestures`](ros2_ws/src/hand_gestures/README.md) |
+| the gesture nodes and their mapping file | [`arise_hand_gestures`](ros2_ws/src/arise_hand_gestures/README.md) |
 | find objects without markers (SAM 3) | [`arise_object_locator`](ros2_ws/src/arise_object_locator/README.md) |
 | camera, chat and STOP in one web page (`enable_web:=true`) | [`arise_operator_web`](ros2_ws/src/arise_operator_web/README.md) |
 | the calibration node | [`handeye_ros2`](ros2_ws/src/vision/handeye_ros2/README.md) |
@@ -144,8 +144,8 @@ Code ownership (the URL in `.gitmodules` is the reference):
 
 | | Packages |
 |---|---|
-| In this repo | `arm_gz_bringup`, `hand_gestures`, `robots/franka/franka_description_panda_legacy` |
-| Own submodules (JOiiNT-LAB) | `generic_arm_controller` (with `generic_arm_interfaces`), `llm_app` (with `llm_app_skill_msgs`), `vision/handeye_ros2`, `grippers/qb_softhand/qb_softhand_ros2`, `grippers/qb_softhand/softhand_industry`* |
+| In this repo | `arm_gz_bringup`, `robots/franka/franka_description_panda_legacy` |
+| Own submodules (JOiiNT-LAB) | `generic_arm_controller` (with `generic_arm_interfaces`), `llm_app` (with `llm_app_skill_msgs`), `arise_object_locator` (with `arise_object_locator_msgs`), `arise_operator_web`, `arise_hand_gestures`, `vision/handeye_ros2`, `grippers/qb_softhand/qb_softhand_ros2`, `grippers/qb_softhand/softhand_industry`* |
 | Own forks (LeoPits) | `vision/aruco_ros` (pal-robotics) |
 | Upstream, don't modify | UR: `Universal_Robots_ROS2_Description`, `Universal_Robots_ROS2_GZ_Simulation`, `ur_robot_driver`* · Franka: `franka_description`, `franka_ros2`, `libfranka` · Grippers: `onrobot_description`, `onrobot_driver`, `ros2_robotiq_gripper`, `serial` · Vision: `realsense-ros` (pinned 4.58.2) · HRI: `hri_msgs`, `hri_rviz`, `std_skills`, `launch_pal`, `hri_actions_msgs`*, `human_description`* |
 

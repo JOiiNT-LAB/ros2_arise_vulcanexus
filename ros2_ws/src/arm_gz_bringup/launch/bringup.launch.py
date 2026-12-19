@@ -34,7 +34,7 @@ def generate_launch_description():
     enable_gestures_arg = DeclareLaunchArgument(
         'enable_gestures', default_value='false',
         description=(
-            'Hand gesture control from the webcam (hand_gestures package); its commands '
+            'Hand gesture control from the webcam (arise_hand_gestures package); its commands '
             'go through llm_app, so it needs enable_llm:=true.'
         ),
     )
@@ -111,11 +111,13 @@ def generate_launch_description():
         TimerAction(
             period=3.0,
             actions=[IncludeLaunchDescription(PathJoinSubstitution([
-                FindPackageShare(package), 'launch', f'{package}.launch.py']))],
+                FindPackageShare(package), 'launch', launch_file]))],
             condition=IfCondition(LaunchConfiguration(enable)),
         )
-        for package, enable in (('llm_app', 'enable_llm'), ('hand_gestures', 'enable_gestures'),
-                                ('arise_operator_web', 'enable_web'))
+        for package, launch_file, enable in (
+            ('llm_app', 'llm_app.launch.py', 'enable_llm'),
+            ('arise_hand_gestures', 'hand_gestures.launch.py', 'enable_gestures'),
+            ('arise_operator_web', 'arise_operator_web.launch.py', 'enable_web'))
     ]
 
     arise_object_locator = IncludeLaunchDescription(

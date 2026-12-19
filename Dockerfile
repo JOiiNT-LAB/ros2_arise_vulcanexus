@@ -77,7 +77,7 @@ RUN pip install --no-cache-dir ollama==0.6.3 pin==4.1.0 openai-whisper==20240930
     sounddevice==0.5.6 pyaudio==0.2.14 numpy==2.2.6 scipy==1.15.3 librosa==0.11.0 rpk==5.7.0 \
     setuptools==58.2.0
 
-# Hand gesture control (hand_gestures package): MediaPipe with its pip OpenCV, plus a pip
+# Hand gesture control (arise_hand_gestures package): MediaPipe with its pip OpenCV, plus a pip
 # matplotlib because mediapipe imports it at start-up and the apt one - like the apt cv2 and
 # cv_bridge - is built for NumPy 1.x and fails next to the NumPy 2.x installed above.
 # Pinned: pip otherwise picks OpenCV 5.x. No in-house code imports cv2 or cv_bridge.
@@ -90,7 +90,7 @@ RUN mkdir -p /opt/mediapipe && \
       | sha256sum -c -
 
 # Sunrise (ARISE FSTP experiment, Next Industries): only its message definitions, built
-# unmodified from its repository at a fixed commit, so hand_gestures' sunrise_commander can
+# unmodified from its repository at a fixed commit, so arise_hand_gestures' sunrise_commander can
 # subscribe to what Sunrise publishes (demos/sunrise_interop). comau_msgs is their dependency.
 RUN git clone https://github.com/TactigonTeam/Tactigon-Sunrise.git /opt/sunrise_ws/upstream && \
     git -C /opt/sunrise_ws/upstream checkout 867a9dfbd616c491050800f09de781245a926f7b && \

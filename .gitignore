@@ -2,6 +2,10 @@
 build/
 install/
 log/
+# ARISE v2 builds, kept apart from the v1 ones
+build_v2/
+install_v2/
+log_v2/
 .colcon/
 
 # Python bytecode (generated)

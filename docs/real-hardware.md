@@ -11,7 +11,7 @@ Language and gesture control are not part of it. Start them in other terminals w
 
 ```bash
 ros2 launch llm_app llm_app.launch.py               # chat and voice
-ros2 launch hand_gestures hand_gestures.launch.py   # webcam gestures, needs llm_app
+ros2 launch arise_hand_gestures hand_gestures.launch.py   # webcam gestures, needs llm_app
 ```
 
 - [Network](#network)

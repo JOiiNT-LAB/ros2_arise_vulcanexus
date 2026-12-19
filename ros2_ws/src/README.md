@@ -1,7 +1,7 @@
 # ros2_ws/src Blueprint
 
 ## System Overview
-First-party ROS 2 packages of the `ros2_arise_vulcanexus` workspace: a robot-agnostic arm control stack (`generic_arm_controller`) driven by a natural-language skill (`llm_app`), by hand gestures (`hand_gestures`) or by the CLI; a simulation bringup for the FR3 and UR10e (`arm_gz_bringup`); and hand-eye calibration (`vision/handeye_ros2`). Shared interfaces live in `generic_arm_interfaces` and `llm_app_skill_msgs`.
+First-party ROS 2 packages of the `ros2_arise_vulcanexus` workspace: a robot-agnostic arm control stack (`generic_arm_controller`) driven by a natural-language skill (`llm_app`), by hand gestures (`arise_hand_gestures`) or by the CLI; a simulation bringup for the FR3 and UR10e (`arm_gz_bringup`); and hand-eye calibration (`vision/handeye_ros2`). Shared interfaces live in `generic_arm_interfaces` and `llm_app_skill_msgs`.
 
 Only these packages are documented here. Out of scope (vendored or data, not documented or linked): `vision/realsense-ros`, `vision/aruco_ros`, `robots/`, `grippers/`, `hri/`, `task_result/`.
 
@@ -9,20 +9,20 @@ Only these packages are documented here. Out of scope (vendored or data, not doc
 flowchart LR
     User[Typed / spoken text] --> chatlive[llm_app chatlive / Voice_command_node]
     chatlive -- "action /skill/llm_app (LlmApp)" --> skill[llm_app skill_impl]
-    gestures[hand_gestures gesture_commander] -- "action /skill/llm_app" --> skill
+    gestures[arise_hand_gestures gesture_commander] -- "action /skill/llm_app" --> skill
     skill -- "services /save_pose /gripper/command /execute_saved_tasks ..." --> gac[generic_arm_controller]
     gac -- "/target_cartesian_pose -> IK -> FollowJointTrajectory" --> sim[arm_gz_bringup: Gazebo / Isaac Sim, or real driver]
     goto[arm_gz_bringup goto_cube] -- "/target_cartesian_pose" --> gac
     hec[vision/handeye_ros2] -. "calibration YAML (installed by install_hand_eye)" .-> gac
 ```
 
-Every edge is taken from the child contracts: the action `/skill/llm_app` [llm_app_skill_msgs/README.md], the services called by `llm_app` [llm_app/llm_app/README.md], `gesture_commander` as an action client [hand_gestures/README.md], `/target_cartesian_pose` published by `goto_cube` and by the executor [arm_gz_bringup/scripts/README.md, generic_arm_controller/generic_arm_controller/README.md], and the dashed edge, which is a manual step: the node's YAML is not read automatically [vision/handeye_ros2/README.md].
+Every edge is taken from the child contracts: the action `/skill/llm_app` [llm_app_skill_msgs/README.md], the services called by `llm_app` [llm_app/llm_app/README.md], `gesture_commander` as an action client [arise_hand_gestures/README.md], `/target_cartesian_pose` published by `goto_cube` and by the executor [arm_gz_bringup/scripts/README.md, generic_arm_controller/generic_arm_controller/README.md], and the dashed edge, which is a manual step: the node's YAML is not read automatically [vision/handeye_ros2/README.md].
 
 ## Subdirectories & System Boundaries
 - arm_gz_bringup: [./arm_gz_bringup/README.md](./arm_gz_bringup/README.md) - simulation bringup (`bringup.launch.py robot:=`), worlds, URDF, `sim_grasp`, `goto_cube`. Children: [launch](./arm_gz_bringup/launch/README.md), [scripts](./arm_gz_bringup/scripts/README.md).
 - generic_arm_controller: [./generic_arm_controller/README.md](./generic_arm_controller/README.md) - IK, FK, gripper service, task teaching/replay, hand-eye tools, one YAML profile per robot. Children: [Python package](./generic_arm_controller/generic_arm_controller/generic_arm_controller/README.md), [hand_eye](./generic_arm_controller/generic_arm_controller/generic_arm_controller/hand_eye/README.md), [launch](./generic_arm_controller/generic_arm_controller/launch/README.md).
 - generic_arm_interfaces: [./generic_arm_controller/generic_arm_interfaces/README.md](./generic_arm_controller/generic_arm_interfaces/README.md) - in the `generic_arm_controller` submodule, the `GripperCommand` and `SavePose` services.
-- hand_gestures: [./hand_gestures/README.md](./hand_gestures/README.md) - `hand_gesture_detector` (MediaPipe) and `gesture_commander` (gestures to `llm_app` intents).
+- arise_hand_gestures: [./arise_hand_gestures/README.md](./arise_hand_gestures/README.md) - `hand_gesture_detector` (MediaPipe) and `gesture_commander` (gestures to `llm_app` intents).
 - llm_app: [./llm_app/README.md](./llm_app/README.md) - git submodule; lifecycle skill `/skill/llm_app`, Ollama/rule intent classification, chat and voice clients. Children: [llm_app](./llm_app/llm_app/llm_app/README.md), [launch](./llm_app/llm_app/launch/README.md).
 - llm_app_skill_msgs: [./llm_app/llm_app_skill_msgs/README.md](./llm_app/llm_app_skill_msgs/README.md) - the `LlmApp` action definition.
 - vision: [./vision/README.md](./vision/README.md) - groups [handeye_ros2](./vision/handeye_ros2/README.md) (hand-eye calibration node; node details in [hand_eye_calibration_ros2](./vision/handeye_ros2/hand_eye_calibration_ros2/README.md)).
@@ -41,4 +41,4 @@ Every edge is taken from the child contracts: the action `/skill/llm_app` [llm_a
 - Arm and gripper motion is commanded through `/target_cartesian_pose` and the gripper controllers [generic_arm_controller/generic_arm_controller/README.md].
 
 ## System Verification
-- Not run here. `colcon test --packages-select arm_gz_bringup generic_arm_controller generic_arm_interfaces hand_gestures llm_app llm_app_skill_msgs hand_eye_calibration_ros2`
+- Not run here. `colcon test --packages-select arm_gz_bringup generic_arm_controller generic_arm_interfaces arise_hand_gestures llm_app llm_app_skill_msgs hand_eye_calibration_ros2`

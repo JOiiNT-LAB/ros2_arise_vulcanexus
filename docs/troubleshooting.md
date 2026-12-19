@@ -28,12 +28,15 @@ see [installation.md](installation.md#full-build-first-time-or-after-touching-c-
 The apt `python3-opencv`, `cv_bridge` and `python3-matplotlib` are built for NumPy 1.x, and the
 container has NumPy 2.x (needed by `pin`). The image installs pip `opencv-contrib-python` and
 `matplotlib`, which shadow the apt ones; `cv_bridge` has no pip replacement, so new Python code
-should decode `sensor_msgs/Image` itself (see `hand_gestures/image_conversion.py`). Never
+should decode `sensor_msgs/Image` itself (see `arise_hand_gestures/image_conversion.py`). Never
 downgrade NumPy to fix it: that breaks Pinocchio.
 
 ### Full build fails on `libfranka` / `franka_gazebo_hardware`
 Pinocchio C++ not found: the `/opt/openrobots` exports are missing from that build command
 ([installation.md](installation.md#full-build-first-time-or-after-touching-c-packages)).
+`cannot find a tag in git` on `libfranka`: the container does not see the repo's `.git`, where the
+submodules' git data live. `docker-compose.yml` mounts it read-only at `/home/rosuser/.git`; on an
+older container, `docker compose up -d` to recreate it.
 
 ### Container won't start
 `docker compose logs -f`. On a machine without an NVIDIA GPU, remove `runtime: nvidia` from

@@ -61,6 +61,10 @@ services:
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
       - ./ros2_ws:/home/rosuser/ros2_ws
+      # The submodules' .git files point to ../.git/modules/... of this repo: without it the
+      # submodules are not git repositories in the container, and libfranka's first build fails
+      # ("cannot find a tag in git"). Read-only: git is used from the host.
+      - ./.git:/home/rosuser/.git:ro
       - /run/user/1000/pulse/native:/run/user/1000/pulse/native
       - /run/user/1000/pulse/cookie:/run/user/1000/pulse/cookie:ro 
       - /dev:/dev

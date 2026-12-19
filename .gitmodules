@@ -123,3 +123,7 @@
 [submodule "ros2_ws/src/arise_operator_web"]
 	path = ros2_ws/src/arise_operator_web
 	url = https://github.com/JOiiNT-LAB/arise_operator_web.git
+[submodule "ros2_ws/src/arise_hand_gestures"]
+	path = ros2_ws/src/arise_hand_gestures
+	url = https://github.com/JOiiNT-LAB/arise_hand_gestures.git
+	branch = arise-v2

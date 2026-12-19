@@ -25,5 +25,5 @@ RUN source /opt/vulcanexus/jazzy/setup.bash && \
     colcon build --base-paths src --packages-select comau_msgs sunrise_msgs sunrise
 
 # Sunrise's mock GUI: publishes the same sunrise_msgs as the Tactigon driver. Our stack
-# subscribes to them directly (hand_gestures sunrise_commander).
+# subscribes to them directly (arise_hand_gestures sunrise_commander).
 CMD ["bash", "-c", "source /opt/vulcanexus/jazzy/setup.bash && source /sunrise/install/setup.bash && exec ros2 run sunrise sunrise_mock"]

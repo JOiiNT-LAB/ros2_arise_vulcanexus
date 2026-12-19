@@ -172,7 +172,7 @@ For now, the robot's stack, as accepted with the plan below. The alternative is 
 
 #### How to prove it is reusable
 
-1. Describe the gripper skill and get the same behaviour as today, including JSON intents from `hand_gestures`.
+1. Describe the gripper skill and get the same behaviour as today, including JSON intents from `arise_hand_gestures`.
 2. Replace it with a simulated gripper that has a different service name, type and parameters, changing only the description.
 
 If step 2 needs an edit inside `llm_app`, the contract is incomplete. This does not replace a real partner, but it exposes hidden assumptions early.
@@ -185,7 +185,7 @@ These are ordered by the reviewers' severity. The author's priority is the contr
 
 - **Voice cannot stop a routine that voice started.** The listening loop waits for each result before it listens again (`LLM/Voice_command_node.py:252-255`, `:375-381`).
 - **A one-word "stop" or "ferma" is discarded** as too short; only confirmations may be one word (`LLM/Voice_command_node.py:342-351`).
-- **Gestures cannot stop.** They are ignored while a gesture command runs (`hand_gestures/hand_gestures/commander_node.py:164-166`), and `stop` is not an accepted intent in gesture mappings (`hand_gestures/hand_gestures/command_mapping.py:30-31`).
+- **Gestures cannot stop.** They are ignored while a gesture command runs (`arise_hand_gestures/arise_hand_gestures/commander_node.py:164-166`), and `stop` is not an accepted intent in gesture mappings (`arise_hand_gestures/arise_hand_gestures/command_mapping.py:30-31`).
 - **A stop can be lost and still reported as done** (*inference*). The inverse-kinematics node ignores a cancel when it holds no accepted trajectory (`GAC/ik_trajectory_node.py:393-397`). It runs on a single thread, so a cancel that arrives while it computes is handled after the goal is sent but possibly before it is accepted, and is dropped. The executor has already returned (`GAC/task_executor_node_complete.py:315-316`) and the message is "Sequence stopped by request" (`GAC/sequence.py:59-61`). The arm would then complete that one move.
 - **A move that times out is not cancelled** (`GAC/task_executor_node_complete.py:318-324`). The failure is reported while the arm may still be moving (*inference*).
 - **A gripper step in progress is not interrupted** (`GAC/task_executor_node_complete.py:239`).
@@ -231,7 +231,7 @@ Adding a command backed by a new service means editing:
 | `LLM/service_dispatch.py:36-50`, `:82-217` | Constructor argument and one branch |
 | `LLM/skill_impl.py:206-247`, `:279-291` | Service client and wiring |
 | The server in `GAC/` | The actual behaviour; this is a separate submodule |
-| `hand_gestures/hand_gestures/command_mapping.py:30-32` | Intent and confirmation lists, if gestures may use it |
+| `arise_hand_gestures/arise_hand_gestures/command_mapping.py:30-32` | Intent and confirmation lists, if gestures may use it |
 | Chat help, skill manifest text, READMEs, tests | Descriptions and expected results |
 
 That is four `llm_app` modules, plus the controller and usually the gesture package. The copies have already drifted: `stop` is missing from the gesture list, from the count in `docs/architecture.md:114`, and from the chat help.
@@ -252,7 +252,7 @@ A question also needs its own result code. Today "not done yet, reply conferma" 
 
 #### 7. Major: changes must not break the gesture client
 
-`hand_gestures` sends JSON intents to the same skill and continues its chain only on error code 0 (`hand_gestures/hand_gestures/commander_node.py:224`). JSON intents deliberately skip the skill's confirmation, and a test fixes that behaviour (`llm_app/test/test_skill_impl.py:113`). Moving all confirmation into the skill would break gesture runs: the skill would answer "reply conferma" with code 0, and the commander would report the run as done. Any central check needs a way for a client to state that it has already confirmed.
+`arise_hand_gestures` sends JSON intents to the same skill and continues its chain only on error code 0 (`arise_hand_gestures/arise_hand_gestures/commander_node.py:224`). JSON intents deliberately skip the skill's confirmation, and a test fixes that behaviour (`llm_app/test/test_skill_impl.py:113`). Moving all confirmation into the skill would break gesture runs: the skill would answer "reply conferma" with code 0, and the commander would report the run as done. Any central check needs a way for a client to state that it has already confirmed.
 
 #### 8. Minor: hard to diagnose after the fact
 
