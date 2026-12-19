@@ -1,0 +1,121 @@
+# ============================================================
+# ARISE v2: ROS 2 Jazzy (Vulcanexus) + Gazebo Harmonic, Ubuntu 24.04
+# ============================================================
+# Image ros2_arise:v3, service ros2_jazzy in docker-compose.yml. The Humble image (Dockerfile,
+# ros2_arise:v2) is ARISE v1 and stays as it is.
+#
+# Third-party ROS packages come from apt (ros-jazzy-*) wherever they are released; only our
+# modules, franka_ros2, franka_description and std_skills are built from the workspace.
+# The workspace is bind-mounted over ~/ros2_ws, so it is built in the container, into
+# build_jazzy/ install_jazzy/ log_jazzy/ (see docs/installation.md).
+#
+# Pinned by digest (the tag moves): to upgrade, `docker buildx imagetools inspect
+# eprosima/vulcanexus:jazzy-desktop-<version>` and paste the new digest.
+FROM eprosima/vulcanexus:jazzy-desktop-4.5.0@sha256:b41d018bc95c8bff5c9cd0a9f4e134eb38f5a3509e1cc741caf15373eb331fe8
+
+ARG DEBIAN_FRONTEND=noninteractive
+USER root
+SHELL ["/bin/bash", "-c"]
+
+# Ubuntu 24.04 images ship a user "ubuntu" with uid 1000: rosuser must get 1000 instead, like the
+# host user, or the bind-mounted workspace is not writable.
+RUN userdel -r ubuntu 2>/dev/null || true
+
+# ============================================================
+# 1. System packages and tools
+# ============================================================
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git python3-pip python3-colcon-common-extensions python3-rosdep python3-vcstool \
+    python3-yaml python3-setuptools python3-pytest python3-requests python3-scipy \
+    iputils-ping x11-apps mesa-utils terminator curl ca-certificates wget dbus-x11 \
+    portaudio19-dev libpoco-dev libyaml-cpp-dev zstd liburdfdom-tools build-essential \
+    libfmt-dev libeigen3-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# ============================================================
+# 2. ROS 2 Jazzy packages: control, Gazebo Harmonic, vision, ROS4HRI
+# ============================================================
+# Everything released for Jazzy comes from here instead of a submodule (UR, OnRobot, Robotiq and
+# qb SoftHand are not part of v2 for now).
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ros-jazzy-ros2-control ros-jazzy-ros2-controllers ros-jazzy-controller-manager \
+    ros-jazzy-joint-state-broadcaster ros-jazzy-joint-trajectory-controller \
+    ros-jazzy-control-msgs ros-jazzy-realtime-tools ros-jazzy-control-toolbox \
+    ros-jazzy-generate-parameter-library ros-jazzy-backward-ros ros-jazzy-ros2controlcli \
+    ros-jazzy-xacro ros-jazzy-joint-state-publisher-gui ros-jazzy-sdformat-urdf \
+    ros-jazzy-ros-gz ros-jazzy-gz-ros2-control \
+    ros-jazzy-pinocchio \
+    ros-jazzy-realsense2-camera ros-jazzy-librealsense2 ros-jazzy-aruco-ros \
+    ros-jazzy-vision-opencv ros-jazzy-image-transport ros-jazzy-image-view ros-jazzy-v4l2-camera \
+    ros-jazzy-hri-msgs ros-jazzy-hri-actions-msgs ros-jazzy-human-description ros-jazzy-launch-pal \
+    ros-jazzy-moveit-msgs ros-jazzy-diagnostic-updater \
+    && rm -rf /var/lib/apt/lists/*
+
+# libfranka from Franka's own release (.deb for Ubuntu 24.04), checked against its sha256.
+# franka_ros2 v3.6.2 (jazzy) asks for 0.20.5.
+ARG LIBFRANKA_VERSION=0.20.5
+RUN cd /tmp && \
+    base=https://github.com/frankarobotics/libfranka/releases/download/${LIBFRANKA_VERSION} && \
+    deb=libfranka_${LIBFRANKA_VERSION}_noble_amd64.deb && \
+    curl -fsSL -O $base/$deb -O $base/$deb.sha256 && sha256sum -c $deb.sha256 && \
+    apt-get update && apt-get install -y --no-install-recommends ./$deb && \
+    rm -f $deb $deb.sha256 && rm -rf /var/lib/apt/lists/*
+
+# ============================================================
+# 3. AI, audio, gestures
+# ============================================================
+RUN curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.19 sh
+
+# pip next to the system Python (Ubuntu 24.04 marks it "externally managed"). NumPy stays the
+# Ubuntu one (1.26), and SciPy too (1.11, which pip cannot uninstall): cv_bridge and
+# ros-jazzy-pinocchio are built for that NumPy, so the constraints below stop pip from
+# upgrading either. Python nodes use ros-jazzy-pinocchio, no pip "pin".
+# OpenCV 4.11 is the last opencv-contrib-python that still accepts NumPy 1.x (4.12+ wants NumPy 2).
+# openai-whisper's setup.py imports pkg_resources, which recent setuptools dropped: it is built
+# with Ubuntu's setuptools (--no-build-isolation) instead of an isolated, newer one.
+RUN python3 -c 'import numpy, scipy; print(f"numpy=={numpy.__version__}\nscipy=={scipy.__version__}")' > /etc/pip-constraints.txt && \
+    pip install --no-cache-dir --break-system-packages -c /etc/pip-constraints.txt \
+      torch==2.12.1 && \
+    pip install --no-cache-dir --break-system-packages -c /etc/pip-constraints.txt \
+      --no-build-isolation openai-whisper==20240930 && \
+    pip install --no-cache-dir --break-system-packages -c /etc/pip-constraints.txt \
+      ollama==0.6.3 sounddevice==0.5.6 pyaudio==0.2.14 \
+      librosa==0.11.0 \
+      mediapipe==0.10.35 opencv-contrib-python==4.11.0.86
+
+# MediaPipe canned gesture model (Apache-2.0), read by hand_gesture_detector (model_path).
+RUN mkdir -p /opt/mediapipe && \
+    curl -fsSL -o /opt/mediapipe/gesture_recognizer.task \
+      https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task && \
+    echo "97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482  /opt/mediapipe/gesture_recognizer.task" \
+      | sha256sum -c -
+
+# Sunrise (ARISE FSTP experiment, Next Industries): only its message definitions, built
+# unmodified at a fixed commit, so arise_hand_gestures' sunrise_commander can read them.
+RUN git clone https://github.com/TactigonTeam/Tactigon-Sunrise.git /opt/sunrise_ws/upstream && \
+    git -C /opt/sunrise_ws/upstream checkout 867a9dfbd616c491050800f09de781245a926f7b && \
+    cd /opt/sunrise_ws && source /opt/ros/jazzy/setup.bash && colcon build \
+      --base-paths upstream/src/sunrise_msgs \
+                   upstream/sunrise_robot/COMAU-ROS2-DRIVER/comau_ros2_client/comau_msgs
+
+# ============================================================
+# 4. User
+# ============================================================
+RUN useradd -ms /bin/bash -u 1000 rosuser && \
+    usermod -aG dialout,video,audio rosuser && \
+    mkdir -p /home/rosuser/.ollama && chown rosuser:rosuser /home/rosuser/.ollama
+
+RUN echo "export ROS_DOMAIN_ID=30" >> /etc/bash.bashrc && \
+    echo "source /opt/ros/jazzy/setup.bash" >> /home/rosuser/.bashrc && \
+    echo "source /opt/sunrise_ws/install/setup.bash" >> /home/rosuser/.bashrc && \
+    echo "[ -f ~/ros2_ws/install_jazzy/setup.bash ] && source ~/ros2_ws/install_jazzy/setup.bash" >> /home/rosuser/.bashrc
+
+# ============================================================
+# 5. Entrypoint
+# ============================================================
+COPY entrypoint_jazzy.sh /entrypoint_jazzy.sh
+RUN chmod +x /entrypoint_jazzy.sh
+ENTRYPOINT ["/entrypoint_jazzy.sh"]
+
+WORKDIR /home/rosuser/ros2_ws
+USER rosuser

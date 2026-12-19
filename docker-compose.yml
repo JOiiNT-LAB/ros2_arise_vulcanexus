@@ -79,6 +79,88 @@ services:
     platform: linux/amd64
     entrypoint: /entrypoint.sh
 
+  # ARISE v2: ROS 2 Jazzy + Gazebo Harmonic (Dockerfile.jazzy). Only one of the two ROS containers
+  # at a time: they share the host network, Ollama's port and the ROS domain.
+  #   docker compose --profile jazzy up -d ros2_jazzy
+  ros2_jazzy:
+    profiles: [jazzy]
+    build:
+      context: .
+      dockerfile: Dockerfile.jazzy
+    image: ros2_arise:v3
+    container_name: ros2_jazzy_vulcanexus_v3
+    
+    privileged: true
+    network_mode: host 
+    ipc: host           # Risolve i crash Signal -6 di FastDDS
+    
+    # Configurazione Real-Time e Memoria
+    # NOTA Franka Research 3 (FCI/libfranka): questi privilegi (privileged, network_mode: host,
+    # cap_add SYS_NICE/IPC_LOCK, ulimits rtprio) sono necessari ma non sufficienti per il robot
+    # reale: l'HOST deve avere un kernel PREEMPT_RT installato, altrimenti libfranka va in
+    # timeout UDP. Il robot va raggiunto sulla sua rete dedicata (default franka_bringup: 172.16.0.3).
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      rtprio:
+        soft: 99
+        hard: 99
+    
+    cap_add:
+      - SYS_NICE        # Permette di cambiare la priorità dei processi
+      - IPC_LOCK        # Permette di bloccare la memoria condivisa
+    
+    runtime: nvidia
+    # environment:
+    #   - DISPLAY=${DISPLAY}
+    #   - QT_X11_NO_MITSHM=1
+    #   - NVIDIA_VISIBLE_DEVICES=all
+    #   - NVIDIA_DRIVER_CAPABILITIES=all
+    #   - PULSE_SERVER=unix:/run/user/1000/pulse/native
+    #   # Forza ROS 2 a usare l'interfaccia corretta se necessario
+    #   - RMW_IMPLEMENTATION=rmw_fastrtps_cpp 
+    environment:
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      # --- AGGIUNTE FONDAMENTALI ---
+      - OGRE_RTT_MODE=Copy
+      - MESA_GL_VERSION_OVERRIDE=3.3
+      - MESA_GLSL_VERSION_OVERRIDE=330
+      # ----------------------------
+      - RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+      # Già impostato anche in /etc/bash.bashrc dal Dockerfile, ma esplicitato qui
+      # perché deve combaciare col PC real-time del Franka reale (bring-up
+      # franka_ros2 v0.1.8, LAN condivisa) affinché la DDS discovery funzioni
+      # tra le due macchine - vedi arise_arm_controller/config/robots/fr3_real.yaml.
+      - ROS_DOMAIN_ID=30
+      # Gazebo (ign-transport) discovery between the GUI and the server does not work with
+      # host networking here: without this the Gazebo window stays empty forever.
+      - IGN_IP=127.0.0.1
+      - GZ_IP=127.0.0.1
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - ./ros2_ws:/home/rosuser/ros2_ws
+      # The submodules' .git files point to ../.git/modules/... of this repo: without it the
+      # submodules are not git repositories in the container, and libfranka's first build fails
+      # ("cannot find a tag in git"). Read-only: git is used from the host.
+      - ./.git:/home/rosuser/.git:ro
+      - /run/user/1000/pulse/native:/run/user/1000/pulse/native
+      - /run/user/1000/pulse/cookie:/run/user/1000/pulse/cookie:ro 
+      - /dev:/dev
+      - /dev/shm:/dev/shm # Condivisione memoria per FastDDS
+      # Ollama models (several GB): a named volume lives in Docker's storage, not in this
+      # repo, so it is never committed, and it survives re-creating the container.
+      - ollama_models:/home/rosuser/.ollama
+
+    stdin_open: true
+    tty: true
+    user: rosuser 
+    platform: linux/amd64
+    entrypoint: /entrypoint_jazzy.sh
+
   # Segmentation model of arise_object_locator (objects without markers), in its own container:
   # docker compose --profile vision up -d. Needs access to the SAM 3 weights, see its README.
   sam3:

@@ -6,6 +6,9 @@ log/
 build_v2/
 install_v2/
 log_v2/
+build_jazzy/
+install_jazzy/
+log_jazzy/
 .colcon/
 
 # Python bytecode (generated)
