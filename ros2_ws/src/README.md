@@ -25,7 +25,7 @@ Every edge is taken from the child contracts: the action `/skill/llm_app` [llm_a
 - arise_hand_gestures: [./arise_hand_gestures/README.md](./arise_hand_gestures/README.md) - `hand_gesture_detector` (MediaPipe) and `gesture_commander` (gestures to `llm_app` intents).
 - llm_app: [./arise_llm_app/README.md](./arise_llm_app/README.md) - git submodule; lifecycle skill `/skill/llm_app`, Ollama/rule intent classification, chat and voice clients. Children: [llm_app](./arise_llm_app/llm_app/llm_app/README.md), [launch](./arise_llm_app/llm_app/launch/README.md).
 - llm_app_skill_msgs: [./arise_llm_app/llm_app_skill_msgs/README.md](./arise_llm_app/llm_app_skill_msgs/README.md) - the `LlmApp` action definition.
-- vision: [./vision/README.md](./vision/README.md) - groups [arise_handeye](./vision/arise_handeye/README.md) (hand-eye calibration node; node details in [hand_eye_calibration_ros2](./vision/arise_handeye/hand_eye_calibration_ros2/README.md)).
+- vision: [./vision/README.md](./vision/README.md) - groups [arise_handeye](./vision/arise_handeye/README.md) (hand-eye calibration node; node details in [arise_handeye](./vision/arise_handeye/arise_handeye/README.md)).
 
 ## Global Invariants
 - Robot-specific data lives in `generic_arm_controller/config/robots/<robot>.yaml`; adding a robot `X` to the simulation needs that profile and `arm_gz_bringup/launch/X.launch.py` [arm_gz_bringup/launch/README.md].
@@ -36,9 +36,9 @@ Every edge is taken from the child contracts: the action `/skill/llm_app` [llm_a
 
 ## Global Side Effects
 - The taught sequence is stored in `~/ros2_ws/src/task_result/robot_poses_ws.json` (backups on clear) [generic_arm_controller/generic_arm_controller/README.md].
-- Hand-eye results are written under `~/ros2_ws/calibration_results/` [vision/arise_handeye/hand_eye_calibration_ros2/README.md, generic_arm_controller/generic_arm_controller/hand_eye/README.md].
+- Hand-eye results are written under `~/ros2_ws/calibration_results/` [vision/arise_handeye/arise_handeye/README.md, generic_arm_controller/generic_arm_controller/hand_eye/README.md].
 - Simulation launches Gazebo/bridges and optionally RViz and terminator; `llm_app` talks to Ollama at `localhost:11434` [arm_gz_bringup/launch/README.md, llm_app/llm_app/README.md].
 - Arm and gripper motion is commanded through `/target_cartesian_pose` and the gripper controllers [generic_arm_controller/generic_arm_controller/README.md].
 
 ## System Verification
-- Not run here. `colcon test --packages-select arm_gz_bringup generic_arm_controller generic_arm_interfaces arise_hand_gestures llm_app llm_app_skill_msgs hand_eye_calibration_ros2`
+- Not run here. `colcon test --packages-select arm_gz_bringup generic_arm_controller generic_arm_interfaces arise_hand_gestures llm_app llm_app_skill_msgs arise_handeye`

@@ -42,7 +42,7 @@ being calibrated (e.g. `robot:=fr3_real enable_realsense:=true`) and the marker 
 
 ```bash
 # ee_frame_id = the profile's end_effector_frame: tool0 (ur10e), panda_link8 (fr3_real)
-ros2 run hand_eye_calibration_ros2 hand_eye_calibration_node --ros-args \
+ros2 run arise_handeye hand_eye_calibration_node --ros-args \
   -p robot_pose_topic:=/fk_pose -p ee_frame_id:=panda_link8
 
 # for each pose: move the arm, let it settle, marker in view, then

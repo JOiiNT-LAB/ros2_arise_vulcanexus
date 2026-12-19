@@ -30,6 +30,7 @@ Fortress, FR3 simulated. Every v2 step must reach the same numbers (± simulatio
 | Teach and replay, SAM 3 | `demo.py "al cubo rosso"`, every command through `/skill/llm_app` | 5/5, cube 7-13 mm from the zone centre |
 | Teach and replay, ArUco | `demo.py "al marker"`, world `pick_demo.sdf`, `marker_id:=26 marker_size:=0.05`, a subscriber on `/aruco_single/pose` | 5/5, cube 6-20 mm from the zone centre |
 | UR10e bringup | `bringup.launch.py robot:=ur10e` | **not measured**: the UR10e demo is out of date and must be updated first |
+| Hand-eye calibration in Gazebo | `calib_test.py` (8 poses tilted up to 15-30° around marker 26, world `pick_demo.sdf`), node with `robot_pose_topic:=/fk_pose ee_frame_id:=fr3_link8` | 8/8 poses captured, solved; vs the model (`fr3_link8` → `camera_link`): translation (49.2, -71.3, 22.5) mm against (45.4, -59.4, 18.7), about 13 mm off, rotation about 2° off. The small tilts limit the accuracy: the number is a reference to compare v2 with, not a quality figure (measured 2026-12-19 with the v1 package rebuilt on its own) |
 | Sunrise interop | `demos/sunrise_interop` (Jazzy container) + `sunrise_commander`, domain 77 on both sides | `push` from the Sunrise container closes the gripper and records it; `circle` returns the system status (arm, gripper, camera OK) |
 
 The ArUco replay was 5-10 mm on 2026-12-18; on this run the first replay ended at 20 mm (just under the 2 cm
@@ -56,4 +57,6 @@ All failures are style linters, none is a functional test. They are left as they
 
 - `arise_object_locator_msgs` failed to build with `--symlink-install` ("existing path cannot be removed: Is a
   directory") because it had been built without it: removing `build/` and `install/` of that package fixed it.
+- The calibration node always writes `ros2_ws/calibration_results/hand_eye_calibration_ws_results.yaml`, which is
+  tracked: `git checkout --` it after the test.
 - The last step of `demo.py` (save relative to the green bottle) always fails: it is not part of the 5 replays.

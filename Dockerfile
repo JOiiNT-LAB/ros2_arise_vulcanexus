@@ -70,7 +70,7 @@ RUN curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.19 sh
 # via apt (compilato per numpy<1.25) e non lo reinstalla, mentre numpy viene
 # aggiornato a una 2.x qui sotto - risultato: ImportError ABI a runtime
 # ("numpy.dtype size changed") in qualsiasi nodo Python che importa scipy
-# (es. hand_eye_calibration_ros2, che usa scipy.spatial.transform.Rotation).
+# (es. arise_handeye, che usa scipy.spatial.transform.Rotation).
 # pin (Pinocchio for the Python nodes) is pinned like robotpkg's Pinocchio below, so a rebuild
 # doesn't change the IK library under generic_arm_controller.
 RUN pip install --no-cache-dir ollama==0.6.3 pin==4.1.0 openai-whisper==20240930 torch==2.12.1 \
