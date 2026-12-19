@@ -117,12 +117,28 @@ Details: [docs/architecture.md](docs/architecture.md).
 | control the arm with hand gestures (webcam), teach by hand on the FR3 | [docs/gesture-control.md](docs/gesture-control.md) |
 | demos in simulation (cube in Gazebo, electrical cabinet in Isaac Sim): the camera finds the object, teach and replay | [docs/demo-pick-sim.md](docs/demo-pick-sim.md) |
 | show ARISE interoperability: Sunrise (Jazzy, unmodified) drives the arm | [demos/sunrise_interop](demos/sunrise_interop/README.md) |
-| the natural-language interface | [`llm_app`](ros2_ws/src/arise_llm_app/README.md) |
+| the natural-language interface | [`arise_llm_app`](ros2_ws/src/arise_llm_app/README.md) |
 | the gesture nodes and their mapping file | [`arise_hand_gestures`](ros2_ws/src/arise_hand_gestures/README.md) |
 | find objects without markers (SAM 3) | [`arise_object_locator`](ros2_ws/src/arise_object_locator/README.md) |
 | camera, chat and STOP in one web page (`enable_web:=true`) | [`arise_operator_web`](ros2_ws/src/arise_operator_web/README.md) |
 | the calibration node | [`arise_handeye`](ros2_ws/src/vision/arise_handeye/README.md) |
 | why the real FR3 has its own URDF package | [`franka_description_panda_legacy`](ros2_ws/src/robots/franka/franka_description_panda_legacy/README.md) |
+
+## Modules
+
+ARISE is a set of independent modules, one repository each, that talk only through ROS 2 interfaces (topics,
+services, actions); this repository integrates them (bringup, simulation, container). Every module builds and starts
+on its own, and says what is missing when a module it uses is not running. In this branch (`arise-v2`) each submodule
+follows its own `arise-v2` branch; `main` is ARISE v1 (tag `v1.0.0`).
+
+| Module (repository) | What it does | Interface it offers | Starts on its own with |
+|---|---|---|---|
+| [`arise_arm_controller`](https://github.com/JOiiNT-LAB/arise_arm_controller) | robot-agnostic IK, gripper, teach and replay, geometric pick | `arise_arm_interfaces` services, `/target_cartesian_pose`, `/sequence_state` | `ros2 launch arise_arm_controller robot_vision_ik_traj_setup.launch.py robot:=<robot>` |
+| [`arise_llm_app`](https://github.com/JOiiNT-LAB/arise_llm_app) | chat and voice (EN/IT) turned into calls to the skills a robot declares | action `/skill/llm_app` (`arise_llm_app_msgs`) | `ros2 launch arise_llm_app llm_app.launch.py` |
+| [`arise_object_locator`](https://github.com/JOiiNT-LAB/arise_object_locator) | finds an object from its description (SAM 3, own container) | service `/locate_object` (`arise_object_locator_msgs`) | `ros2 launch arise_object_locator arise_object_locator.launch.py` |
+| [`arise_operator_web`](https://github.com/JOiiNT-LAB/arise_operator_web) | one web page: camera, chat, sequence, STOP | http://127.0.0.1:8080 | `ros2 launch arise_operator_web arise_operator_web.launch.py` |
+| [`arise_hand_gestures`](https://github.com/JOiiNT-LAB/arise_hand_gestures) | hand gestures (webcam, or Sunrise) turned into skill commands | client of `/skill/llm_app` | `ros2 launch arise_hand_gestures hand_gestures.launch.py` |
+| [`arise_handeye`](https://github.com/JOiiNT-LAB/arise_handeye) (private) | eye-in-hand camera calibration | `/calibration_take_pose`, `/calibrate` | `ros2 run arise_handeye hand_eye_calibration_node` |
 
 ## Repository layout
 
@@ -132,8 +148,11 @@ Details: [docs/architecture.md](docs/architecture.md).
 └── ros2_ws/
     ├── src/
     │   ├── arm_gz_bringup/          per-robot Gazebo bringup + bringup.launch.py
-    │   ├── arise_arm_controller/  robot-agnostic control stack           (submodule)
-    │   ├── arise_llm_app/           natural-language interface + its action arise_llm_app_msgs (submodule)
+    │   ├── arise_arm_controller/    robot-agnostic control stack                     (submodule)
+    │   ├── arise_llm_app/           natural-language interface + arise_llm_app_msgs  (submodule)
+    │   ├── arise_object_locator/    objects without markers (SAM 3)                  (submodule)
+    │   ├── arise_operator_web/      operator web page                                (submodule)
+    │   ├── arise_hand_gestures/     gesture control                                  (submodule)
     │   ├── task_result/             taught sequences (runtime JSON, not a package)
     │   ├── robots/  grippers/  vision/  hri/   drivers and descriptions, mostly third-party
     ├── calibration_results/         hand-eye results, test captures, backups

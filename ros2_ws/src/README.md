@@ -25,6 +25,8 @@ Every edge is taken from the child contracts: the action `/skill/llm_app` [arise
 - arise_hand_gestures: [./arise_hand_gestures/README.md](./arise_hand_gestures/README.md) - `hand_gesture_detector` (MediaPipe) and `gesture_commander` (gestures to `llm_app` intents).
 - arise_llm_app: [./arise_llm_app/README.md](./arise_llm_app/README.md) - git submodule; lifecycle skill `/skill/llm_app`, Ollama/rule intent classification, chat and voice clients. Children: [arise_llm_app](./arise_llm_app/arise_llm_app/arise_llm_app/README.md), [launch](./arise_llm_app/arise_llm_app/launch/README.md).
 - arise_llm_app_msgs: [./arise_llm_app/arise_llm_app_msgs/README.md](./arise_llm_app/arise_llm_app_msgs/README.md) - the `LlmApp` action definition.
+- arise_object_locator: [./arise_object_locator/README.md](./arise_object_locator/README.md) - git submodule; `/locate_object` finds an object from its description (SAM 3 in its own container), with `arise_object_locator_msgs`.
+- arise_operator_web: [./arise_operator_web/README.md](./arise_operator_web/README.md) - git submodule; one web page (camera, chat, sequence, STOP) on http://127.0.0.1:8080.
 - vision: [./vision/README.md](./vision/README.md) - groups [arise_handeye](./vision/arise_handeye/README.md) (hand-eye calibration node; node details in [arise_handeye](./vision/arise_handeye/arise_handeye/README.md)).
 
 ## Global Invariants
