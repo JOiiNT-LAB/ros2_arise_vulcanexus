@@ -112,16 +112,16 @@ Details: [docs/architecture.md](docs/architecture.md).
 | check everything works, step by step | [docs/validation-tutorial.md](docs/validation-tutorial.md) |
 | fix a problem | [docs/troubleshooting.md](docs/troubleshooting.md) |
 | change code, work with submodules, run tests | [docs/contributing.md](docs/contributing.md) |
-| topics, services, parameters of the control stack | [`generic_arm_controller`](ros2_ws/src/generic_arm_controller/README.md) |
-| the service definitions | [`generic_arm_interfaces`](ros2_ws/src/generic_arm_controller/generic_arm_interfaces/README.md) |
+| topics, services, parameters of the control stack | [`generic_arm_controller`](ros2_ws/src/arise_arm_controller/README.md) |
+| the service definitions | [`generic_arm_interfaces`](ros2_ws/src/arise_arm_controller/generic_arm_interfaces/README.md) |
 | control the arm with hand gestures (webcam), teach by hand on the FR3 | [docs/gesture-control.md](docs/gesture-control.md) |
 | demos in simulation (cube in Gazebo, electrical cabinet in Isaac Sim): the camera finds the object, teach and replay | [docs/demo-pick-sim.md](docs/demo-pick-sim.md) |
 | show ARISE interoperability: Sunrise (Jazzy, unmodified) drives the arm | [demos/sunrise_interop](demos/sunrise_interop/README.md) |
-| the natural-language interface | [`llm_app`](ros2_ws/src/llm_app/README.md) |
+| the natural-language interface | [`llm_app`](ros2_ws/src/arise_llm_app/README.md) |
 | the gesture nodes and their mapping file | [`arise_hand_gestures`](ros2_ws/src/arise_hand_gestures/README.md) |
 | find objects without markers (SAM 3) | [`arise_object_locator`](ros2_ws/src/arise_object_locator/README.md) |
 | camera, chat and STOP in one web page (`enable_web:=true`) | [`arise_operator_web`](ros2_ws/src/arise_operator_web/README.md) |
-| the calibration node | [`handeye_ros2`](ros2_ws/src/vision/handeye_ros2/README.md) |
+| the calibration node | [`arise_handeye`](ros2_ws/src/vision/arise_handeye/README.md) |
 | why the real FR3 has its own URDF package | [`franka_description_panda_legacy`](ros2_ws/src/robots/franka/franka_description_panda_legacy/README.md) |
 
 ## Repository layout
@@ -145,7 +145,7 @@ Code ownership (the URL in `.gitmodules` is the reference):
 | | Packages |
 |---|---|
 | In this repo | `arm_gz_bringup`, `robots/franka/franka_description_panda_legacy` |
-| Own submodules (JOiiNT-LAB) | `generic_arm_controller` (with `generic_arm_interfaces`), `llm_app` (with `llm_app_skill_msgs`), `arise_object_locator` (with `arise_object_locator_msgs`), `arise_operator_web`, `arise_hand_gestures`, `vision/handeye_ros2`, `grippers/qb_softhand/qb_softhand_ros2`, `grippers/qb_softhand/softhand_industry`* |
+| Own submodules (JOiiNT-LAB) | `arise_arm_controller` (packages `generic_arm_controller`, `generic_arm_interfaces`), `arise_llm_app` (packages `llm_app`, `llm_app_skill_msgs`), `arise_object_locator` (with `arise_object_locator_msgs`), `arise_operator_web`, `arise_hand_gestures`, `vision/arise_handeye`, `grippers/qb_softhand/qb_softhand_ros2`, `grippers/qb_softhand/softhand_industry`* |
 | Own forks (LeoPits) | `vision/aruco_ros` (pal-robotics) |
 | Upstream, don't modify | UR: `Universal_Robots_ROS2_Description`, `Universal_Robots_ROS2_GZ_Simulation`, `ur_robot_driver`* · Franka: `franka_description`, `franka_ros2`, `libfranka` · Grippers: `onrobot_description`, `onrobot_driver`, `ros2_robotiq_gripper`, `serial` · Vision: `realsense-ros` (pinned 4.58.2) · HRI: `hri_msgs`, `hri_rviz`, `std_skills`, `launch_pal`, `hri_actions_msgs`*, `human_description`* |
 

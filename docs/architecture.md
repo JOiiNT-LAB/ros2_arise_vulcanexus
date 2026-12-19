@@ -87,7 +87,7 @@ always at the same offset from it and such a pose would carry no information.
 For mode 1 the marker pose relative to the base is measured **once per sequence** and reused
 for every waypoint (`marker_lock.py`, `marker_lock_mode: once`): the marker may leave the camera
 view during the approach. Detections that are too close to the camera or too old are discarded.
-Details and parameters: [`generic_arm_controller` README](../ros2_ws/src/generic_arm_controller/README.md).
+Details and parameters: [`generic_arm_controller` README](../ros2_ws/src/arise_arm_controller/README.md).
 
 ## Camera and hand-eye TF
 
@@ -115,8 +115,8 @@ The commands are the skills the robot's packages declare: for this stack save po
 action, gripper, execute tasks, clear poses, re-lock marker, teach mode and stop, in the `package.xml` of
 `generic_arm_interfaces`. Only `system_status` is built into `llm_app`. There is **no** "go to x, y, z" intent: Cartesian
 moves only go through `/target_cartesian_pose`. Details:
-[`llm_app` README](../ros2_ws/src/llm_app/llm_app/README.md); how another robot connects:
-[the contract](../ros2_ws/src/llm_app/README.md#the-contract).
+[`llm_app` README](../ros2_ws/src/arise_llm_app/llm_app/README.md); how another robot connects:
+[the contract](../ros2_ws/src/arise_llm_app/README.md#the-contract).
 
 Hand gestures ([gesture-control.md](gesture-control.md)) are another front-end of the same skill:
 `hand_gesture_detector` publishes ros4hri `hri_msgs/Gesture` from a camera, and

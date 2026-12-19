@@ -20,7 +20,7 @@
 All profiles use `/joint_trajectory_controller/follow_joint_trajectory`,
 `trajectory_duration: 3.0`, `max_joint_speed: 1.0` rad/s and `max_joint_step_rad: 3.14`.
 The full list of profile fields and which node reads them is in the
-[`generic_arm_controller` README](../ros2_ws/src/generic_arm_controller/README.md#robot-profile-reference).
+[`generic_arm_controller` README](../ros2_ws/src/arise_arm_controller/README.md#robot-profile-reference).
 
 **FR3: poses are taken at the flange**, not at the fingertips (`panda_hand_tcp` is never
 published in the real robot's TF), so a pose is about 10 cm above the fingertip. Sim and real

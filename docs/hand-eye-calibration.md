@@ -6,9 +6,9 @@ by the same amount. This page ties together the three packages involved.
 
 | Step | Tool | Package |
 |---|---|---|
-| Solve the calibration | `hand_eye_calibration_node` | [`handeye_ros2`](../ros2_ws/src/vision/handeye_ros2/README.md) |
-| Record a test capture, score calibrations | `capture_hand_eye`, `evaluate_hand_eye` | [`generic_arm_controller`](../ros2_ws/src/generic_arm_controller/README.md#hand-eye-tools) |
-| Install the result for a robot | `install_hand_eye` | [`generic_arm_controller`](../ros2_ws/src/generic_arm_controller/README.md#hand-eye-tools) |
+| Solve the calibration | `hand_eye_calibration_node` | [`arise_handeye`](../ros2_ws/src/vision/arise_handeye/README.md) |
+| Record a test capture, score calibrations | `capture_hand_eye`, `evaluate_hand_eye` | [`generic_arm_controller`](../ros2_ws/src/arise_arm_controller/README.md#hand-eye-tools) |
+| Install the result for a robot | `install_hand_eye` | [`generic_arm_controller`](../ros2_ws/src/arise_arm_controller/README.md#hand-eye-tools) |
 
 - [Where the calibration lives](#where-the-calibration-lives)
 - [Workflow](#workflow)
@@ -19,7 +19,7 @@ by the same amount. This page ties together the three packages involved.
 
 | File | Role |
 |---|---|
-| `ros2_ws/src/generic_arm_controller/generic_arm_controller/calibration_results/hand_eye_transform_<robot>.yaml` | **the one in use**, tracked in git, published as a static TF by `robot_vision_ik_traj_setup.launch.py`. Missing file → the launch aborts with `FileNotFoundError` |
+| `ros2_ws/src/arise_arm_controller/generic_arm_controller/calibration_results/hand_eye_transform_<robot>.yaml` | **the one in use**, tracked in git, published as a static TF by `robot_vision_ik_traj_setup.launch.py`. Missing file → the launch aborts with `FileNotFoundError` |
 | `ros2_ws/calibration_results/hand_eye_calibration_ws_results.yaml` | latest result written by the calibration node (not in use until installed) |
 | `ros2_ws/calibration_results/captures/*.json` | test captures for `evaluate_hand_eye` |
 | `ros2_ws/calibration_results/history/` | backups made by `install_hand_eye` |
@@ -55,7 +55,7 @@ The node refuses captures taken while the arm is moving or with a stale marker d
 to solve when the rotations are almost all about one axis (turning only joint 7 leaves the
 camera offset along it unmeasurable: tilt the wrist too), keeps captured poses across
 `/calibrate` calls, and loses them on restart. Parameters and details:
-[`handeye_ros2` README](../ros2_ws/src/vision/handeye_ros2/README.md).
+[`arise_handeye` README](../ros2_ws/src/vision/arise_handeye/README.md).
 
 ### 2. Check it (recommended)
 

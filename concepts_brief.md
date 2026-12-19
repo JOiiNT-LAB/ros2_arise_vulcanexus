@@ -5,7 +5,7 @@
 
 ## Overview
 
-**Status (2026-12-17):** implemented. Every robot command is a declared skill, and `llm_app` has [its own repository](https://github.com/JOiiNT-LAB/llm_app) with the contract and an example robot. The text below is the analysis of 2026-12-15, kept for its reasons: file paths, line numbers and "today" refer to the code before the change. Still open: findings 1 (stop) and 2 (misread phrases), DDS Enabler, user evaluation, a real partner.
+**Status (2026-12-17):** implemented. Every robot command is a declared skill, and `llm_app` has [its own repository](https://github.com/JOiiNT-LAB/arise_llm_app) with the contract and an example robot. The text below is the analysis of 2026-12-15, kept for its reasons: file paths, line numbers and "today" refer to the code before the change. Still open: findings 1 (stop) and 2 (misread phrases), DDS Enabler, user evaluation, a real partner.
 
 **Concept.** An operator builds and runs pick-and-place routines in natural language, by chat or voice, instead of typing terminal commands. A routine is an ordered list of arm poses and gripper actions. The local LLM interprets requests and does not plan. If a step fails, the routine stops and the failure is reported.
 

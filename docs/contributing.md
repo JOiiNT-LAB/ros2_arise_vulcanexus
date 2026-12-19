@@ -12,7 +12,7 @@
 | Kind | Packages | Edit? |
 |---|---|---|
 | In-repo packages | `arm_gz_bringup`, `robots/franka/franka_description_panda_legacy` | yes, commit here |
-| Own submodules (JOiiNT-LAB) | `generic_arm_controller` (with `generic_arm_interfaces`), `llm_app` (with `llm_app_skill_msgs`), `arise_object_locator` (with `arise_object_locator_msgs`), `arise_operator_web`, `arise_hand_gestures`, `vision/handeye_ros2`, `grippers/qb_softhand/qb_softhand_ros2`, `grippers/qb_softhand/softhand_industry` | yes, [submodule workflow](#working-with-submodules) |
+| Own submodules (JOiiNT-LAB) | `arise_arm_controller` (packages `generic_arm_controller`, `generic_arm_interfaces`), `arise_llm_app` (packages `llm_app`, `llm_app_skill_msgs`), `arise_object_locator` (with `arise_object_locator_msgs`), `arise_operator_web`, `arise_hand_gestures`, `vision/arise_handeye`, `grippers/qb_softhand/qb_softhand_ros2`, `grippers/qb_softhand/softhand_industry` | yes, [submodule workflow](#working-with-submodules) |
 | Own forks (LeoPits) | `vision/aruco_ros` (of pal-robotics) | yes, submodule workflow; keep the diff from upstream small |
 | Upstream | everything else under `robots/`, `grippers/`, `vision/`, `hri/` (UR, Franka, OnRobot, Robotiq, `serial`, RealSense, ros4hri, `launch_pal`) | **no**: don't modify; if a change is unavoidable, fork it first |
 
@@ -23,14 +23,14 @@ When in doubt, the URL in `.gitmodules` is the truth.
 A submodule is its own git repository; this repo only stores which commit of it to use.
 
 ```bash
-cd ros2_ws/src/generic_arm_controller
+cd ros2_ws/src/arise_arm_controller
 git switch main                                 # submodules are checked out detached: get on a branch first
 # ... edit, test ...
 git commit -am "Describe the change"
 git push
 
 cd ../../..                                     # back in this repo
-git add ros2_ws/src/generic_arm_controller      # record the new commit
+git add ros2_ws/src/arise_arm_controller      # record the new commit
 git commit -m "Bump generic_arm_controller: describe the change"
 ```
 
@@ -61,7 +61,7 @@ submodule and on purpose, never on the whole tree (upstream drivers are pinned f
   configuration, not code.
 - **New command for chat, voice and gestures**: declare the service as a `<skill>` in `generic_arm_interfaces/package.xml`
   and as `<implements>` in `generic_arm_controller/package.xml`; `llm_app` needs no change
-  ([how](../ros2_ws/src/llm_app/llm_app/README.md#adding-a-robot-skill)).
+  ([how](../ros2_ws/src/arise_llm_app/llm_app/README.md#adding-a-robot-skill)).
 - **New service between packages**: in `generic_arm_interfaces`, so clients don't depend on the
   server package.
 
@@ -79,7 +79,7 @@ submodule and on purpose, never on the whole tree (upstream drivers are pinned f
 
 ```bash
 colcon test --packages-select generic_arm_controller --pytest-args -p no:anyio && colcon test-result --verbose
-python3 -m pytest -p no:anyio src/generic_arm_controller/generic_arm_controller/test/test_ik_safety.py     # a single file
+python3 -m pytest -p no:anyio src/arise_arm_controller/generic_arm_controller/test/test_ik_safety.py     # a single file
 ```
 
 `-p no:anyio`: the pip `anyio` (pulled in by `httpx` for Ollama) ships a pytest plugin too new
