@@ -1,108 +1,35 @@
-# ============================================================
-# Robots — UR
-# ============================================================
-[submodule "ros2_ws/src/Universal_Robots_ROS2_Description"]
-	path = ros2_ws/src/robots/ur/Universal_Robots_ROS2_Description
-	url = https://github.com/UniversalRobots/Universal_Robots_ROS2_Description.git
-[submodule "ros2_ws/src/Universal_Robots_ROS2_GZ_Simulation"]
-	path = ros2_ws/src/robots/ur/Universal_Robots_ROS2_GZ_Simulation
-	url = https://github.com/UniversalRobots/Universal_Robots_ROS2_GZ_Simulation.git
-	branch = humble
-[submodule "ros2_ws/src/ur_robot_driver"]
-	path = ros2_ws/src/robots/ur/ur_robot_driver
-	url = git@github.com:UniversalRobots/Universal_Robots_ROS2_Driver.git
-	# not checked out - git submodule update --init to pull
 
 # ============================================================
 # Robots — Franka
+# ARISE v2 runs on Jazzy only: franka_ros2 v3.6.2 (jazzy) and the franka_description it
+# asks for (2.9.0). libfranka comes from Franka's .deb in Dockerfile.jazzy. UR, OnRobot,
+# Robotiq and qb SoftHand are not in v2 for now (they stay in v1, on main).
 # ============================================================
 [submodule "ros2_ws/src/franka_description"]
 	path = ros2_ws/src/robots/franka/franka_description
 	url = https://github.com/frankarobotics/franka_description.git
-	branch = humble
 [submodule "ros2_ws/src/franka_ros2"]
 	path = ros2_ws/src/robots/franka/franka_ros2
 	url = https://github.com/frankarobotics/franka_ros2.git
-	branch = humble
-[submodule "ros2_ws/src/libfranka"]
-	path = ros2_ws/src/robots/franka/libfranka
-	url = https://github.com/frankarobotics/libfranka.git
+	branch = jazzy
 
 # ============================================================
-# Grippers — OnRobot
+# Vision / calibration (realsense2_camera and aruco_ros come from apt)
 # ============================================================
-[submodule "ros2_ws/src/onrobot_description"]
-	path = ros2_ws/src/grippers/onrobot/onrobot_description
-	url = https://github.com/tonydle/OnRobot_ROS2_Description.git
-[submodule "ros2_ws/src/onrobot_driver"]
-	path = ros2_ws/src/grippers/onrobot/onrobot_driver
-	url = https://github.com/tonydle/OnRobot_ROS2_Driver.git
-
-# ============================================================
-# Grippers — QB Softhand
-# ============================================================
-[submodule "ros2_ws/src/qb_softhand_ros2"]
-	path = ros2_ws/src/grippers/qb_softhand/qb_softhand_ros2
-	url = https://github.com/JOiiNT-LAB/qb_softhand_ros2.git
-[submodule "ros2_ws/src/softhand_industry"]
-	path = ros2_ws/src/grippers/qb_softhand/softhand_industry
-	url = git@github.com:JOiiNT-LAB/softhand_industry
-	# not checked out - git submodule update --init to pull
-
-# ============================================================
-# Grippers — Robotiq
-# ============================================================
-[submodule "ros2_ws/src/ros2_robotiq_gripper"]
-	path = ros2_ws/src/grippers/robotiq/ros2_robotiq_gripper
-	url = https://github.com/PickNikRobotics/ros2_robotiq_gripper.git
-	branch = humble
-[submodule "ros2_ws/src/grippers/robotiq/serial"]
-	path = ros2_ws/src/grippers/robotiq/serial
-	url = https://github.com/tylerjw/serial.git
-	branch = ros2
-	# required by robotiq_driver (find_package(serial)), missing upstream from
-	# ros2_robotiq_gripper.humble.repos - added as its own submodule instead
-
-# ============================================================
-# Vision / calibration
-# ============================================================
-[submodule "ros2_ws/src/aruco_ros"]
-	path = ros2_ws/src/vision/aruco_ros
-	url = https://github.com/LeoPits/aruco_ros.git
 [submodule "ros2_ws/src/handeye_ros2"]
 	path = ros2_ws/src/vision/arise_handeye
-	url = git@github.com:JOiiNT-LAB/arise_handeye.git
-[submodule "ros2_ws/src/vision/realsense-ros"]
-	path = ros2_ws/src/vision/realsense-ros
-	url = https://github.com/IntelRealSense/realsense-ros.git
-	# pinned to tag 4.58.2 to match ros-humble-librealsense2 SDK (2.58.2) already
-	# installed via apt; rebuilt from source because the apt realsense2-camera
-	# binary links against a diagnostic_updater ABI (compiled .so) that the
-	# current diagnostic_updater package no longer provides (header-only).
+	url = https://github.com/JOiiNT-LAB/arise_handeye.git
 
 # ============================================================
-# HRI (ROS4HRI stack + PAL launch utilities)
+# HRI: hri_msgs, hri_actions_msgs, human_description and launch_pal come
+# from apt (ros-jazzy-*); these two have no Jazzy binary
 # ============================================================
-[submodule "ros2_ws/src/hri_msgs"]
-	path = ros2_ws/src/hri/hri_msgs
-	url = https://github.com/ros4hri/hri_msgs.git
 [submodule "ros2_ws/src/hri_rviz"]
 	path = ros2_ws/src/hri/hri_rviz
 	url = https://github.com/ros4hri/hri_rviz.git
 [submodule "ros2_ws/src/std_skills"]
 	path = ros2_ws/src/hri/std_skills
 	url = https://github.com/ros4hri/std_skills.git
-[submodule "ros2_ws/src/launch_pal"]
-	path = ros2_ws/src/hri/launch_pal
-	url = https://github.com/pal-robotics/launch_pal.git
-[submodule "ros2_ws/src/hri_actions_msgs"]
-	path = ros2_ws/src/hri/hri_actions_msgs
-	url = https://github.com/ros4hri/hri_actions_msgs.git
-	# not checked out - git submodule update --init to pull
-[submodule "ros2_ws/src/human_description"]
-	path = ros2_ws/src/hri/human_description
-	url = https://github.com/ros4hri/human_description.git
-	# not checked out - git submodule update --init to pull
 
 # ============================================================
 # Project-owned (JOiiNT-LAB's own code, each kept as its own
@@ -113,7 +40,7 @@
 # ============================================================
 [submodule "ros2_ws/src/generic_arm_controller"]
 	path = ros2_ws/src/arise_arm_controller
-	url = git@github.com:JOiiNT-LAB/arise_arm_controller.git
+	url = https://github.com/JOiiNT-LAB/arise_arm_controller.git
 [submodule "ros2_ws/src/llm_app"]
 	path = ros2_ws/src/arise_llm_app
 	url = https://github.com/JOiiNT-LAB/arise_llm_app.git
