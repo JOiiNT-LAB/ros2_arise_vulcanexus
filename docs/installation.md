@@ -1,6 +1,6 @@
 # Installation and build
 
-Everything ROS-related runs **inside the Docker container** `ros2_humble_vulcanexus_v2`.
+Everything ROS-related runs **inside the Docker container** `arise_v1`.
 Never build or run ROS on the host: the host's `ros2_ws/` is bind-mounted into the container
 at `/home/rosuser/ros2_ws`, so you edit files on the host and build/run them in the container.
 
@@ -27,10 +27,10 @@ git clone https://github.com/JOiiNT-LAB/ros2_arise_vulcanexus.git
 cd ros2_arise_vulcanexus
 git submodule update --init --recursive
 
-docker compose build          # image ros2_arise:v2, takes a while (ROS deps, Ollama, Whisper, Pinocchio, MediaPipe)
+docker compose build          # image arise_v1:humble, takes a while (ROS deps, Ollama, Whisper, Pinocchio, MediaPipe)
 xhost +local:docker
-docker compose up -d          # container ros2_humble_vulcanexus_v2
-docker exec -it ros2_humble_vulcanexus_v2 bash
+docker compose up -d          # container arise_v1
+docker exec -it arise_v1 bash
 ```
 
 The first container start also downloads the `gemma4:12b` model for the LLM interface (several GB,
@@ -134,13 +134,13 @@ On a real robot, `llm_app` and the gestures are now [started on their own](real-
 ```bash
 docker compose up -d                                   # start
 docker compose down                                    # stop and remove the container
-docker restart ros2_humble_vulcanexus_v2               # clean slate: kills every ROS node
-docker exec -it ros2_humble_vulcanexus_v2 bash         # shell
+docker restart arise_v1               # clean slate: kills every ROS node
+docker exec -it arise_v1 bash         # shell
 docker compose logs -f                                 # entrypoint/Ollama output
 docker compose build --no-cache                        # rebuild the image from scratch
 
 # one-shot command from the host
-docker exec ros2_humble_vulcanexus_v2 bash -c \
+docker exec arise_v1 bash -c \
   "source /opt/ros/humble/setup.bash && source ~/ros2_ws/install/setup.bash && ros2 node list"
 ```
 

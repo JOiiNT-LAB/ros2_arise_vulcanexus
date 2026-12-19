@@ -51,7 +51,7 @@ The last four are declared by the control-stack launch file and reach it from th
 `--show-args` also lists the RealSense driver's own arguments, which pass through the same way.
 
 Before relaunching, make sure the previous run is really gone (`ros2 node list` empty, or
-`docker restart ros2_humble_vulcanexus_v2`): orphaned nodes keep serving the same services and
+`docker restart arise_v1`): orphaned nodes keep serving the same services and
 fight the new ones.
 
 ## Simulation details per robot

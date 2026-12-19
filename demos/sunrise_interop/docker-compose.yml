@@ -5,7 +5,7 @@ services:
     build: .
     image: arise_sunrise_demo:867a9df
     container_name: sunrise_demo
-    network_mode: host        # DDS discovery with the ros2_humble_vulcanexus_v2 container
+    network_mode: host        # DDS discovery with the arise_v1 container
     ipc: host
     environment:
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-30}   # same domain as the main container

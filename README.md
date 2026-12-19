@@ -45,7 +45,7 @@ git submodule update --init --recursive
 docker compose build
 xhost +local:docker
 docker compose up -d
-docker exec -it ros2_humble_vulcanexus_v2 bash
+docker exec -it arise_v1 bash
 ```
 
 ```bash
@@ -60,7 +60,7 @@ source install/setup.bash
 ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3 rviz:=true     # or robot:=ur10e
 ```
 
-In a second terminal (`docker exec -it ros2_humble_vulcanexus_v2 bash`):
+In a second terminal (`docker exec -it arise_v1 bash`):
 
 ```bash
 # move: the pose must be stamped with the robot's base frame, other frames are refused

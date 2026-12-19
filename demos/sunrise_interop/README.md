@@ -16,7 +16,7 @@ exactly the messages the wearable's driver publishes. With a wearable, its drive
 (`sunrise_tactigon`) would replace the mock and nothing on the robot side would change.
 
 ```
-┌─ sunrise_demo container (Jazzy) ─────────┐        ┌─ ros2_humble_vulcanexus_v2 (Humble) ───────────────┐
+┌─ sunrise_demo container (Jazzy) ─────────┐        ┌─ arise_v1 container (Humble) ──────────────────────┐
 │ sunrise_mock  (Sunrise code, unmodified) │  DDS   │ sunrise_commander (hand_gestures)                  │
 │   ├─► /human/body/person1/gesture        │ ─────► │   sunrise_msgs → gesture name → mapping → intent   │
 │   └─► /human/voices/person1/livespeech   │        │   └─► /skill/llm_app ─► arm controller ─► arm      │

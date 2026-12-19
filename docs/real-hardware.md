@@ -126,4 +126,4 @@ ros2 launch franka_bringup franka.launch.py robot_type:=fr3 robot_ip:=172.16.0.3
 After `Ctrl+C`, check that everything really stopped (`ros2 node list`). If the launch terminal
 was closed instead of stopped, child nodes can survive and later fight a new launch over the
 same services; the sign is a warning about several nodes with the same name.
-`docker restart ros2_humble_vulcanexus_v2` gives a clean state.
+`docker restart arise_v1` gives a clean state.

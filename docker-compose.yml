@@ -1,12 +1,14 @@
 version: "3.9"
+# ARISE v1 (ROS 2 Humble), frozen at tag v1.0.0. ARISE v2 (Jazzy) is branch arise-v2, project arise_v2.
+name: arise_v1
 
 services:
   ros2_humble:
     build:
       context: .
       dockerfile: Dockerfile  # 👈 AGGIUNTO: Dice al compose di usare il file Doosan
-    image: ros2_arise:v2  # 👈 AGGIUNTO: Forza questo nome esatto per l'immagine!
-    container_name: ros2_humble_vulcanexus_v2 
+    image: arise_v1:humble
+    container_name: arise_v1
     
     privileged: true
     network_mode: host 
@@ -83,6 +85,9 @@ services:
       service: sam3
     profiles: [vision]
 
+# Model caches, shared with ARISE v2 (same names there): downloaded once.
 volumes:
   ollama_models:
+    name: arise_ollama_models
   sam3_models:
+    name: arise_sam3_models
