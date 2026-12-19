@@ -151,10 +151,10 @@ of the wearable.
 
 To add the Tactigon wearable itself later:
 
-- `tactigon-gear` 5.4+ needs Python 3.12, so it cannot run in this Humble (Python 3.10)
-  container.
+- `tactigon-gear` 5.4+ needs Python 3.12: the v2 Jazzy container has it (not tried yet); the v1
+  Humble container (Python 3.10) cannot run it.
 - The 5.3.x releases that accept Python 3.10 pin scikit-learn and pandas builds for NumPy 1.x,
-  which would break Pinocchio here. They also have no voice support.
+  which would break Pinocchio in v1. They also have no voice support.
 - The route is the demo's: in the Sunrise Jazzy container, run the wearable driver
   (`sunrise_tactigon`, which needs `tactigon-gear` and BLE access) instead of the mock. The
   robot side does not change.

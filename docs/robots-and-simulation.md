@@ -51,7 +51,7 @@ The last four are declared by the control-stack launch file and reach it from th
 `--show-args` also lists the RealSense driver's own arguments, which pass through the same way.
 
 Before relaunching, make sure the previous run is really gone (`ros2 node list` empty, or
-`docker restart ros2_humble_vulcanexus_v2`): orphaned nodes keep serving the same services and
+`docker restart ros2_jazzy_vulcanexus_v3`): orphaned nodes keep serving the same services and
 fight the new ones.
 
 ## Simulation details per robot
@@ -92,11 +92,14 @@ fight the new ones.
   (`DetachableJoint` + `sim_grasp`), `goto_cube` to teach poses, marker-relative teach and
   replay. See [demo-pick-sim.md](demo-pick-sim.md).
 - The second finger (`fr3_finger_joint2`, a URDF mimic) is driven by a Gazebo
-  `JointPositionController` that `sim_grasp` keeps equal to joint1. Fortress ignores mimic
-  joints, so without it the finger stayed closed.
-- Controllers: `gz_ros2_control` accepts a `position` command interface for the FR3 but the arm
-  doesn't move, so `arm_gz_bringup/config/fr3_controllers_gz.yaml` uses **`effort` + PID gains**,
-  and `fr3.launch.py` spawns `joint_trajectory_controller` itself.
+  `JointPositionController` that `sim_grasp` keeps equal to joint1 (added for Fortress, which
+  ignored mimic joints; kept on Harmonic).
+- Controllers (v2, Gazebo Harmonic): **`position`** command interface
+  (`arm_gz_bringup/config/fr3_controllers_gz.yaml`, `gazebo_effort: false`), because Franka's effort
+  plugin fails on the apt ros2_control (gravity model). `config/gz_ros_control.yaml` raises
+  `position_proportional_gain` to 1.0 so the fingers close before the arm lifts
+  ([details](validation-v2-jazzy.md#what-changed-to-get-here)). `fr3.launch.py` spawns
+  `joint_trajectory_controller` itself.
 - `fr3_camera.launch.py` is a shortcut for `fr3.launch.py rviz:=true` (Gazebo only, no control stack).
 
 ## Adding a new robot

@@ -1,11 +1,16 @@
 # Installation and build
 
-Everything ROS-related runs **inside the Docker container** `ros2_humble_vulcanexus_v2`.
+This is **ARISE v2**: ROS 2 Jazzy (Vulcanexus), Gazebo Harmonic, Ubuntu 24.04, branch `arise-v2`.
+ARISE v1 (ROS 2 Humble, Gazebo Fortress) is branch `main`, tag `v1.0.0`.
+
+Everything ROS-related runs **inside the Docker container** `ros2_jazzy_vulcanexus_v3`
+(compose service `ros2_jazzy`, image `ros2_arise:v3`, built from `Dockerfile.jazzy`).
 Never build or run ROS on the host: the host's `ros2_ws/` is bind-mounted into the container
 at `/home/rosuser/ros2_ws`, so you edit files on the host and build/run them in the container.
 
 - [Prerequisites](#prerequisites)
 - [First setup](#first-setup)
+- [v1 and v2 on the same machine](#v1-and-v2-on-the-same-machine)
 - [Building the workspace](#building-the-workspace)
 - [What the container does for you](#what-the-container-does-for-you)
 - [Day-to-day container commands](#day-to-day-container-commands)
@@ -14,135 +19,113 @@ at `/home/rosuser/ros2_ws`, so you edit files on the host and build/run them in 
 
 | | |
 |---|---|
-| OS | Linux, Ubuntu 22.04 recommended (macOS / WSL2 are untested) |
+| OS | Linux (the image is Ubuntu 24.04; the host only needs Docker) |
 | Software | Docker 20.10+, Docker Compose 2.0+, NVIDIA Container Toolkit (`docker-compose.yml` sets `runtime: nvidia`; remove that line on a machine without an NVIDIA GPU) |
 | Hardware | 4+ cores, 16 GB RAM recommended (Gazebo + Whisper + the local LLM are heavy) |
 | Display | X11; run `xhost +local:docker` on the host once per session, before RViz/Gazebo |
-| Real robots | see [real-hardware.md](real-hardware.md): network setup, and a PREEMPT_RT host kernel only if the Franka driver runs on this machine |
+| Real robots | see [real-hardware.md](real-hardware.md): the real FR3 is driven by its own real-time PC, this machine needs no RT kernel |
 
 ## First setup
 
 ```bash
-git clone https://github.com/JOiiNT-LAB/ros2_arise_vulcanexus.git
-cd ros2_arise_vulcanexus
+git clone -b arise-v2 https://github.com/JOiiNT-LAB/ros2_arise_vulcanexus.git ros2_arise_v2
+cd ros2_arise_v2
 git submodule update --init --recursive
 
-docker compose build          # image ros2_arise:v2, takes a while (ROS deps, Ollama, Whisper, Pinocchio, MediaPipe)
+docker compose --profile jazzy build ros2_jazzy   # image ros2_arise:v3, takes a while
 xhost +local:docker
-docker compose up -d          # container ros2_humble_vulcanexus_v2
-docker exec -it ros2_humble_vulcanexus_v2 bash
+docker compose --profile jazzy up -d ros2_jazzy   # container ros2_jazzy_vulcanexus_v3
+docker exec -it ros2_jazzy_vulcanexus_v3 bash
 ```
 
-The first container start also downloads the `gemma4:12b` model for the LLM interface (several GB,
-stored in the `ollama_models` Docker volume, so only once).
+Always name the service: `docker-compose.yml` still contains the v1 service `ros2_humble`, and a
+bare `docker compose up -d` would start it too.
 
-Some submodules are declared in `.gitmodules` but deliberately not checked out:
-`ur_robot_driver` (UR real hardware), `softhand_industry`, `hri_actions_msgs`,
-`human_description`. Pull one only when you need it:
+The first container start downloads the `gemma4:12b` model for the LLM interface (several GB,
+stored in the `ollama_models` Docker volume, so only once per checkout folder).
 
-```bash
-git submodule update --init ros2_ws/src/robots/ur/ur_robot_driver
-```
+Third-party packages released for Jazzy (UR, OnRobot, Robotiq, RealSense, ArUco, ros2_control,
+`gz_ros2_control`, Pinocchio, ...) come from apt, not from submodules. Only our modules,
+`franka_ros2`, `franka_description` and `std_skills` are built from the workspace. UR, QB
+SoftHand, OnRobot and Robotiq are not installed in v2 yet; their code in this repository and in
+the modules is kept for later.
+
+## v1 and v2 on the same machine
+
+Keep two checkouts of the same repository, one per branch:
+
+| | v1 | v2 |
+|---|---|---|
+| Folder (convention) | `ros2_arise_vulcanexus` | `ros2_arise_v2` |
+| Branch | `main` | `arise-v2` |
+| Container | `ros2_humble_vulcanexus_v2` | `ros2_jazzy_vulcanexus_v3` |
+| Build folders | `build/ install/ log/` | `build_jazzy/ install_jazzy/ log_jazzy/` |
+
+Both containers use `network_mode: host` and `ROS_DOMAIN_ID=30`: with both stacks running, their
+nodes see each other. Run one at a time, or give a simulation its own domain
+(`ROS_DOMAIN_ID=77`; **30 is also the real FR3's**). Both containers start Ollama on port 11434:
+only the first one started gets it, and the other one's LLM interface uses that one.
 
 ## Building the workspace
 
-Inside the container, from `~/ros2_ws`. The image does build part of the workspace, but the
-bind mount hides that build, so the first build has to be done inside the running container.
+Inside the container, from `~/ros2_ws`. The image does not build the workspace: the bind mount
+would hide it.
 
-### Full build (first time, or after touching C++ packages)
-
-`libfranka` and `franka_gazebo_hardware` need the C++ Pinocchio from robotpkg in
-`/opt/openrobots`. Export its paths **for this one command only**:
+`ros2_ws/colcon_defaults.yaml` (set through `COLCON_DEFAULTS_FILE`) sends the build to
+`build_jazzy/` and `install_jazzy/`, turns on `--symlink-install`, and skips the `franka_ros2`
+parts ARISE does not use (`franka_bringup` included: the real-robot bring-up runs on the RT PC).
+So a plain `colcon build` is enough:
 
 ```bash
-source /opt/ros/humble/setup.bash
 cd ~/ros2_ws
-(
-  export CMAKE_PREFIX_PATH=/opt/openrobots:$CMAKE_PREFIX_PATH
-  export PKG_CONFIG_PATH=/opt/openrobots/lib/pkgconfig:$PKG_CONFIG_PATH
-  export LD_LIBRARY_PATH=/opt/openrobots/lib:$LD_LIBRARY_PATH
-  colcon build --symlink-install
-)
-source install/setup.bash
+colcon build
+source install_jazzy/setup.bash
 ```
 
-> **Never make `/opt/openrobots` global**: not in `.bashrc`, not in `/etc/ld.so.conf.d/`, not in
-> the Dockerfile `ENV`, and not in `PYTHONPATH`/`LD_LIBRARY_PATH` at runtime.
-> `arise_arm_controller` uses the pip package `pin` (Pinocchio for NumPy 2.x); robotpkg's
-> `libpinocchio` shadows it and `import pinocchio` crashes (segfault or symbol mismatch), which
-> takes down the IK/FK nodes of every robot. The subshell `( ... )` above keeps the exports from
-> leaking into your shell. If it already happened, see
-> [troubleshooting.md](troubleshooting.md#a-python-node-crashes-on-import-pinocchio).
-
-### Quick build (day to day, Python packages)
+Unlike v1 there is no `/opt/openrobots` and no scoped export: Pinocchio is the apt
+`ros-jazzy-pinocchio`, used by both the C++ and the Python nodes.
 
 The in-house packages are Python: with `--symlink-install` most edits need no rebuild at all,
 only new files, new entry points or changed `setup.py`/`package.xml` do.
 
 ```bash
-colcon build --symlink-install --packages-select arise_arm_controller arise_llm_app arise_hand_gestures
-```
-
-### Useful options
-
-```bash
+colcon build --packages-select arise_arm_controller arise_llm_app arise_hand_gestures
 colcon build --packages-up-to <pkg>               # a package and its dependencies
 colcon build --event-handlers console_direct+     # full compiler output
-colcon build --packages-ignore <pkg>              # skip a package
 rosdep install --from-paths src --ignore-src -r -y   # missing system dependencies
 ```
 
-Wipe `build/ install/ log/` only when a build is really stuck (stale CMake cache, a package
-that was moved): it forces the long C++ rebuild.
-
-### Updating a copy from before 2026-12-17
-
-`llm_app` became a submodule and `generic_arm_interfaces` moved into the `generic_arm_controller` repository. The old
-build folders point to the old places, so after `git pull`, with your own changes in those packages committed and pushed:
-
-```bash
-# on the host: what git leaves in the three old folders (caches, the old interfaces) blocks the update
-rm -rf ros2_ws/src/llm_app ros2_ws/src/llm_app_skill_msgs ros2_ws/src/generic_arm_interfaces
-git submodule sync && git submodule update --init ros2_ws/src/arise_llm_app ros2_ws/src/arise_arm_controller
-# in the container
-cd ~/ros2_ws
-for p in generic_arm_controller generic_arm_interfaces llm_app llm_app_skill_msgs; do rm -rf build/$p install/$p; done
-colcon build --symlink-install --packages-up-to arm_gz_bringup
-source install/setup.bash
-```
-
-On a real robot, `llm_app` and the gestures are now [started on their own](real-hardware.md).
+Wipe `build_jazzy/ install_jazzy/ log_jazzy/` only when a build is really stuck.
 
 ## What the container does for you
 
-`docker-compose.yml` and `entrypoint.sh` are the source of truth; this is what they set and why.
+`docker-compose.yml` and `entrypoint_jazzy.sh` are the source of truth; this is what they set and why.
 
 | Setting | Why |
 |---|---|
 | `network_mode: host`, `ipc: host`, `/dev/shm` mount | DDS discovery with other machines (real FR3) and FastDDS shared memory without crashes |
-| `privileged: true`, `/dev:/dev` mount | USB devices (RealSense, QB SoftHand, grippers) are visible without extra `--device` flags |
-| `ulimits` (`memlock`, `rtprio`), `cap_add: SYS_NICE, IPC_LOCK` | real-time scheduling for a Franka driven by `libfranka` on this machine (necessary, not sufficient: the host also needs PREEMPT_RT) |
+| `privileged: true`, `/dev:/dev` mount | USB devices (RealSense, grippers) are visible without extra `--device` flags |
 | `ROS_DOMAIN_ID=30`, `RMW_IMPLEMENTATION=rmw_fastrtps_cpp` | must match any other machine in the ROS graph, e.g. the real FR3's RT PC |
-| `IGN_IP=127.0.0.1`, `GZ_IP=127.0.0.1` | without them the Gazebo GUI cannot find its server under host networking and stays empty |
+| `GZ_IP=127.0.0.1` | without it the Gazebo GUI cannot find its server under host networking and stays empty |
+| `COLCON_DEFAULTS_FILE`, `COLCON_LOG_PATH` | the `_jazzy` build folders and package skips above |
 | `OGRE_RTT_MODE`, `MESA_GL*_OVERRIDE` | rendering for RViz/Gazebo in the container |
 | PulseAudio socket mounts | microphone for the voice interface |
 | `ollama_models` volume | LLM model cache, survives container re-creation and stays out of git |
-| `entrypoint.sh` | starts `ollama serve` (log in `/tmp/ollama.log`), pulls `gemma4:12b` (or `LLM_APP_MODEL`) if missing, sources ROS and the workspace |
+| `entrypoint_jazzy.sh` | starts `ollama serve` (log in `/tmp/ollama.log`), pulls `gemma4:12b` (or `LLM_APP_MODEL`) if missing, sources ROS, `sunrise_msgs` and `install_jazzy` |
 
 ## Day-to-day container commands
 
 ```bash
-docker compose up -d                                   # start
-docker compose down                                    # stop and remove the container
-docker restart ros2_humble_vulcanexus_v2               # clean slate: kills every ROS node
-docker exec -it ros2_humble_vulcanexus_v2 bash         # shell
-docker compose logs -f                                 # entrypoint/Ollama output
-docker compose build --no-cache                        # rebuild the image from scratch
+docker compose --profile jazzy up -d ros2_jazzy        # start
+docker compose stop ros2_jazzy                         # stop
+docker restart ros2_jazzy_vulcanexus_v3                # clean slate: kills every ROS node
+docker exec -it ros2_jazzy_vulcanexus_v3 bash          # shell
+docker logs -f ros2_jazzy_vulcanexus_v3                # entrypoint/Ollama output
 
 # one-shot command from the host
-docker exec ros2_humble_vulcanexus_v2 bash -c \
-  "source /opt/ros/humble/setup.bash && source ~/ros2_ws/install/setup.bash && ros2 node list"
+docker exec ros2_jazzy_vulcanexus_v3 bash -c \
+  "source /opt/ros/jazzy/setup.bash && source ~/ros2_ws/install_jazzy/setup.bash && ros2 node list"
 ```
 
 A container created from an older `docker-compose.yml` keeps its old environment: after pulling
-changes to that file, run `docker compose up -d` again so the container is re-created.
+changes to that file, run the `up -d` command again so the container is re-created.

@@ -71,7 +71,6 @@ submodule and on purpose, never on the whole tree (upstream drivers are pinned f
   is in Italian: leave it as it is unless you are rewriting that code anyway.
 - No per-robot branches in node code: anything robot-specific is a profile field with a default
   that keeps the existing robots unchanged.
-- Never make `/opt/openrobots` global ([why](installation.md#full-build-first-time-or-after-touching-c-packages)).
 - `documents/` (slides, reports) is local and gitignored; project documentation lives in `docs/`
   and in the package READMEs.
 
@@ -86,14 +85,12 @@ python3 -m pytest -p no:anyio src/arise_arm_controller/arise_arm_controller/test
 for Ubuntu's pytest 6.2, and without the flag pytest stops before running any test
 (`No module named '_pytest.scope'`).
 
-Whole workspace: the Franka C++ unit tests (vendored `franka_ros2`) link the C++ Pinocchio, so
-they get `/opt/openrobots/lib`, scoped to their own command as for the build:
+Whole workspace (in v2 `colcon_defaults.yaml` sets the build folders and the skipped packages,
+and `colcon test-result` reads `build_jazzy`; source `install_jazzy/setup.bash` first, or the
+tests that need another module are skipped):
 
 ```bash
 colcon test --pytest-args -p no:anyio
-(export LD_LIBRARY_PATH=/opt/openrobots/lib:$LD_LIBRARY_PATH
- colcon test --packages-select franka_hardware franka_semantic_components franka_mobile \
-   franka_robot_state_broadcaster franka_example_controllers)
 colcon test-result --verbose
 ```
 

@@ -5,7 +5,8 @@ with no change to either:
 
 - **Sunrise** ([Tactigon-Sunrise](https://github.com/TactigonTeam/Tactigon-Sunrise), Next
   Industries, ARISE FSTP experiment) runs as published, in its own **ROS 2 Jazzy** container.
-- **This project's arm stack** runs in its **ROS 2 Humble** container.
+- **This project's arm stack** runs in its own container: **ROS 2 Humble** in v1, Jazzy in v2
+  (`ros2_jazzy_vulcanexus_v3`; the Humble-specific notes below then do not apply).
 - They talk over **DDS (Vulcanexus / Fast DDS)** on the same host network and domain. Sunrise
   publishes its own messages (`sunrise_msgs`), our stack subscribes to them directly and
   translates them into its own interface, and a Sunrise gesture, touch or voice phrase moves the

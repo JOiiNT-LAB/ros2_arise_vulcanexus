@@ -13,7 +13,7 @@ Symptom → cause → fix. Package-specific problems are also in the package REA
 
 ## Container and build
 
-### A Python node crashes on `import pinocchio`
+### A Python node crashes on `import pinocchio` (v1 only)
 Segfault or undefined-symbol error in `fk_node` / `ik_trajectory_node`. **Cause**: robotpkg's
 `/opt/openrobots` is in `PYTHONPATH` or `LD_LIBRARY_PATH` and shadows the pip `pin` package.
 **Fix** (in the shell that launches):
@@ -22,7 +22,7 @@ export PYTHONPATH=$(echo $PYTHONPATH | tr ':' '\n' | grep -v openrobots | paste 
 export LD_LIBRARY_PATH=$(echo $LD_LIBRARY_PATH | tr ':' '\n' | grep -v openrobots | paste -sd:)
 ```
 and remove it from wherever it was made permanent. It belongs only in the full-build command,
-see [installation.md](installation.md#full-build-first-time-or-after-touching-c-packages).
+see `docs/installation.md` on `main`.
 
 ### `import cv2` / `cv_bridge` / `matplotlib` fails with "compiled using NumPy 1.x"
 The apt `python3-opencv`, `cv_bridge` and `python3-matplotlib` are built for NumPy 1.x, and the
@@ -31,12 +31,10 @@ container has NumPy 2.x (needed by `pin`). The image installs pip `opencv-contri
 should decode `sensor_msgs/Image` itself (see `arise_hand_gestures/image_conversion.py`). Never
 downgrade NumPy to fix it: that breaks Pinocchio.
 
-### Full build fails on `libfranka` / `franka_gazebo_hardware`
-Pinocchio C++ not found: the `/opt/openrobots` exports are missing from that build command
-([installation.md](installation.md#full-build-first-time-or-after-touching-c-packages)).
-`cannot find a tag in git` on `libfranka`: the container does not see the repo's `.git`, where the
-submodules' git data live. `docker-compose.yml` mounts it read-only at `/home/rosuser/.git`; on an
-older container, `docker compose up -d` to recreate it.
+### Full build fails on a Franka package
+v2 has no `/opt/openrobots` (Pinocchio and `libfranka` come from packages in the image). A
+missing dependency means the image is older than `Dockerfile.jazzy`: rebuild it. A package that
+depends on a skipped one: see `packages-skip-regex` in `ros2_ws/colcon_defaults.yaml`.
 
 ### Container won't start
 `docker compose logs -f`. On a machine without an NVIDIA GPU, remove `runtime: nvidia` from
@@ -50,7 +48,7 @@ an old container: `docker compose down && docker compose up -d`.
 
 ### Duplicate node-name warnings, services answered by the wrong node, odd behaviour after a relaunch
 Orphaned nodes from a previous launch (terminal closed instead of `Ctrl+C`) still run and serve
-the same services. Check `ros2 node list` after every stop; `docker restart ros2_humble_vulcanexus_v2`
+the same services. Check `ros2 node list` after every stop; `docker restart ros2_jazzy_vulcanexus_v3`
 is the clean reset.
 
 ### Launch aborts with `FileNotFoundError: Calibration file not found`

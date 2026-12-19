@@ -19,7 +19,7 @@ Non-code resources installed to `share/arm_gz_bringup`: `urdf/`, `config/` (`fr3
 ## Global Side Effects
 - Launches Gazebo Harmonic (`gz sim`), ros2_control controller spawners, `ros_gz_bridge` bridges, optional RViz and terminator [launch/fr3.launch.py, launch/bringup.launch.py].
 - Publishes arm targets on `/target_cartesian_pose` and attach/detach commands on `/fr3/grasp/{attach,detach}` [scripts/].
-- May teleport objects via `/sim/set_model_poses` (Isaac) or `ign service set_pose` (Gazebo) [scripts/goto_cube.py:move_cube].
+- May teleport objects via `/sim/set_model_poses` (Isaac) or `gz service set_pose` (Gazebo) [scripts/goto_cube.py:move_cube].
 
 ## System Verification
 - Not run here. `colcon test --packages-select arm_gz_bringup` (ament lint via `ament_lint_auto` [CMakeLists.txt:BUILD_TESTING]).

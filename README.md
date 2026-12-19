@@ -12,10 +12,12 @@ ARISE aims towards making industrial HRI more accessible and cost-effective, in 
 
 ---
 
-A ROS 2 Humble workspace (eProsima Vulcanexus, in Docker) that drives several robotic arms
+**ARISE v2** (branch `arise-v2`): a ROS 2 Jazzy workspace (eProsima Vulcanexus, Gazebo Harmonic,
+in Docker) that drives several robotic arms
 through **one robot-agnostic control stack**: Cartesian motion through Pinocchio IK, teaching
 and replaying pose sequences (relative to the robot base or to an ArUco marker), grippers, RealSense +
-ArUco vision, and a natural-language interface on a local LLM.
+ArUco vision, and a natural-language interface on a local LLM. ARISE v1 (ROS 2 Humble) is branch
+`main`, tag `v1.0.0`; the two can live side by side ([how](docs/installation.md#v1-and-v2-on-the-same-machine)).
 
 **One launch argument, `robot:=<name>`, selects everything**: simulation or real hardware,
 kinematics, frames, gripper. Moving from one arm to another, or from Gazebo to the real robot,
@@ -25,11 +27,11 @@ does not touch the code.
 
 | `robot:=` | Robot | Runs on | Gripper |
 |---|---|---|---|
-| `ur10e` | Universal Robots UR10e | Gazebo, or real robot with `ur_robot_driver` | Robotiq |
-| `fr3` | Franka Research 3 | Gazebo, with the real robot's eye-in-hand camera | Franka Hand |
+| `fr3` (default) | Franka Research 3 | Gazebo Harmonic, with the real robot's eye-in-hand camera | Franka Hand |
 | `fr3_real` | Franka Research 3, physical | driver on a separate real-time PC; this machine runs only the control stack | Franka Hand |
 
-QB SoftHand Industry, OnRobot RG2 and Robotiq drivers are also in the workspace. Adding an arm
+The UR10e (`robot:=ur10e`), QB SoftHand Industry, OnRobot RG2 and Robotiq code is kept, but their
+packages are not installed in v2 yet: in v2 only the FR3 is tested. Adding an arm
 takes one launch file and one YAML profile ([how](docs/robots-and-simulation.md#adding-a-new-robot)).
 
 ## Quick start
@@ -39,28 +41,26 @@ Requirements: Linux with Docker, Docker Compose and an X server (details in
 
 ```bash
 # on the host
-git clone https://github.com/JOiiNT-LAB/ros2_arise_vulcanexus.git
-cd ros2_arise_vulcanexus
+git clone -b arise-v2 https://github.com/JOiiNT-LAB/ros2_arise_vulcanexus.git ros2_arise_v2
+cd ros2_arise_v2
 git submodule update --init --recursive
-docker compose build
+docker compose --profile jazzy build ros2_jazzy
 xhost +local:docker
-docker compose up -d
-docker exec -it ros2_humble_vulcanexus_v2 bash
+docker compose --profile jazzy up -d ros2_jazzy
+docker exec -it ros2_jazzy_vulcanexus_v3 bash
 ```
 
 ```bash
-# in the container, first build (the scoped exports are required, see docs/installation.md)
+# in the container, first build (options in ros2_ws/colcon_defaults.yaml, see docs/installation.md)
 cd ~/ros2_ws
-(export CMAKE_PREFIX_PATH=/opt/openrobots:$CMAKE_PREFIX_PATH \
-        PKG_CONFIG_PATH=/opt/openrobots/lib/pkgconfig:$PKG_CONFIG_PATH \
-        LD_LIBRARY_PATH=/opt/openrobots/lib:$LD_LIBRARY_PATH && colcon build --symlink-install)
-source install/setup.bash
+colcon build
+source install_jazzy/setup.bash
 
 # start a simulated arm with the full control stack
-ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3 rviz:=true     # or robot:=ur10e
+ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3 rviz:=true
 ```
 
-In a second terminal (`docker exec -it ros2_humble_vulcanexus_v2 bash`):
+In a second terminal (`docker exec -it ros2_jazzy_vulcanexus_v3 bash`):
 
 ```bash
 # move: the pose must be stamped with the robot's base frame, other frames are refused
@@ -110,6 +110,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 | run the real UR10e or FR3 | [docs/real-hardware.md](docs/real-hardware.md) |
 | calibrate the camera (hand-eye) | [docs/hand-eye-calibration.md](docs/hand-eye-calibration.md) |
 | check everything works, step by step | [docs/validation-tutorial.md](docs/validation-tutorial.md) |
+| what was checked for v2 on Jazzy, against v1 | [docs/validation-v2-jazzy.md](docs/validation-v2-jazzy.md) |
 | fix a problem | [docs/troubleshooting.md](docs/troubleshooting.md) |
 | change code, work with submodules, run tests | [docs/contributing.md](docs/contributing.md) |
 | topics, services, parameters of the control stack | [`arise_arm_controller`](ros2_ws/src/arise_arm_controller/README.md) |
@@ -143,9 +144,12 @@ follows its own `arise-v2` branch; `main` is ARISE v1 (tag `v1.0.0`).
 ## Repository layout
 
 ```
-├── Dockerfile, docker-compose.yml, entrypoint.sh   container (see docs/installation.md)
+├── Dockerfile.jazzy, entrypoint_jazzy.sh          v2 container (see docs/installation.md)
+├── Dockerfile, entrypoint.sh                       v1 container (Humble), kept for reference
+├── docker-compose.yml                              both: service ros2_jazzy (v2), ros2_humble (v1)
 ├── docs/                                           project documentation
 └── ros2_ws/
+    ├── colcon_defaults.yaml         build folders *_jazzy, franka_ros2 packages skipped
     ├── src/
     │   ├── arm_gz_bringup/          per-robot Gazebo bringup + bringup.launch.py
     │   ├── arise_arm_controller/    robot-agnostic control stack                     (submodule)
@@ -164,17 +168,18 @@ Code ownership (the URL in `.gitmodules` is the reference):
 | | Packages |
 |---|---|
 | In this repo | `arm_gz_bringup`, `robots/franka/franka_description_panda_legacy` |
-| Own submodules (JOiiNT-LAB) | `arise_arm_controller` (packages `arise_arm_controller`, `arise_arm_interfaces`), `arise_llm_app` (packages `arise_llm_app`, `arise_llm_app_msgs`), `arise_object_locator` (with `arise_object_locator_msgs`), `arise_operator_web`, `arise_hand_gestures`, `vision/arise_handeye`, `grippers/qb_softhand/qb_softhand_ros2`, `grippers/qb_softhand/softhand_industry`* |
-| Own forks (LeoPits) | `vision/aruco_ros` (pal-robotics) |
-| Upstream, don't modify | UR: `Universal_Robots_ROS2_Description`, `Universal_Robots_ROS2_GZ_Simulation`, `ur_robot_driver`* · Franka: `franka_description`, `franka_ros2`, `libfranka` · Grippers: `onrobot_description`, `onrobot_driver`, `ros2_robotiq_gripper`, `serial` · Vision: `realsense-ros` (pinned 4.58.2) · HRI: `hri_msgs`, `hri_rviz`, `std_skills`, `launch_pal`, `hri_actions_msgs`*, `human_description`* |
+| Own submodules (JOiiNT-LAB) | `arise_arm_controller` (packages `arise_arm_controller`, `arise_arm_interfaces`), `arise_llm_app` (packages `arise_llm_app`, `arise_llm_app_msgs`), `arise_object_locator` (with `arise_object_locator_msgs`), `arise_operator_web`, `arise_hand_gestures`, `vision/arise_handeye` |
+| Upstream submodules, don't modify | Franka: `franka_description` (2.9.0), `franka_ros2` (v3.6.2) · HRI: `std_skills` (no Jazzy binary) |
+| From apt (`ros-jazzy-*`, see `Dockerfile.jazzy`) | UR, OnRobot, Robotiq, RealSense, `aruco_ros`, `hri_msgs`, ros2_control, `gz_ros2_control`, Pinocchio; `libfranka` 0.20.5 from Franka's `.deb` |
 
-`*` declared in `.gitmodules` but not checked out by default: `git submodule update --init <path>`.
+The v1 submodules dropped in v2 (`aruco_ros` fork, QB SoftHand, `hri_rviz`, UR and gripper
+drivers) are still on `main`.
 How to change a submodule: [docs/contributing.md](docs/contributing.md#working-with-submodules).
 
 ## Licenses
 
 This project integrates components from multiple sources, each under its own license:
-ROS 2 Humble (Apache 2.0), Vulcanexus (eProsima), UR drivers (BSD/Apache 2.0),
+ROS 2 Jazzy (Apache 2.0), Vulcanexus (eProsima), UR drivers (BSD/Apache 2.0),
 Franka `franka_ros2`/`libfranka` (Apache 2.0), QB Robotics (proprietary), Robotiq (BSD-2-Clause),
 PAL Robotics (Apache 2.0), ros4hri (Apache 2.0).
 
