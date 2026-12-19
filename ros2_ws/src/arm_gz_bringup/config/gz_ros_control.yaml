@@ -1,0 +1,9 @@
+# Added to the gz_ros2_control plugin of the FR3 next to Franka's own parameters file (see
+# _robot_state_publisher in launch/fr3.launch.py). In position mode a joint moves at
+# gain * position error: with the default 0.1 the fingers close in about 3 s and the arm
+# already lifts (the gripper action returns "stalled" before they move), so 3 picks in 10
+# failed. 1.0 closes them in time (5/5 picks, arm still); 3.0 also works (10/10) but the
+# wrist shakes by up to 5 mrad.
+gz_ros_control:
+  ros__parameters:
+    position_proportional_gain: 1.0

@@ -70,6 +70,12 @@ def _robot_state_publisher(context):
         # with the apt ros2_control ("Failed to build the gravity compensation model").
         'gazebo_effort': 'false',
     }).toxml()
+    # Our gz_ros_control parameters after Franka's (config/gz_ros_control.yaml explains why).
+    extra = os.path.join(get_package_share_directory('arm_gz_bringup'), 'config',
+                         'gz_ros_control.yaml')
+    assert description.count('</parameters>') == 1, 'expected one gz_ros2_control <parameters>'
+    description = description.replace(
+        '</parameters>', f'</parameters><parameters>{extra}</parameters>')
     return [Node(
         package='robot_state_publisher',
         executable='robot_state_publisher',

@@ -12,3 +12,5 @@ test:
   build-base: build_jazzy
   install-base: install_jazzy
   packages-skip-regex: *skip
+test-result:
+  test-result-base: build_jazzy
