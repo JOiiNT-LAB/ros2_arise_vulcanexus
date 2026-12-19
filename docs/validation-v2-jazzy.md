@@ -43,6 +43,7 @@ Only the simulation layer; the modules' logic is unchanged.
 | Hand-eye calibration in Gazebo | 8/8 poses, 13 mm / 2° from the model | 8/8 poses, 14.6 mm / 1.0° from the model |
 | Web chat | ok | ok ("apri la pinza" opens the gripper) |
 | Sunrise interop | `push` closes and records, `circle` gives the status | the same (gestures published directly on the Sunrise topic) |
+| Electrical cabinet in Isaac Sim (block 1: `ic60_1` → `slot_A1`) | 15/15 steps, clipped 0.3 mm and 6 mm from the slot (moved bench and panel) | teach 16/16 saves, clipped 1.7 mm; replay on a fresh Isaac 15/15, clipped 2.2 mm (bench and panel not moved). The first replay stopped at step 2: marker 31 detection 1.18 s old at the lock (max 0.5 s); the second went through |
 | UR10e | not measured | not installed in v2 |
 
 ## Known differences
@@ -53,4 +54,8 @@ Only the simulation layer; the modules' logic is unchanged.
 - `LaunchConfigurationEquals` is deprecated in Jazzy (warning only).
 - The calibration demo overwrites the tracked `calibration_results/hand_eye_calibration_ws_results.yaml`,
   as in v1: restore it with `git checkout --` afterwards.
+- Isaac Sim keeps its bundled ROS 2 Humble; the Jazzy stack talks to it over DDS (trajectories, gripper,
+  camera, markers, object poses). Isaac needs the GPU for itself: with the LLM (`gemma4:12b`, 9 GB) and SAM 3
+  (5.6 GB) loaded it ran at 0.26 real time and its rendering froze, so no marker was seen. Free it first:
+  `ollama stop gemma4:12b`, `docker stop arise_sam3_server`.
 - Not yet run with v2: the real FR3.
