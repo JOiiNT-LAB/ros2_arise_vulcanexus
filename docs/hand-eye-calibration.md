@@ -6,7 +6,7 @@ by the same amount. This page ties together the three packages involved.
 
 | Step | Tool | Package |
 |---|---|---|
-| Solve the calibration | `hand_eye_calibration_node` | [`arise_handeye`](../ros2_ws/src/vision/arise_handeye/README.md) |
+| Solve the calibration (automatic or manual) | `auto_calibrator`, `hand_eye_calibration_node` | [`arise_handeye`](../ros2_ws/src/vision/arise_handeye/README.md) |
 | Record a test capture, score calibrations | `capture_hand_eye`, `evaluate_hand_eye` | [`arise_arm_controller`](../ros2_ws/src/arise_arm_controller/README.md#hand-eye-tools) |
 | Install the result for a robot | `install_hand_eye` | [`arise_arm_controller`](../ros2_ws/src/arise_arm_controller/README.md#hand-eye-tools) |
 
@@ -40,22 +40,38 @@ being calibrated (e.g. `robot:=fr3_real enable_realsense:=true`) and the marker 
 
 ### 1. Solve
 
-```bash
-# ee_frame_id = the profile's end_effector_frame: tool0 (ur10e), panda_link8 (fr3_real)
-ros2 run arise_handeye hand_eye_calibration_node --ros-args \
-  -p robot_pose_topic:=/fk_pose -p ee_frame_id:=panda_link8
+**Automatic** (recommended): jog the arm to a safe pose with the camera roughly towards the
+marker, 30-60 cm away, then
 
-# for each pose: move the arm, let it settle, marker in view, then
-ros2 service call /calibration_take_pose std_srvs/srv/Empty {}
-# at least 3 poses, more and with real rotation between them is better; then
-ros2 service call /calibrate std_srvs/srv/Empty {}
+```bash
+# look first: planned poses on /hand_eye_auto_calibrator/planned_poses (PoseArray, RViz)
+ros2 launch arise_handeye hand_eye.launch.py robot:=fr3_real start:=true dry_run:=true
+# then run it (1-2 min), and follow it
+ros2 launch arise_handeye hand_eye.launch.py robot:=fr3_real start:=true
+ros2 topic echo /hand_eye_auto_calibrator/status
 ```
 
-The node refuses captures taken while the arm is moving or with a stale marker detection, refuses
-to solve when the rotations are almost all about one axis (turning only joint 7 leaves the
-camera offset along it unmeasurable: tilt the wrist too), keeps captured poses across
-`/calibrate` calls, and loses them on restart. Parameters and details:
-[`arise_handeye` README](../ros2_ws/src/vision/arise_handeye/README.md).
+If the marker is not in view the arm looks around for it, then moves the camera around it
+(every pose within 15 cm / 50° of the start pose), captures, solves and ends with **PASS/FAIL**
+on the marker spread, the result file and the install command. It goes back to the start pose
+and never installs. Stop: `ros2 service call /auto_calibrate_stop std_srvs/srv/Trigger`. It
+checks no collisions: start from a pose with free space around, emergency stop at hand.
+
+**Manual**: you move the arm, the node captures.
+
+```bash
+ros2 launch arise_handeye hand_eye.launch.py robot:=fr3_real mode:=manual
+# for each pose: move the arm, let it settle, marker in view, then
+ros2 service call /calibration_take_pose std_srvs/srv/Trigger
+# at least 3 poses, more and with real rotation between them is better; then
+ros2 service call /calibrate std_srvs/srv/Trigger
+```
+
+Each service answers with what happened. A capture is refused while the arm moves or with a
+stale marker detection; `/calibrate` refuses when the rotations are almost all about one axis
+(turning only joint 7 leaves the camera offset along it unmeasurable: tilt the wrist too).
+Captures are kept across `/calibrate` calls; `/calibration_reset` drops them. Parameters and
+details: [`arise_handeye` README](../ros2_ws/src/vision/arise_handeye/README.md).
 
 ### 2. Check it (recommended)
 

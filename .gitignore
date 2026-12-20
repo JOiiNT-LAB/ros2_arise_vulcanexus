@@ -34,3 +34,7 @@ ros2_ws/src/task_result/
 
 # Tokens for docker compose (HF_TOKEN), never published
 .env
+
+# hand-eye calibration reports (raw captures of each run), local only
+ros2_ws/calibration_results/manual_*.yaml
+ros2_ws/calibration_results/auto_*.yaml
