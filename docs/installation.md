@@ -44,6 +44,14 @@ Some submodules are declared in `.gitmodules` but deliberately not checked out:
 git submodule update --init ros2_ws/src/robots/ur/ur_robot_driver
 ```
 
+`qb_softhand_ros2` (QB SoftHand Industry driver) is proprietary QB Robotics code in a private
+repository: it is skipped by default (`update = none`) and the workspace builds and runs without it
+(the QB gripper is then unavailable). With access to the repository:
+
+```bash
+git submodule update --init --checkout ros2_ws/src/grippers/qb_softhand/qb_softhand_ros2
+```
+
 ## Building the workspace
 
 Inside the container, from `~/ros2_ws`. The image does build part of the workspace, but the

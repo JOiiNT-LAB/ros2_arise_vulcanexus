@@ -63,6 +63,9 @@ services:
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
       - ./ros2_ws:/home/rosuser/ros2_ws
+      # libfranka's CMake reads its version from git (`git describe`); its .git file points to
+      # ../../../../../.git/modules/..., outside the ros2_ws mount: without this a fresh clone fails.
+      - ./.git/modules/ros2_ws/src/libfranka:/home/rosuser/.git/modules/ros2_ws/src/libfranka:ro
       - /run/user/1000/pulse/native:/run/user/1000/pulse/native
       - /run/user/1000/pulse/cookie:/run/user/1000/pulse/cookie:ro 
       - /dev:/dev
