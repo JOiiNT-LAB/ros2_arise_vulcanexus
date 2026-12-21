@@ -18,6 +18,18 @@ wrist camera** (ArUco markers) and repeats the task.
 
 Both use the same ROS 2 stack (`bringup.launch.py robot:=fr3`: IK, trajectories, marker lock,
 task saving and executor); only the simulator behind it changes (`simulator:=isaac` for B).
+
+**ARISE v2.** This page is for v2 (branch `arise-v2`: ROS 2 Jazzy, Gazebo Harmonic, container
+`arise_v2`, LLM `gemma4:12b` from the host's Ollama). The walkthroughs below were first written and
+timed on v1 (Humble, Gazebo Fortress, Mistral 7B); the dates in the "Tested" lines say which. On v2
+the same loop was checked on 2026-12-19 with `demo.py` (teach and replay 1/1 with the marker and
+with SAM 3, cube 1 mm from the zone centre; [validation-v2-jazzy.md](validation-v2-jazzy.md)).
+
+**DDS domain.** The `arise_v2` container uses `ROS_DOMAIN_ID=30`, the real FR3's. In simulation
+with no real robot on the network that is harmless; with the real FR3 switched on, run the
+simulation on another domain (`export ROS_DOMAIN_ID=77` in every terminal), or its trajectories
+reach the real arm.
+
 Start **only one bringup**: two copies send every trajectory twice and the second cancels the first
 (`Trajectory failed — status=5`).
 
@@ -57,7 +69,8 @@ Pieces:
 
 ## A. Cube in Gazebo
 
-Tested end to end on 2026-11-25; taught and replayed from the chat alone on 2026-12-17.
+Tested end to end on 2026-11-25; taught and replayed from the chat alone on 2026-12-17 (both on v1).
+On v2: `demo.py` teach and replay 1/1 on 2026-12-19.
 
 Three terminals, each opened with `docker exec -it arise_v2 bash`
 (`xhost +local:docker` on the host first).
@@ -100,10 +113,11 @@ ros2 run arise_llm_app Voice_command_node --ros-args -p language:=it
 
 - `language:=it` is required: the default is English.
 - Whisper `base` mishears Italian. "Apri la pinza" became "apri la pinta" or "apri la pilienza",
-  and Mistral still opened the gripper, about 5-7 s per command. A garbled sentence ("più di la
-  piensa") is refused and nothing moves.
-- `whisper_model:=small` transcribes better, but on a 6 GB GPU it doesn't fit even next to Mistral 7B
-  and Gazebo (CUDA out of memory). On the CPU (`CUDA_VISIBLE_DEVICES=` in front) it is slower.
+  and the LLM still opened the gripper, about 5-7 s per command (measured on v1 with Mistral 7B). A
+  garbled sentence ("più di la piensa") is refused and nothing moves.
+- `whisper_model:=small` transcribes better but needs more GPU memory: on v1, on a 6 GB GPU, it did
+  not fit next to Mistral 7B and Gazebo (CUDA out of memory). On v2 `gemma4:12b` alone takes about
+  9 GB, so check `nvidia-smi` first; on the CPU (`CUDA_VISIBLE_DEVICES=` in front) it is slower.
   The demo uses `base`.
 - Run only one voice node: two can't share the microphone.
 
@@ -153,7 +167,7 @@ Notes:
 For the video, frame Gazebo, the camera window and the chat. Terminals 1 and 3 can stay off
 screen.
 
-Tested on 2026-11-25: cube moved to (0.55, −0.15) and rotated −20°; replay `9 OK, 0 failed`,
+Tested on 2026-11-25 (v1): cube moved to (0.55, −0.15) and rotated −20°; replay `9 OK, 0 failed`,
 cube dropped 1.5 cm from the zone centre (zone 14 × 14 cm).
 
 ### The same demo without markers
@@ -186,7 +200,7 @@ camera, what SAM 3 saw at the last request, the chat (the same commands and conf
 saved sequence with the step running, and STOP. The page listens only on the local PC: see the
 [`arise_operator_web` README](../ros2_ws/src/arise_operator_web/README.md) before opening it to the network.
 
-Tested on 2026-12-18 with SAM 3, every command through the chat skill: 5 replays out of 5 (cube 7 to 18 mm from
+Tested on 2026-12-18 (v1) with SAM 3, every command through the chat skill: 5 replays out of 5 (cube 7 to 18 mm from
 the zone centre), `check_locator` 20 out of 20 (error at most 1.0 mm), `prendi il cubo rosso` from the web page
 picked and lifted it. The same day, with the marker: 5 out of 5 (5 to 10 mm), with `rqt_image_view` on
 `/aruco_single/result` open as above: without anything watching it, `aruco_single` does not look for the marker and
@@ -389,12 +403,18 @@ ros2 service call /execute_saved_tasks std_srvs/srv/Trigger "{}"
 The 5 cm approach matters: one IK goal is one joint-space move, straight at its ends but bowed in
 between; from 30 cm straight down to the slot the device swung ~4 cm sideways into the duct and was
 clipped tilted 18 deg. On the way back up too (step 9 after `--height 0.05`).
-Tested on 2026-12-14 through the services, fresh Isaac, teach then two replays: bench (0.38, -0.45) 6 deg +
+Tested on 2026-12-14 (v1) through the services, fresh Isaac, teach then two replays: bench (0.38, -0.45) 6 deg +
 panel (0.52, 0.03) 5 deg: 15/15 steps, ic60_1 clipped flat 0.3 mm from the moved slot; bench (0.34, -0.49)
 -5 deg + panel (0.49, 0.05) -4 deg: 15/15, clipped flat, 6 mm along the rail. Needs the rubber finger pads
 of the Isaac FR3 (`robots/fr3/robot.yaml` `gripper.pad_friction`, `pad_torsion_radius`): without them the
 device swung 4-6 deg in the grip and slid 5-8 mm. After hours of runs in one Isaac session the arm stopped
 tracking (joint 2 ~3 deg behind, grasp 1 cm off): restart Isaac.
+
+On v2 (2026-12-19, [validation-v2-jazzy.md](validation-v2-jazzy.md)): teach 16/16 saves, `ic60_1`
+clipped 1.7 mm from the slot; replay on a fresh Isaac 15/15, clipped 2.2 mm (bench and panel not
+moved). The first replay stopped at step 2 (marker 31 seen 1.18 s before the lock, limit 0.5 s); the
+second went through. Free the GPU for Isaac first: `ollama stop gemma4:12b`, `docker stop
+arise_sam3_server` (with both loaded Isaac ran at 0.26 real time and saw no marker).
 
 ## Troubleshooting
 
