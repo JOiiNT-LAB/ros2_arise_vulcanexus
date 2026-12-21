@@ -51,6 +51,10 @@ Only the simulation layer; the modules' logic is unchanged.
 - The locator call is slower (0.69 s against 0.20 s); accuracy is the same.
 - The position `GripperActionController` may still answer "stalled" before the fingers move;
   with gain 1.0 they close in time, so the pick is not affected.
+- A finger driven to its 0.04 m limit stays stuck there and never closes again. The checks above
+  opened to 7 cm (`pick_max_width_m`), but "apri la pinza" and the V gesture opened to 8 cm, so in
+  the teach sequence every close stalled at 0.040 (found on 2026-12-21). `fr3.yaml` now opens the
+  simulated hand to 7.8 cm (`franka_hand_open_width_m`): open/close 3/3.
 - `LaunchConfigurationEquals` is deprecated in Jazzy (warning only).
 - The calibration demo overwrites the tracked `calibration_results/hand_eye_calibration_ws_results.yaml`,
   as in v1: restore it with `git checkout --` afterwards.
