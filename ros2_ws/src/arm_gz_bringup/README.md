@@ -12,7 +12,7 @@ Non-code resources installed to `share/arm_gz_bringup`: `urdf/`, `config/` (`fr3
 ## Global Invariants
 - Executables are installed to `lib/arm_gz_bringup` as `sim_grasp` and `goto_cube` (renamed, no `.py`) [CMakeLists.txt:install(PROGRAMS)].
 - Runtime dependencies declared: `rclpy`, `geometry_msgs`, `sensor_msgs`, `std_msgs`, `tf2_msgs`, `tf2_ros`, `ros_gz_bridge` [package.xml]. Launch files additionally use `ros_gz_sim`, `franka_description`, `franka_gazebo_bringup`, `ur_simulation_gz`, `arise_arm_controller`, `xacro`, `controller_manager` (`fr3.launch.py:128`), `robot_state_publisher` (`fr3.launch.py:70`), `rviz2` (`fr3.launch.py:214`) and `ament_index_python`, which are not declared in `package.xml`.
-- `package.xml` license is `TODO: License declaration` and the maintainer email is a placeholder [package.xml].
+- `package.xml` license is Apache-2.0 (the repository's `LICENSE`); the maintainer email is a placeholder [package.xml].
 - The world frame of `pick_demo.sdf` equals `fr3_link0`; model poses travel on `/sim/model_poses` [scripts/goto_cube.py:BASE_FRAME].
 - Adding a robot `X` needs `launch/X.launch.py` and `arise_arm_controller/config/robots/X.yaml` [launch/bringup.launch.py].
 

@@ -177,6 +177,9 @@ How to change a submodule: [docs/contributing.md](docs/contributing.md#working-w
 
 ## Licenses
 
+This repository: [Apache-2.0](LICENSE), copyright 2026 Intellimech. The ARISE modules (`arise_*`) are Apache-2.0
+too, each with its own `LICENSE`.
+
 This project integrates components from multiple sources, each under its own license:
 ROS 2 Jazzy (Apache 2.0), Vulcanexus (eProsima), UR drivers (BSD/Apache 2.0),
 Franka `franka_ros2`/`libfranka` (Apache 2.0), QB Robotics (proprietary), Robotiq (BSD-2-Clause),
