@@ -2,7 +2,7 @@ from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, TimerAction)
 from launch.conditions import IfCondition
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, PythonExpression
 from launch_ros.substitutions import FindPackageShare
 
 
@@ -107,17 +107,24 @@ def generate_launch_description():
 
     # The language, gesture and web front-ends are started here, not by the control stack, which
     # runs without them. Hand gestures send their commands to the llm_app skill.
+    # The web page shows the ArUco result image: the operator sees the marker box, and aruco_ros,
+    # which works only while its outputs have a subscriber, keeps searching without rqt_image_view.
+    marker_image = PythonExpression([
+        "'/aruco_markers/result' if '", LaunchConfiguration('marker_ids', default=''),
+        "' else '/aruco_single/result'"])
     front_ends = [
         TimerAction(
             period=3.0,
-            actions=[IncludeLaunchDescription(PathJoinSubstitution([
-                FindPackageShare(package), 'launch', launch_file]))],
+            actions=[IncludeLaunchDescription(
+                PathJoinSubstitution([FindPackageShare(package), 'launch', launch_file]),
+                launch_arguments=arguments.items())],
             condition=IfCondition(LaunchConfiguration(enable)),
         )
-        for package, launch_file, enable in (
-            ('arise_llm_app', 'llm_app.launch.py', 'enable_llm'),
-            ('arise_hand_gestures', 'hand_gestures.launch.py', 'enable_gestures'),
-            ('arise_operator_web', 'arise_operator_web.launch.py', 'enable_web'))
+        for package, launch_file, enable, arguments in (
+            ('arise_llm_app', 'llm_app.launch.py', 'enable_llm', {}),
+            ('arise_hand_gestures', 'hand_gestures.launch.py', 'enable_gestures', {}),
+            ('arise_operator_web', 'arise_operator_web.launch.py', 'enable_web',
+             {'camera_topic': marker_image}))
     ]
 
     arise_object_locator = IncludeLaunchDescription(

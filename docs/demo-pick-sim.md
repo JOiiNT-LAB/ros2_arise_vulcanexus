@@ -89,24 +89,24 @@ Wait for these log lines: three `Configured and activated`, `grasp_cube found: r
 the hand, ready.` and `LLM gemma4:12b loaded`. Without a webcam, leave out `enable_gestures:=true
 publish_debug_image:=true`: the gripper is then driven from the chat (see the sequence).
 
-**The web page.** Open http://127.0.0.1:8080 in a browser on the same PC. Type the commands in its
-chat; when the robot asks for a confirmation, answer `sì` (or `conferma`) in the same chat. STOP
+**The web page.** Open http://127.0.0.1:8080 in a browser on the same PC. The camera on the page is
+the marker image (`/aruco_single/result`, or `/aruco_markers/result` with `marker_ids`): the marker
+is boxed when it is seen, and the page keeps the marker search on. Type the commands in its chat; when the robot asks for a confirmation, answer `sì` (or `conferma`) in the same chat. STOP
 stops the sequence that is running. The page listens only on the local PC: see the
 [`arise_operator_web` README](../ros2_ws/src/arise_operator_web/README.md) before opening it to the
 network. The terminal chat `ros2 run arise_llm_app chatlive` takes the same commands, if a
 browser is not at hand.
 
-**Terminal 2: marker view and arm moves.** The marker window stays open on its own. Keep it
-open: `aruco_single` only processes images while something subscribes to its outputs, and the web
-page shows the plain camera, so it does not count.
+**Terminal 2: arm moves.** The `goto_cube` commands of the sequence: in simulation they stand in
+for the hand that guides the real arm. With `publish_debug_image:=true` a window shows the webcam
+image with the hand skeleton and the recognized gesture, about 3-4 fps with Gazebo running:
 
 ```bash
-ros2 run rqt_image_view rqt_image_view /aruco_single/result &
-ros2 run rqt_image_view rqt_image_view /hand_gesture_detector/debug_image &   # gestures
+ros2 run rqt_image_view rqt_image_view /hand_gesture_detector/debug_image &
 ```
 
-`publish_debug_image:=true` gives the second window: the webcam image with the hand skeleton and
-the recognized gesture, about 3-4 fps with Gazebo running.
+`aruco_single` only processes images while something subscribes to its outputs: with the page
+node not started (no `enable_web:=true`), keep `rqt_image_view /aruco_single/result` open instead.
 
 **Terminal 3 (optional): voice.** Commands spoken into the laptop microphone, one sentence at a
 time with a short pause after it. They go to the same skill as the chat.
@@ -140,7 +140,7 @@ zone.
 |---|---|---|
 | 1 | ✍️ `cancella le pose salvate` | empty sequence (old file backed up to `task_result/backup_poses_*.json`) |
 | 2 | ✋ ✌️ V | opens the gripper and records it (it starts **closed** in Gazebo) |
-| 3 | ⌨️ `ros2 run arm_gz_bringup goto_cube` <br> ✍️ `salva la posa rispetto al marker` | approach, 15 cm above the cube; the marker is boxed in the camera window. The first marker save locks the marker. |
+| 3 | ⌨️ `ros2 run arm_gz_bringup goto_cube` <br> ✍️ `salva la posa rispetto al marker` | approach, 15 cm above the cube; the marker is boxed in the page camera. The first marker save locks the marker. |
 | 4 | ⌨️ `ros2 run arm_gz_bringup goto_cube --height 0` <br> ✍️ `salva la posa rispetto al marker` | grasp pose |
 | 5 | ✋ ✊ fist | closes the gripper and records it; the cube attaches (log: `cube attached`) |
 | 6 | ⌨️ `ros2 run arm_gz_bringup goto_cube --height 0.15` <br> ✍️ `salva la posa rispetto al marker` | lift |
@@ -168,7 +168,7 @@ Notes:
 - In the chat, *"apri la pinza e salvalo"* only **records** the opening: use ✌️, which does both.
 - The confirm window is tight: switch to 🤟 as soon as the chat/log shows `armed: ...`.
 
-For the video, frame Gazebo, the web page and the marker window. The terminals can stay off
+For the video, frame Gazebo and the web page. The terminals can stay off
 screen.
 
 Tested on 2026-11-25 (v1): cube moved to (0.55, −0.15) and rotated −20°; replay `9 OK, 0 failed`,
