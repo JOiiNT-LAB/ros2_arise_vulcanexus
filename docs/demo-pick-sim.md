@@ -72,39 +72,43 @@ Pieces:
 Tested end to end on 2026-11-25; taught and replayed from the chat alone on 2026-12-17 (both on v1).
 On v2: `demo.py` teach and replay 1/1 on 2026-12-19.
 
-Three terminals, each opened with `docker exec -it arise_v2 bash`
-(`xhost +local:docker` on the host first).
+The operator works from **the web page** (`arise_operator_web`): chat, camera, the saved sequence
+with the step running, and STOP, in one browser page and with no code. Two terminals run the
+rest, each opened with `docker exec -it arise_v2 bash` (`xhost +local:docker` on the host first).
 
 **Terminal 1: everything.** Gazebo (robot, table, cube, green drop zone), the control stack,
-the LLM and the webcam gestures. Leave it alone (logs only); Ctrl+C at the end.
+the LLM, the web page and the webcam gestures. Leave it alone (logs only); Ctrl+C at the end.
 
 ```bash
 ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3 world:=pick_demo.sdf \
-  marker_id:=26 marker_size:=0.05 enable_llm:=true enable_gestures:=true publish_debug_image:=true
+  marker_id:=26 marker_size:=0.05 enable_llm:=true enable_web:=true \
+  enable_gestures:=true publish_debug_image:=true
 ```
-
-`publish_debug_image:=true` adds the webcam image with the hand skeleton and the recognized
-gesture (`/hand_gesture_detector/debug_image`, see terminal 3), about 3-4 fps with Gazebo
-running.
 
 Wait for these log lines: three `Configured and activated`, `grasp_cube found: released from
-the hand, ready.` and `LLM gemma4:12b loaded`.
+the hand, ready.` and `LLM gemma4:12b loaded`. Without a webcam, leave out `enable_gestures:=true
+publish_debug_image:=true`: the gripper is then driven from the chat (see the sequence).
 
-**Terminal 2: the chat.**
+**The web page.** Open http://127.0.0.1:8080 in a browser on the same PC. Type the commands in its
+chat; when the robot asks for a confirmation, answer `sì` (or `conferma`) in the same chat. STOP
+stops the sequence that is running. The page listens only on the local PC: see the
+[`arise_operator_web` README](../ros2_ws/src/arise_operator_web/README.md) before opening it to the
+network. The terminal chat `ros2 run arise_llm_app chatlive` takes the same commands, if a
+browser is not at hand.
 
-```bash
-ros2 run arise_llm_app chatlive
-```
-
-**Terminal 3: camera view and arm moves.** The camera window stays open on its own. Keep it
-open: `aruco_single` only processes images while something subscribes to its outputs.
+**Terminal 2: marker view and arm moves.** The marker window stays open on its own. Keep it
+open: `aruco_single` only processes images while something subscribes to its outputs, and the web
+page shows the plain camera, so it does not count.
 
 ```bash
 ros2 run rqt_image_view rqt_image_view /aruco_single/result &
 ros2 run rqt_image_view rqt_image_view /hand_gesture_detector/debug_image &   # gestures
 ```
 
-**Terminal 4 (optional): voice.** Commands spoken into the laptop microphone, one sentence at a
+`publish_debug_image:=true` gives the second window: the webcam image with the hand skeleton and
+the recognized gesture, about 3-4 fps with Gazebo running.
+
+**Terminal 3 (optional): voice.** Commands spoken into the laptop microphone, one sentence at a
 time with a short pause after it. They go to the same skill as the chat.
 
 ```bash
@@ -123,7 +127,7 @@ ros2 run arise_llm_app Voice_command_node --ros-args -p language:=it
 
 ### Sequence
 
-✍️ = type in the chat (terminal 2, or say it with the voice node), ⌨️ = command in terminal 3,
+✍️ = type in the chat of the web page (or say it with the voice node), ⌨️ = command in terminal 2,
 ✋ = gesture in front of the webcam. Each `goto_cube` prints `Arrived.` when the arm is there: wait for it before saving.
 
 The pick poses are saved **relative to the marker**, so the robot finds the cube wherever it is.
@@ -164,7 +168,7 @@ Notes:
 - In the chat, *"apri la pinza e salvalo"* only **records** the opening: use ✌️, which does both.
 - The confirm window is tight: switch to 🤟 as soon as the chat/log shows `armed: ...`.
 
-For the video, frame Gazebo, the camera window and the chat. Terminals 1 and 3 can stay off
+For the video, frame Gazebo, the web page and the marker window. The terminals can stay off
 screen.
 
 Tested on 2026-11-25 (v1): cube moved to (0.55, −0.15) and rotated −20°; replay `9 OK, 0 failed`,
@@ -182,7 +186,8 @@ docker compose --profile vision up -d
 Terminal 1 becomes:
 
 ```bash
-ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3 world:=pick_demo_objects.sdf enable_object_locator:=true
+ros2 launch arm_gz_bringup bringup.launch.py robot:=fr3 world:=pick_demo_objects.sdf \
+  enable_object_locator:=true enable_llm:=true enable_web:=true
 ```
 
 Same sequence, with `salva la posa rispetto al cubo rosso` in place of `salva la posa rispetto al marker`. The whole
@@ -193,12 +198,7 @@ cube must be in view at the first save and when the replay starts (step 12). `ve
 down, closes and lifts it. `prendi il pezzo`, with no colour or kind, only closes the gripper where the arm is.
 Objects the model does not know by name are described by what they look like ("black box with a white label").
 
-### The web page
-
-Add `enable_web:=true` to terminal 1 and open http://127.0.0.1:8080 in a browser on the same PC. One page has the
-camera, what SAM 3 saw at the last request, the chat (the same commands and confirmations as `chatlive`), the
-saved sequence with the step running, and STOP. The page listens only on the local PC: see the
-[`arise_operator_web` README](../ros2_ws/src/arise_operator_web/README.md) before opening it to the network.
+With SAM 3 the web page also shows what SAM 3 saw at the last request, next to the camera.
 
 Tested on 2026-12-18 (v1) with SAM 3, every command through the chat skill: 5 replays out of 5 (cube 7 to 18 mm from
 the zone centre), `check_locator` 20 out of 20 (error at most 1.0 mm), `prendi il cubo rosso` from the web page
